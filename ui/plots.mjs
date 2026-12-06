@@ -22,7 +22,7 @@ export function drawPlot(canvas, figure, w = 980, h = 456) {
   const y = value => bottom - normalize(value, ymin, ymax) * (bottom - top);
   const label = (text, xpos, ypos, size = 14, color = '#526367', align = 'left') => {
     g.fillStyle = color;
-    g.font = size + 'px "Segoe UI", "Microsoft YaHei UI", sans-serif';
+    g.font = '900 ' + size + 'px "HarmonyOS Sans SC Black", "PingFang SC", "Microsoft YaHei", sans-serif';
     g.textAlign = align;
     g.fillText(text, xpos, ypos);
   };
@@ -44,14 +44,14 @@ export function drawPlot(canvas, figure, w = 980, h = 456) {
   g.lineTo(right, bottom);
   g.stroke();
   const points = figure.points.map(point => ({ ...point, px: x(point.x), py: y(point.y) }));
-  g.strokeStyle = '#17816d';
+  g.strokeStyle = '#3f4fbb';
   g.lineWidth = 2.5;
   if (figure.mark !== 'scatter') {
     g.beginPath();
     points.forEach((point, index) => index ? g.lineTo(point.px, point.py) : g.moveTo(point.px, point.py));
     g.stroke();
   }
-  g.fillStyle = '#1e957d';
+  g.fillStyle = '#5469d6';
   for (const point of points) {
     g.beginPath();
     g.arc(point.px, point.py, points.length > 500 ? 1.7 : 3.6, 0, 2 * Math.PI);

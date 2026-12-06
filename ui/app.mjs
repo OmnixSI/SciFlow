@@ -1,11 +1,12 @@
 import { stages, sourceNames, providerNames, sectionNames } from '../src/flow.mjs';
 import { drawPlot, traceCanvas } from './plots.mjs';
+import { paintDialog, paintNotice, paintWorkspace } from './material.jsx';
 
 const root = document.querySelector('#app');
 const modal = document.querySelector('#dialog');
 const alerts = document.querySelector('#feedback');
 const ui = { view: 'overview', active: '', focus: '', agents: {}, filter: 'all', query: '', page: 0, plotData: '' };
-let data, catalog, visibleNotice, noticeTimer;
+let data, catalog, visibleNotice, noticeTimer, dialogInstance = 0;
 const stageOf = id => stages.find(stage => stage.id === id);
 const escape = value => String(value ?? '').replace(/[&<>"']/g, char =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
@@ -34,62 +35,20 @@ function feedback(notice) {
   if (!notice) {
     clearTimeout(noticeTimer);
     visibleNotice = null;
-    alerts.innerHTML = '';
+    paintNotice(alerts, null);
     return;
   }
   if (notice.id && notice.id === visibleNotice) return;
   clearTimeout(noticeTimer);
   visibleNotice = notice.id;
-  alerts.innerHTML = '<div class="toast ' + escape(notice.type || 'info') + '"><span>' + escape(notice.text) +
-    '</span><button type="button" data-do="dismiss" aria-label="关闭通知">×</button></div>';
-  noticeTimer = setTimeout(() => { alerts.innerHTML = ''; }, notice.type === 'error' ? 15000 : 9000);
+  paintNotice(alerts, notice);
+  noticeTimer = setTimeout(() => paintNotice(alerts, null), notice.type === 'error' ? 15000 : 9000);
 }
 
 function navigate(view) {
   ui.view = view;
   ui.focus = '';
   render(false);
-}
-
-function shellMarkup(content) {
-  const p = data.project;
-  const current = stageOf(ui.view);
-  const done = p ? Object.keys(p.selected).length : 0;
-  const busy = data.job;
-  const nav = (name, key, subtitle = '') => '<button type="button" class="nav ' + (ui.view === key ? 'current' : '') +
-    '" data-do="navigate" data-id="' + key + '"><span>' + escape(name) + '</span>' + subtitle + '</button>';
-  return `
-    <aside class="sidebar">
-      <div class="brand"><div class="brand-icon">S</div><div><strong>SciFlow</strong><span>研路科研工作台</span></div></div>
-      <div class="project-switch">
-        ${p ? '<label for="project-choice">当前项目</label><select id="project-choice" data-change="project">' +
-          data.projects.map(item => option(item.id, item.name, p.id)).join('') + '</select>' : '<span class="muted-light">本地项目</span>'}
-      </div>
-      <nav class="side-nav" aria-label="科研工作流">
-        ${nav('项目路线', 'overview')}
-        <span class="nav-label">研究阶段</span>
-        ${stages.map(stage => nav(stage.title, stage.id, '<i class="dot ' + (p?.selected[stage.id] ? 'done' : 'pending') +
-          (busy?.stage === stage.id ? ' active' : '') + '" aria-label="' + (p?.selected[stage.id] ? '已采用产物' : '未完成') + '"></i>')).join('')}
-        <div class="side-rule"></div>
-        ${nav('模块库', 'modules', '<small>262</small>')}
-        ${nav('模型连接', 'settings')}
-      </nav>
-      <div class="sidebar-bottom"><span class="dot done"></span>本地工作区 <span>0.1.0</span></div>
-    </aside>
-    <div class="workspace">
-      <header class="topbar">
-        <div class="crumb"><span>工作区</span><b>›</b><strong>${escape(current?.title || ({ overview: '项目路线', settings: '模型连接', modules: '模块库' })[ui.view] || '项目路线')}</strong></div>
-        <div class="top-actions">
-          ${p ? '<span class="top-progress">' + done + ' / 6 阶段</span>' : ''}
-          ${button('新建项目', 'new', 'ghost')}
-          ${busy ? button(busy.stopping ? '正在停止…' : '停止运行', 'stop', 'danger') :
-            (p ? button(done === stages.length ? '检查流程' : '自动推进', 'auto', 'primary') : '')}
-        </div>
-      </header>
-      ${busy ? '<div class="jobbar" role="status"><span class="spinner"></span><b>' + escape(busy.text) + '</b><span>' +
-        escape(stageOf(busy.stage)?.title || '本地控制台') + '</span></div>' : ''}
-      <main class="main" id="main" tabindex="-1">${content}</main>
-    </div>`;
 }
 
 function hero(eyebrow, title, text, suffix = '') {
@@ -234,7 +193,8 @@ function topicPage(p) {
       ' 轮，每轮 ' + plan.perRound + ' 条' + (plan.online ? ' · 自动推进时检索' : '') + '</p>' +
       (plan.queries ? '<div class="soft preserve">' + escape(plan.queries) + '</div>' : '') +
       (plan.stopReason ? '<p class="detail">收口 · ' + escape(plan.stopReason) + '</p>' : '') +
-      '<div class="row wrap">' + button('设定检索范围', 'searchPlan', 'secondary') + button('执行检索', 'search', 'ghost') + '</div>' +
+      '<div class="row wrap">' + button('设定检索范围', 'searchPlan', 'secondary') +
+      (plan.queries.trim() && !plan.stopReason ? button('执行检索', 'search', 'ghost') : '') + '</div>' +
       (p.searches.length ? '<details><summary>检索记录 · ' + p.searches.length + ' 轮</summary><ul class="plain-list">' +
         p.searches.map(item => '<li>' + escape(item.query) + ' · 命中 ' + item.results + ' · 新增 ' + item.added + '</li>').join('') + '</ul></details>' : '') +
       '<div class="records">' + (list || none('待检索文献', '检索结果用于筛选。可从原文抄录页段形成证据。')) + '</div>', tag(p.papers.length + ' 条元数据')) +
@@ -247,7 +207,7 @@ function topicPage(p) {
 }
 
 function methodPage(p) {
-  return card('S5 · 组合方法', '<div class="method-grid">' +
+  return card('S5 · 研究方法', '<div class="method-grid">' +
       (p.methods.length ? p.methods.map(item => '<article class="method-card"><span class="detail">' + escape(item.source || '研究者录入') + '</span><h3>' +
         escape(item.title) + '</h3><div class="io"><span>输入</span><b>' + escape(item.input || '待补') + '</b><small>' +
         escape(item.inputUnit) + '</small><span>输出</span><b>' + escape(item.output || '待补') + '</b><small>' +
@@ -260,8 +220,9 @@ function methodPage(p) {
           tag(link.condition, link.condition === '接口一致' ? 'green' : 'amber') + '</div><p>' + escape(link.reason) +
           '</p><p class="detail">验证 · ' + escape(link.test) + '</p>' +
           (link.exception ? '<p class="detail">映射 · ' + escape(link.exception) + '</p>' : '') + '</div>';
-      }).join('') + '</div>' : '<p class="detail">选择两张卡连线，补一句研究者自己的组合理由和失败判据。</p>') +
-      '<div class="row wrap">' + button('连接方法卡', 'link', 'primary') + button('新建方法卡', 'methodEdit', 'ghost') + '</div>') +
+      }).join('') + '</div>' : '<p class="detail">单一方法可直接填写验证方案。组合多个方法时连线并说明验证条件。</p>') +
+      '<div class="row wrap">' + button('新建方法卡', 'methodEdit', 'secondary') +
+      (p.methods.length > 1 ? button('连接方法卡', 'link', 'ghost') : '') + '</div>') +
     card('S6 · 验证方案',
       p.protocol ? '<div class="row wrap">' + tag(p.protocol.id, 'mono') + tag(p.protocol.kind, 'green') + '</div><div class="preserve soft">' +
         escape(p.protocol.plan) + '</div>' : '<p class="detail">填写方案后可冻结。自动推进也能从已连接的方法和验证条件生成冻结记录。</p>',
@@ -269,7 +230,8 @@ function methodPage(p) {
     card('S7 · 实测与仿真', '<div class="dataset-grid">' + Object.entries(sourceNames).map(([kind, name]) => {
       const rows = p.datasets.filter(item => item.kind === kind);
       return '<div class="dataset-lane"><h3>' + escape(name) + ' <small>' + rows.length + '</small></h3>' +
-        (rows.length ? rows.map(item => '<article class="dataset"><strong>' + escape(item.name) + '</strong><span>' + item.count +
+        (rows.length ? rows.map(item => '<article class="dataset"><strong>' + escape(item.name) + '</strong>' +
+          (item.calculation ? tag('计算推导', 'green') : '') + '<span>' + item.count +
           ' 行 · <code>' + escape(item.digest.slice(0, 11)) + '</code></span><p>' + escape(item.description) + '</p>' +
           (item.parameters ? '<p class="detail">' + escape(JSON.stringify(item.parameters)) + '</p>' : '') + '</article>').join('') :
           '<p class="detail">暂未登记</p>') + '</div>';
@@ -284,15 +246,18 @@ function figurePage(p) {
   return card('绘图配置', '<div class="facts"><div><b>输入</b><p>' + escape(dataset ? sourceNames[dataset.kind] + ' · ' + dataset.name : '待选择 CSV') +
     '</p></div><div><b>横轴</b><p>' + escape(plan?.x || '—') + ' ' + escape(plan?.xUnit) +
     '</p></div><div><b>纵轴</b><p>' + escape(plan?.y || '—') + ' ' + escape(plan?.yUnit) +
-    '</p></div></div><div class="row">' + button('选数据与坐标列', 'plotEdit', 'secondary') +
-    button('出图并交接', 'runAccept', 'primary', 'figure') + '</div>') +
+    '</p></div></div><div class="row wrap">' + button('计算结果列', 'derive', 'primary') +
+    button('选择绘图列', 'plotEdit', 'secondary') +
+    (plan ? button('出图并交接', 'runAccept', 'ghost', 'figure') : '') + '</div>') +
+  (dataset?.calculation ? calculationPanel(dataset, p) : '') +
   card('数据图与运行记录', current ? '<canvas class="plot" id="chart" role="img" aria-label="' +
     escape(current.y + ' 对 ' + current.x + ' 的' + current.source + '图') + '"></canvas><div id="point-info" class="detail">指向图中的点可回看原 CSV 数据行。</div>' +
     '<div class="metrics"><div><span>有效点</span><b>' + digits(current.count) + '</b></div><div><span>排除行</span><b>' +
     digits(current.missing) + '</b></div><div><span>纵轴均值</span><b>' + Number(current.mean.toPrecision(6)) +
     ' <small>' + escape(current.yUnit) + '</small></b></div></div><p class="detail">输入版本 <code>' +
-    escape(current.dataHash) + '</code></p>' + (current.previewLimited ? '<p class="detail">预览抽样显示，指标按全部有效行计算。</p>' : '') :
-      none('等待生成图件', '出图读取登记时保留的原始 CSV。'),
+    escape(current.dataHash) + '</code></p>' + (current.previewLimited ? '<p class="detail">预览抽样显示，指标按全部有效行计算。</p>' : '') +
+    (current.count <= 12 ? pointTable(current) : '') :
+      none('等待生成图件', '选择能回答研究问题的纵轴，或者先从输入列计算结果。'),
     current ? button('查看 Python 源码', 'python', 'ghost') : '');
 }
 
@@ -341,12 +306,37 @@ function archivePage(p) {
       none('等待实际参与', '方法组合、改稿和导师回复会自动落在这里。'), button('＋ 参与记录', 'contribution', 'ghost'));
 }
 
+function calculationPanel(dataset, p) {
+  const calculation = dataset.calculation;
+  const evidence = p.evidence.find(item => item.id === calculation.evidenceId);
+  return card('计算依据', '<div class="calculation-formula"><code>' + escape(calculation.formula) + '</code></div>' +
+    '<div class="facts"><div><b>原始输入</b><p>' + escape(calculation.inputName) + '</p></div><div><b>结果列</b><p>' +
+    escape(calculation.column + ' · ' + calculation.unit) + '</p></div><div><b>通过 / 排除</b><p>' +
+    digits(calculation.valid) + ' / ' + digits(calculation.missing) + ' 行</p></div></div>' +
+    '<p class="detail break">原始文件 SHA-256 <code>' + escape(calculation.inputDigest) + '</code></p>' +
+    (calculation.assumptions ? '<p class="preserve">' + escape(calculation.assumptions) + '</p>' : '') +
+    '<div class="row wrap">' +
+    (evidence ? button(evidence.title, 'readEvidence', 'ref', evidence.id) : '<p class="detail">公式出处待登记。</p>') +
+    '</div>', button('核对复算', 'checkCalculation', 'ghost', dataset.id));
+}
+
+function pointTable(figure) {
+  const col = (name, unit) => escape(name + (unit ? ' (' + unit + ')' : ''));
+  const value = number => Number(number.toPrecision(10));
+  return '<div class="table-scroll result-table"><table><caption>工况结果</caption><thead><tr><th>CSV 行</th><th>' +
+    col(figure.x, figure.xUnit) + '</th><th>' + col(figure.y, figure.yUnit) + '</th></tr></thead><tbody>' +
+    figure.points.map(point => '<tr><td>' + point.row + '</td><td>' + value(point.x) + '</td><td>' +
+      value(point.y) + '</td></tr>').join('') + '</tbody></table></div>';
+}
+
 const stagePages = { topic: topicPage, method: methodPage, figure: figurePage, writing: writingPage, review: reviewPage, archive: archivePage };
 
 function stagePage(stage, p) {
   const acceptedOutput = accepted(stage.id);
   return hero(stage.code, stage.title, stage.text,
     acceptedOutput ? tag('已交接 · ' + acceptedOutput.id, 'green') : tag('待生成阶段成果')) +
+    (!acceptedOutput && data.waits?.[stage.id] ?
+      '<div class="stage-wait" role="status"><strong>待补材料</strong><span>' + escape(data.waits[stage.id]) + '</span></div>' : '') +
     '<div class="stage-grid"><div class="stage-main">' + stagePages[stage.id](p) +
     '</div><div class="stage-inspector">' + sessions(p, stage) + (acceptedOutput ? card('当前交接', artifactPanel(acceptedOutput)) : '') +
     '</div></div>';
@@ -403,7 +393,8 @@ function settings() {
     card('Claude Code · 本机交接', '<p>从阶段会话复制任务，在官方 Claude Code 客户端运行，再回填 JSON 成果。</p>' +
       '<p class="detail">' + escape(data.settings.claudeAccount || '在官方客户端登录 Claude 账号后使用订阅。') +
       '</p><div class="row wrap">' + button('检测本机登录', 'checkClaude', 'ghost') +
-      (data.project ? button('进入阶段会话', 'navigate', 'secondary', 'topic') : '') + '</div>') + '</div>';
+      (data.project ? button('进入阶段会话', 'navigate', 'secondary', 'topic') : '') + '</div>') + '</div>' +
+    card('关于 SciFlow', '<p>界面使用 HarmonyOS Sans SC Black。字体版权 © 2021 Huawei Device Co., Ltd.</p>');
 }
 function chosen(value, selected) { return value === selected ? tag('当前项目', 'green') : ''; }
 
@@ -414,7 +405,8 @@ function render(keepScroll = true) {
   const stage = stageOf(ui.view);
   const content = ui.view === 'modules' ? modulesPage() : ui.view === 'settings' ? settings() :
     p ? (stage ? stagePage(stage, p) : overview(p)) : landing();
-  root.innerHTML = shellMarkup(content);
+  paintWorkspace(root, { view: ui.view, content, project: p, projects: data.projects, job: data.job,
+    version: data.version, caseCount: catalog?.cases.length ?? data.caseCount });
   root.setAttribute('aria-busy', 'false');
   document.querySelector('#main').scrollTop = scroll;
   if (p && ui.view === 'overview') requestAnimationFrame(() => traceCanvas(root, p));
@@ -453,12 +445,7 @@ const submitTo = (action, extra = {}) => async form => call(action, { ...form, .
 
 function formDialog(title, content, submit, options = {}) {
   modal.classList.toggle('wide', !!options.wide);
-  modal.innerHTML = '<form method="dialog"><div class="dialog-head"><h2>' + escape(title) + '</h2>' +
-    '<button type="button" class="btn icon-button" aria-label="关闭对话框" data-do="closeDialog">×</button></div>' +
-    '<div class="dialog-content">' + (options.text ? '<p class="detail">' + escape(options.text) + '</p>' : '') + content +
-    '<p class="form-error" role="alert"></p></div><div class="dialog-actions">' +
-    button('取消', 'closeDialog', 'ghost') + '<button type="submit" class="btn primary">' + escape(options.submit || '保存') +
-    '</button></div></form>';
+  paintDialog(modal, { title, content, description: options.text, submitLabel: options.submit || '保存', instance: ++dialogInstance });
   const form = modal.querySelector('form');
   form.addEventListener('submit', async event => {
     event.preventDefault();
@@ -481,9 +468,7 @@ function formDialog(title, content, submit, options = {}) {
 
 function readDialog(title, body, wide = false) {
   modal.classList.toggle('wide', wide);
-  modal.innerHTML = '<div class="dialog-head"><h2>' + escape(title) +
-    '</h2><button type="button" class="btn icon-button" aria-label="关闭对话框" data-do="closeDialog">×</button></div>' +
-    '<div class="dialog-content">' + body + '</div><div class="dialog-actions">' + button('关闭', 'closeDialog', 'ghost') + '</div>';
+  paintDialog(modal, { title, content: body, instance: ++dialogInstance });
   if (!modal.open) modal.showModal();
 }
 
@@ -581,6 +566,31 @@ function changePlot(p) {
   });
 }
 
+function changeDerivation(p) {
+  const datasets = p.datasets.filter(item => item.numeric.length);
+  if (!datasets.length) throw new Error('先登记含数值列的原始 CSV。');
+  const dataset = datasets.at(-1);
+  const columnOptions = ds => ds.numeric.map(name => [name, name]);
+  const tip = ds => '可引用的数值列：' + ds.numeric.map(name => '[' + name + ']').join('、');
+  const form = formDialog('逐行计算结果列',
+    field('dataId', '输入 CSV', dataset.id, { choices: datasets.map(ds => [ds.id, ds.name]) }) +
+    '<p class="detail" data-columns>' + escape(tip(dataset)) + '</p>' +
+    field('formula', '计算式', '', { rows: 2, area: true, required: true, placeholder: '例如 [长度] * [宽度]' }) +
+    fieldPair(field('column', '结果列名', '', { required: true }), field('unit', '结果单位', '', { required: true })) +
+    fieldPair(field('x', '结果图横轴列', dataset.numeric[0], { choices: columnOptions(dataset) }),
+      field('xUnit', '横轴单位', '', { required: true })) +
+    field('evidenceId', '公式出处', '', { choices: [['', '待补充出处'], ...p.evidence.map(item => [item.id, item.title])] }) +
+    field('assumptions', '计算前提与适用范围', '', { area: true, rows: 2 }),
+    submitTo('derive'), { wide: true, submit: '计算并选择结果列',
+      text: '用方括号引用 CSV 列，支持 + − * / ^ 和括号。输入文件保持原样。' });
+  form.elements.dataId.addEventListener('change', () => {
+    const selected = datasets.find(item => item.id === form.elements.dataId.value);
+    form.elements.x.innerHTML = columnOptions(selected).map(([name]) => option(name, name)).join('');
+    form.elements.xUnit.value = '';
+    form.querySelector('[data-columns]').textContent = tip(selected);
+  });
+}
+
 function changeDraft(p) {
   formDialog('编辑稿件与引用版本', p.draft.sections.map(section =>
     '<div class="editor-block">' + field(section.key, sectionNames[section.key], section.text, { area: true, rows: 5 }) +
@@ -611,7 +621,8 @@ async function handle(name, id) {
     case 'readEvidence': {
       const item = p.evidence.find(ev => ev.id === id);
       readDialog(item.title, '<p>' + escape(item.locator) + '</p><blockquote>' + escape(item.excerpt) + '</blockquote>' +
-        (item.attachment ? button('打开原件', 'viewEvidence', 'secondary', id) : ''), true);
+        '<div class="row wrap">' + (item.url ? button('打开来源', 'openUrl', 'secondary', item.url) : '') +
+        (item.attachment ? button('打开原件', 'viewEvidence', 'ghost', id) : '') + '</div>', true);
       return;
     }
     case 'screen': {
@@ -636,6 +647,8 @@ async function handle(name, id) {
       fieldPair(field('inertia', '截面惯性矩 (m⁴)', '0.08', { required: true }), field('load', '均布荷载 (N/m)', '9000', { required: true })),
     submitTo('simulate'), { submit: '计算并登记', text: '按常截面、线弹性及均布荷载的闭式解生成挠度 CSV。' });
     case 'plotEdit': return changePlot(p);
+    case 'derive': return changeDerivation(p);
+    case 'checkCalculation': return call('checkCalculation', { id });
     case 'journal': return formDialog('设置目标期刊', field('journal', '期刊名称或内部格式', p.journal) +
       field('journalGuide', '作者指南链接、日期与适用规则', p.journalGuide, { area: true }), submitTo('journal'));
     case 'editDraft': return changeDraft(p);
@@ -768,5 +781,8 @@ function receive(state) {
 }
 
 window.sciflow.subscribe(receive);
-try { receive(await call('init')); }
+try {
+  receive(await call('init'));
+  document.fonts.ready.then(() => { if (ui.view === 'figure') render(); });
+}
 catch (error) { root.innerHTML = '<div class="loading">' + escape(error.message) + '</div>'; }

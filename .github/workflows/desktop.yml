@@ -3,7 +3,7 @@ name: SciFlow desktop
 on:
   workflow_dispatch:
   push:
-    branches: ['build/sciflow-*']
+    branches: ['main', 'release/v*']
     tags: ['v*']
 
 permissions:
@@ -19,7 +19,6 @@ jobs:
         include:
           - {label: Windows-x64, runner: windows-2025, os: windows, arch: x64}
           - {label: macOS-arm64, runner: macos-15, os: macos, arch: arm64}
-          - {label: macOS-x64, runner: macos-15-intel, os: macos, arch: x64}
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v6
@@ -34,7 +33,7 @@ jobs:
         run: npm run dist:win
       - name: Build macOS package
         if: matrix.os == 'macos'
-        run: npm run dist:mac -- --${{ matrix.arch }}
+        run: npm run dist:mac
       - name: Test Windows GUI and store
         if: matrix.os == 'windows'
         run: node tools/desktop-smoke.mjs dist/win-unpacked/SciFlow.exe

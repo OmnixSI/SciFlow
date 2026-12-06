@@ -1,6 +1,8 @@
 # SciFlow · 研路
 
-SciFlow 是本地科研工作台，Windows 和 macOS 共用一份源码、数据模型与界面。Windows x64 双击便携版 EXE。macOS 选择适合芯片的 App 或 DMG，Apple 芯片使用 `arm64`，Intel 芯片使用 `x64`。0.1.0 的 Mac 构建用于试用，正式分发需 Developer ID 与 Apple 公证。
+SciFlow 是本地科研工作台，Windows 和 macOS 共用一份源码、数据模型与界面。Windows x64 双击便携 EXE。macOS 13 及以上的 Apple Silicon 设备可解压 ARM64 试用包得到 SciFlow.app。从 v0.2.0 起，macOS Intel 停止维护。 [下载](https://github.com/OmnixSI/SciFlow/releases)
+
+新版界面使用 Material UI 和 HarmonyOS Sans SC Black。 [界面快照](docs/ui/) · [Windows 实测与评分](docs/windows-benchmark.md)
 
 第一次使用选择「打开桥梁样例」，进入「方法与实验」连接两张方法卡，然后点击「自动推进」。软件会保留每阶段候选、实际交接输入与采用路径。样例 CSV 为教学合成。
 
@@ -8,10 +10,10 @@ SciFlow 是本地科研工作台，Windows 和 macOS 共用一份源码、数据
 
 1. 新建研究项目，选择 A 有题或 B 无题。填写题面或领域；B 路可检索、发起独立查新并将候选加载为题面。
 2. 为 Crossref 设置检索词、年份和轮数。文献元数据可筛选，核过原文的内容录为带页位的证据卡，可附本地原件。
-3. 在 S5 连接方法卡并记录如何验证。导入实验 CSV，选择实测、仿真或教学来源。简支梁教学求解器可以生成一份独立仿真 CSV。
-4. 自动推进会在真正缺少资料时指出缺项。分析面板可选列、图型、单位，查看点对应的原始数据行及 Python 绘图源码。
+3. 单一方法可直接登记验证方案。组合多种方法时，在 S5 连线并写明接口和验证条件。导入实验 CSV，标记为实测、仿真或教学来源。简支梁教学求解器可生成独立仿真 CSV。
+4. 在分析面板明确选择绘图列，或用方括号引用输入列来计算新结果。计算记录保留表达式、单位、原始文件哈希和证据卡，可重新核对。自动推进会在缺少绘图结果列等材料时暂停。已生成图件可查看原始数据行及 Python 绘图脚本。
 5. 用证据和运行版本生成候选稿。可修改正文与引用 ID、登记导师意见、记录回复和返修。上游变化会撤掉受影响的下游采用状态。
-6. 从「返修与归档」导出后可复核清单。研究包包括 Markdown、HTML、原始 CSV、图件 PNG、可复绘的 Python、附件与 JSON 记录。
+6. 从「返修与归档」导出后可复核清单与派生列的复算结果。研究包包括 Markdown、HTML、原始及派生 CSV、图件 PNG、可复绘的 Python、附件与 JSON 记录。
 
 项目路线可查看多会话分支、摘要继承、候选输出、采用状态和读取回执。绿色实线对应两个当前采用产物之间已有明确输入回执的交接。
 
@@ -35,9 +37,9 @@ npm run verify
 npm run dist
 ```
 
-`npm run dist` 在 Windows 生成便携 EXE，在 Mac 生成 Apple Silicon 与 Intel 两种 App 的 DMG 和 ZIP。也可显式运行 `npm run dist:win` 或在 Mac 上运行 `npm run dist:mac -- --arm64`。产物在 `dist`。项目的 [双平台构建工作流](.github/workflows/desktop.yml) 从同一提交并行构建和启动验证三种架构组合。科研数据和登录配置留在本机系统应用数据目录。通过 `SCIFLOW_WORKSPACE_DIR` 可指定独立测试工作区。
+`npm run dist` 在 Windows 生成 x64 便携 EXE，在 Mac 生成 Apple Silicon 的 DMG 和 ZIP。也可显式运行 `npm run dist:win` 或 `npm run dist:mac`。产物在 `dist`。双平台工作流从同一提交构建和测试两个目标。科研数据和登录配置留在系统应用数据目录。通过 `SCIFLOW_WORKSPACE_DIR` 可指定独立测试工作区。 [双平台构建工作流](.github/workflows/desktop.yml)
 
-Windows 上也能交叉封装带临时签名的 macOS 试用 ZIP。用对应架构的官方 Electron 运行时、同次 Windows 构建的 `app.asar` 和 rcodesign 运行：
+Windows 上也能交叉封装带临时签名的 macOS Apple Silicon 试用 ZIP。使用官方 Electron ARM64 运行时、同次 Windows 构建的 `app.asar` 和 rcodesign。
 
 ```text
 python tools/pack-mac-preview.py --runtime electron-v45.6.1-darwin-arm64.zip --asar dist/win-unpacked/resources/app.asar --signer rcodesign.exe --output dist
@@ -45,4 +47,4 @@ python tools/pack-mac-preview.py --runtime electron-v45.6.1-darwin-arm64.zip --a
 
 脚本检查运行时 SHA-256、Mach-O 架构、资源签名和框架链接。正式 Mac 构建及原生启动检查走 macOS 主机或项目工作流。 [Electron 运行时](https://github.com/electron/electron/releases/tag/v45.6.1) · [临时签名工具](https://github.com/indygreg/apple-platform-rs/releases/tag/apple-codesign/0.29.0)
 
-源码许可证以项目设置为准，随附的 Skill 使用各自上游许可。
+源码许可证以项目设置为准，随附的 Skill 使用各自上游许可。HarmonyOS Sans SC Black 字体版权 © 2021 Huawei Device Co., Ltd. [随应用附带的字体许可](ui/fonts/HarmonyOS-LICENSE.txt)

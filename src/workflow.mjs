@@ -10,10 +10,11 @@ export function stageWait(project, stage) {
   if (stage === 'topic' && !project.question) return '需要一条研究问题。无题入口可以生成候选，再将其中一条纳入研究。';
   if (stage === 'topic' && project.t5 === '退回重提') return '导师已退回选题，请修改问题后更新对齐记录。';
   if (stage === 'topic' && !project.hypothesis) return '填写可证伪论断，或应用会话生成的候选。';
-  if (stage === 'method' && !project.links.length) return '在 S5 连接至少两张方法卡，留下组合理由与最小验证。';
+  if (stage === 'method' && !project.methods.length) return '登记至少一张方法卡。';
+  if (stage === 'method' && project.methods.length > 1 && !project.links.length) return '在 S5 连接多张方法卡，说明接口、组合理由与最小验证。';
   if (stage === 'method' && !project.protocol) return '冻结一版验证方案，记录实验前后的数据可见性。';
   if (stage === 'method' && !project.datasets.length) return '登记至少一份实测、仿真或教学 CSV。';
-  if (stage === 'figure' && !project.plot) return '选择登记的 CSV 与用来作图的数值列。';
+  if (stage === 'figure' && !project.plot) return '在分析与出图明确选择研究结果列，或从输入生成计算列。';
   if (stage === 'review' && !project.draft) return '先生成可编辑稿件。';
   return '';
 }
@@ -23,15 +24,36 @@ export function defaultPlot(dataset) {
   return { dataId: dataset.id, x: dataset.numeric[0], y: dataset.numeric[1], xUnit: '', yUnit: '', mark: 'line' };
 }
 
+function resultParagraph(figure) {
+  if (!figure) return '';
+  const number = value => String(Number(value.toPrecision(10)));
+  const unit = figure.yUnit ? ' ' + figure.yUnit : '';
+  const statistics = figure.source + ' CSV「' + figure.datasetName + '」的 ' + figure.y +
+    ' 含 ' + figure.count + ' 组有效点，范围 ' + number(figure.min) + '–' + number(figure.max) + unit +
+    '，平均值 ' + number(figure.mean) + unit + '。忽略 ' + figure.missing + ' 行缺失或无效配对。';
+  if (!figure.calculation || figure.previewLimited || figure.count > 8) return statistics;
+  const xUnit = figure.xUnit ? ' ' + figure.xUnit : '';
+  const values = figure.points.map(({ x, y }) => number(x) + xUnit + ' 对应 ' + number(y) + unit);
+  const [a, b] = figure.points;
+  const ratio = a.y !== 0 && a.x !== b.x ? b.y / a.y : NaN;
+  return [statistics, '逐工况结果：' + values.join('，') + '。',
+    Number.isFinite(ratio) ? '第二个工况与第一个工况的纵值之比为 ' + number(ratio) + '。' : ''].filter(Boolean).join('\n');
+}
+
 function makeDraft(project, inputs, figure) {
   const topic = inputs.find(item => item.stage === 'topic');
   const figRef = inputs.find(item => item.stage === 'figure')?.id;
-  const result = figure ? `${figure.source} CSV「${figure.datasetName}」中，${figure.y} 包含 ${figure.count} 组有效点，平均值为 ${Number(figure.mean.toPrecision(6))}${figure.yUnit ? ' ' + figure.yUnit : ''}。本次绘图忽略了 ${figure.missing} 行配对数值缺失或无效的数据。` : '';
+  const result = resultParagraph(figure);
+  const calculation = figure?.calculation;
+  const methodText = calculation ?
+    ['按 ' + calculation.formula + ' 逐行计算 ' + calculation.column + '，单位 ' + calculation.unit + '。', calculation.assumptions].filter(Boolean).join('\n') : '';
+  const methodRefs = new Set(project.evidence.filter(ev => ev.relation === '方法').map(ev => ev.id));
+  if (calculation?.evidenceId) methodRefs.add(calculation.evidenceId);
   return { sections: [
     { key: 'introduction', text: project.question + '\n可证伪论断：' + project.hypothesis,
       refs: [topic?.id, ...project.evidence.filter(ev => ev.relation !== '方法').map(ev => ev.id)].filter(Boolean) },
-    { key: 'methods', text: [project.protocol?.plan, ...project.links.map(link => link.reason + '\n验证：' + link.test)].filter(Boolean).join('\n\n'),
-      refs: project.evidence.filter(ev => ev.relation === '方法').map(ev => ev.id) },
+    { key: 'methods', text: [project.protocol?.plan, ...project.links.map(link => link.reason + '\n验证：' + link.test), methodText].filter(Boolean).join('\n\n'),
+      refs: [...methodRefs] },
     { key: 'results', text: result, refs: figRef ? [figRef] : [] },
     { key: 'discussion', text: '当前证据只覆盖已登记的数据与运行条件。请补充与既有研究的差异、反例及结论适用范围。', refs: [] },
   ] };
@@ -138,7 +160,8 @@ function product(store, p, stage, inputs, advice) {
   const result = { title, product: true, summary: '', refs: inputs.map(item => item.id), notes: advice.points, advice: advice.summary };
   if (stage === 'topic') result.summary = [p.question, '论断：' + p.hypothesis,
     '证据卡 ' + p.evidence.length + ' 张，检索日志 ' + p.searches.length + ' 轮。', p.topicNote, p.searchPlan.stopReason].filter(Boolean).join('\n');
-  if (stage === 'method') result.summary = p.links.map(link => link.reason + '；验证：' + link.test).join('\n') +
+  if (stage === 'method') result.summary = (p.links.length ? p.links.map(link => link.reason + '；验证：' + link.test).join('\n') :
+    p.methods.map(card => card.title + ' · ' + card.conditions).join('\n')) +
     '\n冻结方案 ' + p.protocol.id + '，登记 ' + p.datasets.map(item => sourceNames[item.kind] + '「' + item.name + '」').join('、') + '。';
   if (stage === 'figure') {
     const dataset = p.datasets.find(item => item.id === p.plot.dataId);
@@ -153,7 +176,9 @@ function product(store, p, stage, inputs, advice) {
     if (advice.sections.length) {
       for (const proposed of advice.sections) {
         const section = draft.sections.find(item => item.key === proposed.key);
-        if (section && proposed.text && (section.key !== 'results' || proposed.refs.includes(selectedArtifact(p, 'figure')?.id))) Object.assign(section, proposed);
+        if (!section || !proposed.text) continue;
+        if (stageFigure?.calculation && (section.key === 'methods' || section.key === 'results')) continue;
+        if (section.key !== 'results' || proposed.refs.includes(selectedArtifact(p, 'figure')?.id)) Object.assign(section, proposed);
       }
     }
     result.draft = draft;

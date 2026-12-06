@@ -317,9 +317,9 @@ def validate_archive(output, arch, package, asar, links):
 def build(runtime, asar, signer, output_dir):
     package = json.loads((PROJECT / "package.json").read_text(encoding="utf-8"))
     checksums = json.loads((PROJECT / "node_modules/electron/checksums.json").read_text(encoding="utf-8"))
-    match = re.fullmatch(r"electron-v([0-9.]+)-darwin-(arm64|x64)\.zip", runtime.name)
+    match = re.fullmatch(r"electron-v([0-9.]+)-darwin-(arm64)\.zip", runtime.name)
     if not match or match[1] != package["devDependencies"]["electron"]:
-        raise ValueError("Use the darwin ZIP from the Electron version locked in package.json")
+        raise ValueError("Use the Apple Silicon ZIP from the Electron version locked in package.json")
     if file_digest(runtime) != checksums.get(runtime.name):
         raise ValueError("Upstream Electron ZIP checksum differs")
     arch = match[2]

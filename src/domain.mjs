@@ -144,14 +144,14 @@ export function parseCsv(text) {
   return { columns, rows };
 }
 
-function number(value) {
+export function numericCsvValue(value) {
   return /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(value.trim()) ? Number(value) : NaN;
 }
 
 export function profileCsv(raw) {
   const { columns, rows } = parseCsv(raw);
   return { columns, count: rows.length, numeric: columns.filter((_, index) =>
-    rows.filter(row => Number.isFinite(number(row[index]))).length >= 2) };
+    rows.filter(row => Number.isFinite(numericCsvValue(row[index]))).length >= 2) };
 }
 
 export function computeFigure(raw, dataset, plot) {
@@ -159,7 +159,7 @@ export function computeFigure(raw, dataset, plot) {
   const xIndex = columns.indexOf(plot.x);
   const yIndex = columns.indexOf(plot.y);
   if (xIndex < 0 || yIndex < 0 || xIndex === yIndex) throw new Error('请从同一 CSV 选两个不同的数值列。');
-  const points = rows.map((row, index) => ({ row: index + 1, x: number(row[xIndex]), y: number(row[yIndex]) }))
+  const points = rows.map((row, index) => ({ row: index + 1, x: numericCsvValue(row[xIndex]), y: numericCsvValue(row[yIndex]) }))
     .filter(point => Number.isFinite(point.x) && Number.isFinite(point.y));
   if (points.length < 2) throw new Error('所选列至少需要两行有效数值。');
   const stats = points.reduce((acc, point, index) => ({
@@ -168,7 +168,9 @@ export function computeFigure(raw, dataset, plot) {
   }), { min: Infinity, max: -Infinity, mean: 0 });
   const stride = Math.max(1, Math.ceil(points.length / 2500));
   const preview = points.filter((_, i) => i % stride === 0 || i === points.length - 1);
-  return { ...plot, dataId: dataset.id, source: sourceNames[dataset.kind], datasetName: dataset.name,
+  const source = sourceNames[dataset.kind];
+  return { ...plot, dataId: dataset.id, source: dataset.calculation ? '计算推导（输入：' + source + '）' : source,
+    calculation: dataset.calculation ?? null, datasetName: dataset.name,
     dataHash: dataset.digest, count: points.length, missing: rows.length - points.length, ...stats, points: preview,
     previewLimited: stride > 1 };
 }
@@ -206,6 +208,12 @@ export function inspectDraft(project, draft = project.draft) {
   const figureData = figure?.body.figure;
   if (figureData && figureData.source !== '实测' && /实测显示|实测结果表明|实测数据表明/.test(result?.text ?? '')) {
     issues.push({ severity: '冲突', section: 'results', text: '正文把仿真或教学材料写成了实测。' });
+  }
+  if (figureData && (!figureData.xUnit || !figureData.yUnit)) {
+    issues.push({ severity: '待核', section: 'results', text: '核对图件坐标单位。无量纲变量可标明无量纲。' });
+  }
+  if (figureData?.calculation && !figureData.calculation.evidenceId) {
+    issues.push({ severity: '待核', section: 'methods', text: '计算式尚未绑定公式出处的证据卡。' });
   }
   return issues;
 }

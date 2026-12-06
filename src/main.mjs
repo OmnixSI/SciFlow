@@ -1,6 +1,7 @@
 import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, net, protocol, safeStorage, shell } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
+import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
 import { Store, writeAtomic } from './store.mjs';
@@ -10,14 +11,15 @@ import { addArtifact, addEvent, addSession, adopt, basis, clean, compatibility, 
 import { catalog, installSkill, listSkills, skillSource, activeSkill } from './modules.mjs';
 import { checkProvider, claudeStatus, codexStatus } from './providers.mjs';
 import { nextQuery, normalizeSearch, searchCrossref, evidenceCard } from './research.mjs';
-import { claudeHandoffPrompt, defaultPlot, importClaudeHandoff, prepareClaudeHandoff, runStage, stageWait } from './workflow.mjs';
-import { beamSimulation, datasetFromBytes, demoProject, exportProject, fileBytes, verifyBundle } from './files.mjs';
+import { claudeHandoffPrompt, importClaudeHandoff, prepareClaudeHandoff, runStage, stageWait } from './workflow.mjs';
+import { beamSimulation, datasetFromBytes, demoProject, exportProject, fileBytes, verifyBundle, verifyCalculation } from './files.mjs';
+import { calculateColumn } from './csv-calculation.mjs';
 
 let window, store, keysFile, account = '', claudeAccount = '', job = null, notice = null, lastExport = '';
 const mac = process.platform === 'darwin';
 const views = new Map([
   ['/ui/index.html', 'text/html'], ['/ui/style.css', 'text/css'],
-  ['/ui/app.mjs', 'text/javascript'], ['/ui/plots.mjs', 'text/javascript'], ['/src/flow.mjs', 'text/javascript'],
+  ['/ui/bundle.mjs', 'text/javascript'], ['/ui/fonts/HarmonyOS_Sans_SC_Black.ttf', 'font/ttf'],
 ]);
 protocol.registerSchemesAsPrivileged([
   { scheme: 'sciflow', privileges: { standard: true, secure: true, supportFetchAPI: true } },
@@ -45,7 +47,8 @@ function projection() {
     settings: { model: store.state.settings.model, codex: store.state.settings.codex, account, claudeAccount,
       deepseek: fs.existsSync(keysFile) || !!process.env.DEEPSEEK_API_KEY },
     skills: listSkills(store), job: job ? { text: job.text, stage: job.stage, stopping: job.controller.signal.aborted } : null,
-    notice, lastExport,
+    notice, lastExport, version: app.getVersion(), caseCount: catalog.cases.length,
+    waits: store.active ? Object.fromEntries(stages.map(stage => [stage.id, stageWait(store.active, stage.id)])) : {},
   };
 }
 
@@ -79,11 +82,11 @@ function change(mutate) {
 }
 
 function mergeData(project, data) {
-  if (project.datasets.some(item => item.digest === data.digest && item.kind === data.kind)) {
+  if (project.datasets.some(item => item.digest === data.digest && item.kind === data.kind &&
+    JSON.stringify(item.calculation ?? null) === JSON.stringify(data.calculation ?? null))) {
     throw new Error('这一版 CSV 已登记在同一数据类型下。');
   }
   project.datasets.push(data);
-  if (!project.plot) project.plot = defaultPlot(data);
   invalidate(project, 'method', '数据版本更新');
   addEvent(project, sourceNames[data.kind] + ' CSV 已登记', data.name + ' · ' + data.count + ' 行', 'method');
 }
@@ -94,11 +97,12 @@ function contribution(p, stage, text) {
 }
 
 function freezePlan(p, plan) {
-  if (!p.links.length) throw new Error('先连接方法卡再冻结验证方案。');
+  if (!p.methods.length) throw new Error('先登记本研究的方法。');
+  if (p.methods.length > 1 && !p.links.length) throw new Error('多方法研究需要说明方法之间的连接。');
   const text = requireText(plan, '验证方案与失败判据', 5000);
   invalidate(p, 'method', '冻结了新方案');
   p.protocol = {
-    id: newId('plan'), at: now(), plan: text, links: structuredClone(p.links),
+    id: newId('plan'), at: now(), plan: text, links: structuredClone(p.links), methods: structuredClone(p.methods),
     kind: p.datasets.length ? '探索性 · 冻结时已有登记数据' : '预先计划 · 冻结时尚无登记数据',
   };
   addEvent(p, '冻结验证方案', p.protocol.id + ' · ' + p.protocol.kind, 'method');
@@ -212,8 +216,38 @@ const projectActions = {
     contribution(p, 'method', '组合「' + from.title + ' → ' + to.title + '」：' + reason + '。验证：' + test);
     addEvent(p, '研究者连接方法', from.title + ' → ' + to.title, 'method');
   },
-  freeze(p, form) { freezePlan(p, form.plan); },
-  simulate(p, form) { mergeData(p, beamSimulation(store, form)); },
+  freeze(p, form) {
+    freezePlan(p, form.plan);
+    contribution(p, 'method', '确定验证方案与失败判据：' + p.protocol.plan);
+  },
+  simulate(p, form) {
+    const data = beamSimulation(store, form);
+    mergeData(p, data);
+    if (!p.plot) projectActions.plot(p, { dataId: data.id, x: 'position_m', xUnit: 'm',
+      y: 'deflection_mm', yUnit: 'mm', mark: 'line' });
+  },
+  derive(p, form) {
+    const input = p.datasets.find(item => item.id === form.dataId);
+    if (!input || !input.numeric.includes(form.x)) throw new Error('请选择输入数据和显式横轴。');
+    const unit = requireText(form.unit, '结果列单位（无量纲请注明）', 40);
+    const evidence = p.evidence.find(item => item.id === form.evidenceId);
+    if (form.evidenceId && !evidence) throw new Error('计算式所引用的证据卡已经不存在。');
+    const result = calculateColumn(store.getBlob(input.digest).toString('utf8'), form);
+    if (result.used.some(column => !input.numeric.includes(column))) throw new Error('计算式引用的列须含有效数值。');
+    const { csv, ...details } = result;
+    const calculation = { ...details, inputId: input.id, inputDigest: input.digest, inputName: input.name,
+      unit, evidenceId: evidence?.id ?? '', assumptions: clean(form.assumptions, 3000) };
+    const data = datasetFromBytes(store, input.name.replace(/\.csv$/i, '') + ' · ' + details.column + '.csv',
+      Buffer.from(csv, 'utf8'), input.kind, '由 ' + input.name + ' 逐行按记录的表达式计算。');
+    data.calculation = calculation;
+    const existing = p.datasets.find(item => item.digest === data.digest &&
+      JSON.stringify(item.calculation ?? null) === JSON.stringify(calculation));
+    if (!existing) mergeData(p, data);
+    projectActions.plot(p, { dataId: (existing ?? data).id, x: form.x, xUnit: form.xUnit,
+      y: details.column, yUnit: unit, mark: form.mark });
+    if (!existing) contribution(p, 'figure', '确认计算式 ' + details.formula + '，输出 ' + details.column + '（' + unit + '）。');
+    return (existing ?? data).id;
+  },
   plot(p, form) {
     const data = p.datasets.find(item => item.id === form.dataId);
     if (!data || !data.numeric.includes(form.x) || !data.numeric.includes(form.y) || form.x === form.y) {
@@ -299,6 +333,14 @@ async function dispatch(action, form) {
   if (action === 'init') return projection();
   if (action === 'catalog') return catalog;
   if (action === 'skillSource') return skillSource(store, form.id);
+  if (action === 'checkCalculation') {
+    const dataset = store.active?.datasets.find(item => item.id === form.id && item.calculation);
+    if (!dataset) throw new Error('找不到当前计算记录。');
+    store.getBlob(dataset.digest);
+    const valid = verifyCalculation(store.getBlob(dataset.calculation.inputDigest), dataset);
+    tell('已复算 ' + valid + ' 行，结果文件 SHA-256 一致。', 'success');
+    return valid;
+  }
   if (action === 'python') {
     const figure = selectedArtifact(store.active, 'figure')?.body.figure;
     if (!figure) throw new Error('先生成一张图。');
@@ -493,7 +535,7 @@ function openWorkspaceWindow() {
   }
   window = new BrowserWindow({
     width: 1450, height: 940, minWidth: 950, minHeight: 660,
-    title: 'SciFlow · 研路', backgroundColor: '#f0f4f4', autoHideMenuBar: true,
+    title: 'SciFlow · 研路', backgroundColor: '#f0f3fa', autoHideMenuBar: true,
     webPreferences: { preload: fileURLToPath(new URL('./preload.cjs', import.meta.url)),
       contextIsolation: true, sandbox: true, nodeIntegration: false },
   });
@@ -514,7 +556,14 @@ app.whenReady().then(() => {
     const type = views.get(location.pathname);
     if (location.host !== 'workspace' || !type) return new Response(null, { status: 404 });
     const asset = new URL('..' + location.pathname, import.meta.url);
-    return new Response(await fs.promises.readFile(asset), { headers: { 'Content-Type': type + '; charset=utf-8' } });
+    if (location.pathname === '/ui/index.html') {
+      const nonce = randomBytes(18).toString('base64');
+      const html = (await fs.promises.readFile(asset, 'utf8')).replace('__STYLE_NONCE__', nonce);
+      const policy = "default-src 'self'; script-src 'self'; style-src 'self' 'nonce-" + nonce +
+        "'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'";
+      return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': policy } });
+    }
+    return new Response(await fs.promises.readFile(asset), { headers: { 'Content-Type': type } });
   });
   if (mac) Menu.setApplicationMenu(Menu.buildFromTemplate([
     { role: 'appMenu' }, { role: 'editMenu' }, { role: 'windowMenu' },

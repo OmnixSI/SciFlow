@@ -1,0 +1,5 @@
+* text=auto eol=lf
+modules/kdense/** -text
+*.ttf -text
+*.png -text
+ui/fonts/HarmonyOS-LICENSE.txt -text

@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { clean, hash, newId, now, newProject, profileCsv, pythonScript, selectedArtifact } from './domain.mjs';
 import { sectionNames, sourceNames } from './flow.mjs';
+import { calculateColumn } from './csv-calculation.mjs';
 
 export function fileBytes(file, limit) {
   if (!fs.statSync(file).isFile() || fs.statSync(file).size > limit) throw new Error('该文件类型或大小超出当前支持范围。');
@@ -13,6 +14,16 @@ export function datasetFromBytes(store, name, buffer, kind, description, paramet
   const raw = new TextDecoder('utf-8', { fatal: true }).decode(buffer);
   const profile = profileCsv(raw);
   return { id: newId('csv'), digest: store.putBlob(buffer), name, kind, description, parameters, ...profile, at: now() };
+}
+
+export function verifyCalculation(input, dataset) {
+  const recipe = dataset.calculation;
+  if (!recipe || hash(input) !== recipe.inputDigest) throw new Error('计算输入版本与记录不一致。');
+  const result = calculateColumn(input.toString('utf8'), recipe);
+  if (hash(result.csv) !== dataset.digest || result.valid !== recipe.valid || result.missing !== recipe.missing) {
+    throw new Error('公式复算与已登记的输出不一致。');
+  }
+  return result.valid;
 }
 
 export function beamSimulation(store, values) {
@@ -68,7 +79,7 @@ function manuscript(project) {
   const sections = project.draft?.sections ?? [];
   const heading = project.question || project.name;
   const refs = project.evidence.map(item =>
-    `- [${item.id}] ${item.title} · ${item.locator}${item.doi ? ' · DOI ' + item.doi : ''}`);
+    `- [${item.id}] ${item.title} · ${item.locator}${item.doi ? ' · DOI ' + item.doi : ''}${item.url ? ' · ' + item.url : ''}`);
   const md = ['# ' + heading, '候选稿 ' + (project.draft?.id ?? '') + ' · ' + (project.journal || '期刊待定'),
     ...sections.flatMap(item => ['## ' + sectionNames[item.key], item.text, item.refs.map(id => '[' + id + ']').join(' ')]),
     '## 证据索引', ...refs].join('\n\n');
@@ -112,11 +123,12 @@ export function exportProject(store, project, directory, image) {
   }
   put('阅读说明.md', ['# SciFlow 研究包', project.name, '状态：' + project.submission.status,
     '打开稿件.html 快速阅读，编辑稿件.md 或在 SciFlow 工作区继续修订。',
-    '图件对应原始 CSV。安装 Python 和 Matplotlib 后运行 python 绘图.py 可复绘。原始 CSV 内容用 SHA-256 校验。',
+    '图件读取清单中的对应 CSV。安装 Python 和 Matplotlib 后运行 python 绘图.py 可复绘。',
+    '计算派生的数据在研究记录中保留表达式、单位、证据 ID 和原始输入哈希。SciFlow 校验研究包时会用包内输入复算派生列。',
     '研究记录含数据类型、方法、意见、会话版本与交接记录。教学使用的数据和仿真记录保持原标签。'].join('\n\n'));
   fs.writeFileSync(path.join(temp, 'manifest.json'), JSON.stringify({ schema: 1, createdAt: now(), files: manifest }, null, 2));
+  verifyBundle(temp);
   fs.renameSync(temp, target);
-  verifyBundle(target);
   return target;
 }
 
@@ -124,12 +136,24 @@ export function verifyBundle(directory) {
   const manifest = JSON.parse(fileBytes(path.join(directory, 'manifest.json'), 2 * 1024 * 1024).toString('utf8'));
   if (manifest.schema !== 1 || !Array.isArray(manifest.files) || !manifest.files.length) throw new Error('研究包清单无效。');
   const canonicalRoot = fs.realpathSync(directory) + path.sep;
+  const files = new Map();
   for (const item of manifest.files) {
     const absolute = path.resolve(directory, String(item.path));
     if (!absolute.startsWith(path.resolve(directory) + path.sep)) throw new Error('清单路径无效。');
     if (!fs.existsSync(absolute)) throw new Error('研究包缺少文件：' + clean(item.path, 200));
     if (!fs.realpathSync(absolute).startsWith(canonicalRoot) ||
         hash(fileBytes(absolute, 64 * 1024 * 1024)) !== item.sha256) throw new Error('校验失败：' + clean(item.path, 200));
+    files.set(item.path, absolute);
+  }
+  const record = files.get('研究记录.json');
+  if (record) {
+    const project = JSON.parse(fs.readFileSync(record, 'utf8'));
+    for (const dataset of project.datasets.filter(item => item.calculation)) {
+      const input = files.get('data/' + dataset.calculation.inputId + '.csv');
+      const result = files.get('data/' + dataset.id + '.csv');
+      if (!input || !result || hash(fs.readFileSync(result)) !== dataset.digest) throw new Error('派生数据缺少已登记的输入或输出。');
+      verifyCalculation(fs.readFileSync(input), dataset);
+    }
   }
   return manifest.files.length;
 }

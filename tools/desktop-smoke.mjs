@@ -4,11 +4,14 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
+import { captureScreen, checkGallery, prepareGallery } from './research-gallery.mjs';
 
 const executable = process.argv[2] && path.resolve(process.argv[2]);
 if (!executable || !fs.statSync(executable).isFile()) throw new Error('Pass the packaged SciFlow executable.');
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sciflow-smoke-'));
-const child = spawn(executable, ['--remote-debugging-port=0'], {
+const gallery = process.argv[3] && path.resolve(process.argv[3]);
+const fixture = gallery ? prepareGallery(root) : null;
+const child = spawn(executable, ['--remote-debugging-port=0', '--disable-renderer-backgrounding'], {
   env: { ...process.env, SCIFLOW_WORKSPACE_DIR: root },
   windowsHide: true,
   stdio: ['ignore', 'ignore', 'pipe'],
@@ -18,7 +21,7 @@ let spawnError;
 child.on('error', error => { spawnError = error; });
 child.stderr.setEncoding('utf8');
 child.stderr.on('data', item => { log = (log + item).slice(-4000); });
-const stopBy = Date.now() + 45000;
+const stopBy = Date.now() + 75000;
 async function waitFor(check) {
   while (Date.now() < stopBy) {
     if (spawnError) throw spawnError;
@@ -47,29 +50,38 @@ try {
     AbortSignal.timeout(5000).addEventListener('abort', () => reject(new Error('Desktop test endpoint did not open.')));
   });
   let messageId = 0;
-  async function evaluate(expression) {
+  async function command(method, params) {
     const id = ++messageId;
     const verdict = await new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         socket.removeEventListener('message', onMessage);
-        reject(new Error('The desktop renderer did not respond.'));
+        reject(new Error('The desktop renderer did not respond to ' + method + '.'));
       }, 7000);
       function onMessage(event) {
         const message = JSON.parse(event.data);
         if (message.id !== id) return;
         clearTimeout(timer);
         socket.removeEventListener('message', onMessage);
-        if (message.error || message.result.exceptionDetails) reject(new Error('Renderer action failed.'));
-        else resolve(message.result.result.value);
+        if (message.error || message.result.exceptionDetails) {
+          const reason = message.error?.message || message.result.exceptionDetails.exception?.description || message.result.exceptionDetails.text;
+          reject(new Error(method + ': ' + reason));
+        } else resolve(message.result);
       }
       socket.addEventListener('message', onMessage);
-      socket.send(JSON.stringify({ id, method: 'Runtime.evaluate',
-        params: { expression, returnByValue: true, awaitPromise: true } }));
+      socket.send(JSON.stringify({ id, method, params }));
     });
     return verdict;
   }
+  async function evaluate(expression) {
+    const result = await command('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
+    return result.result.value;
+  }
   await waitFor(() => evaluate('Boolean(window.sciflow && document.querySelector("[data-do=demo]"))'));
   const invoke = (action, payload = {}) => evaluate('window.sciflow.action(' + JSON.stringify(action) + ',' + JSON.stringify(payload) + ')');
+  if (gallery) {
+    await command('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+    await captureScreen({ command, evaluate }, gallery, '01-home');
+  }
   assert.ok((await invoke('demo')).ok, 'Open the bridge sample');
   const start = (await invoke('init')).value;
   assert.equal(start.skills.filter(skill => skill.active).length, 6);
@@ -89,6 +101,7 @@ try {
   assert.ok(items.some(item => item.provider === 'claude-handoff'));
   assert.equal(Object.keys(completed.project.selected).length, 6);
   console.log('Packaged desktop smoke passed: ' + process.platform + '/' + process.arch + ', 6 stages and Claude Code handoff.');
+  if (gallery) await checkGallery({ command, evaluate, invoke, waitFor }, root, gallery, fixture);
 } finally {
   socket?.close();
   child.kill();

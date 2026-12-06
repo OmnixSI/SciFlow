@@ -1,29 +1,56 @@
 {
   "name": "sciflow-desktop",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "SciFlow local research workspace",
   "author": "OmnixSI",
   "type": "module",
   "main": "src/main.mjs",
   "scripts": {
+    "build:ui": "node tools/build-ui.mjs",
+    "prestart": "npm run build:ui",
     "start": "electron .",
     "verify": "node --test",
+    "predist": "npm run build:ui",
     "dist": "node tools/build-desktop.mjs",
+    "predist:win": "npm run build:ui",
     "dist:win": "electron-builder --win portable --x64 --publish never",
-    "dist:mac": "electron-builder --mac --publish never"
+    "predist:mac": "npm run build:ui",
+    "dist:mac": "electron-builder --mac --arm64 --publish never"
   },
   "devDependencies": {
+    "@emotion/cache": "11.14.0",
+    "@emotion/react": "11.14.0",
+    "@emotion/styled": "11.14.1",
+    "@mui/material": "9.6.0",
     "electron": "45.6.1",
-    "electron-builder": "26.18.0"
+    "electron-builder": "26.18.0",
+    "esbuild": "0.28.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   },
   "build": {
     "appId": "org.omnixsi.sciflow",
     "productName": "SciFlow",
     "artifactName": "SciFlow-${version}-Windows-${arch}.${ext}",
-    "directories": { "output": "dist" },
-    "files": ["src/**/*", "ui/**/*", "modules/**/*", "package.json"],
-    "win": { "target": ["portable"], "signAndEditExecutable": false },
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "ui/index.html",
+      "ui/style.css",
+      "ui/bundle.mjs*",
+      "ui/fonts/**/*",
+      "modules/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "portable"
+      ],
+      "signAndEditExecutable": false
+    },
     "mac": {
       "artifactName": "SciFlow-${version}-macOS-${arch}.${ext}",
       "category": "public.app-category.productivity",
@@ -31,10 +58,22 @@
       "hardenedRuntime": false,
       "notarize": false,
       "target": [
-        { "target": "dmg", "arch": ["arm64", "x64"] },
-        { "target": "zip", "arch": ["arm64", "x64"] }
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "arm64"
+          ]
+        }
       ]
     },
-    "portable": { "requestExecutionLevel": "user" }
+    "portable": {
+      "requestExecutionLevel": "user"
+    }
   }
 }
