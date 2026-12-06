@@ -1,0 +1,40 @@
+{
+  "name": "sciflow-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "SciFlow local research workspace",
+  "author": "OmnixSI",
+  "type": "module",
+  "main": "src/main.mjs",
+  "scripts": {
+    "start": "electron .",
+    "verify": "node --test",
+    "dist": "node tools/build-desktop.mjs",
+    "dist:win": "electron-builder --win portable --x64 --publish never",
+    "dist:mac": "electron-builder --mac --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.6.1",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "org.omnixsi.sciflow",
+    "productName": "SciFlow",
+    "artifactName": "SciFlow-${version}-Windows-${arch}.${ext}",
+    "directories": { "output": "dist" },
+    "files": ["src/**/*", "ui/**/*", "modules/**/*", "package.json"],
+    "win": { "target": ["portable"], "signAndEditExecutable": false },
+    "mac": {
+      "artifactName": "SciFlow-${version}-macOS-${arch}.${ext}",
+      "category": "public.app-category.productivity",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "notarize": false,
+      "target": [
+        { "target": "dmg", "arch": ["arm64", "x64"] },
+        { "target": "zip", "arch": ["arm64", "x64"] }
+      ]
+    },
+    "portable": { "requestExecutionLevel": "user" }
+  }
+}

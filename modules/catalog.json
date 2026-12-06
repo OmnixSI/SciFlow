@@ -1,0 +1,3740 @@
+{
+  "snapshot": "2026-12-06",
+  "round1": 150,
+  "round2": 154,
+  "overlap": 42,
+  "installed": [
+    {
+      "id": "kdense-literature-review",
+      "stage": "topic",
+      "name": "literature-review",
+      "repo": "K-Dense-AI/scientific-agent-skills",
+      "stars": 59712,
+      "revision": "4c84072e38c381581b8217a314211d24cc20a4d3",
+      "license": "MIT",
+      "file": "kdense/literature-review/SKILL.md",
+      "digest": "16a9e85bcdcb9bb859e1646bf836e51b22900445ba2e367d8d75be05b5a5cba8",
+      "url": "https://github.com/K-Dense-AI/scientific-agent-skills/blob/4c84072e38c381581b8217a314211d24cc20a4d3/skills/literature-review/SKILL.md"
+    },
+    {
+      "id": "kdense-hypothesis-generation",
+      "stage": "method",
+      "name": "hypothesis-generation",
+      "repo": "K-Dense-AI/scientific-agent-skills",
+      "stars": 59712,
+      "revision": "4c84072e38c381581b8217a314211d24cc20a4d3",
+      "license": "MIT",
+      "file": "kdense/hypothesis-generation/SKILL.md",
+      "digest": "5bccec0437d96d61821ec2095e7e32b61e8634cd8c02f11f42da953121e92719",
+      "url": "https://github.com/K-Dense-AI/scientific-agent-skills/blob/4c84072e38c381581b8217a314211d24cc20a4d3/skills/hypothesis-generation/SKILL.md"
+    },
+    {
+      "id": "kdense-scientific-visualization",
+      "stage": "figure",
+      "name": "scientific-visualization",
+      "repo": "K-Dense-AI/scientific-agent-skills",
+      "stars": 59712,
+      "revision": "4c84072e38c381581b8217a314211d24cc20a4d3",
+      "license": "MIT",
+      "file": "kdense/scientific-visualization/SKILL.md",
+      "digest": "8cbde7cdc10d959cf72cfd08335cc8ce996247eee6ebdb900eb64a4cb0ff34a3",
+      "url": "https://github.com/K-Dense-AI/scientific-agent-skills/blob/4c84072e38c381581b8217a314211d24cc20a4d3/skills/scientific-visualization/SKILL.md"
+    },
+    {
+      "id": "kdense-scientific-writing",
+      "stage": "writing",
+      "name": "scientific-writing",
+      "repo": "K-Dense-AI/scientific-agent-skills",
+      "stars": 59712,
+      "revision": "4c84072e38c381581b8217a314211d24cc20a4d3",
+      "license": "MIT",
+      "file": "kdense/scientific-writing/SKILL.md",
+      "digest": "511a2096bebecd8cf0f8212b9d262d37154ae1ba566eb385d93ac968682edbd1",
+      "url": "https://github.com/K-Dense-AI/scientific-agent-skills/blob/4c84072e38c381581b8217a314211d24cc20a4d3/skills/scientific-writing/SKILL.md"
+    },
+    {
+      "id": "kdense-peer-review",
+      "stage": "review",
+      "name": "peer-review",
+      "repo": "K-Dense-AI/scientific-agent-skills",
+      "stars": 59712,
+      "revision": "4c84072e38c381581b8217a314211d24cc20a4d3",
+      "license": "MIT",
+      "file": "kdense/peer-review/SKILL.md",
+      "digest": "a042ccdc76d3399431b9a6c4cd4f98968eab964b1c14baeea4d9e73de82c7d19",
+      "url": "https://github.com/K-Dense-AI/scientific-agent-skills/blob/4c84072e38c381581b8217a314211d24cc20a4d3/skills/peer-review/SKILL.md"
+    },
+    {
+      "id": "kdense-citation-management",
+      "stage": "archive",
+      "name": "citation-management",
+      "repo": "K-Dense-AI/scientific-agent-skills",
+      "stars": 59712,
+      "revision": "4c84072e38c381581b8217a314211d24cc20a4d3",
+      "license": "MIT",
+      "file": "kdense/citation-management/SKILL.md",
+      "digest": "dc79fe1e8438dcf598040615d5323360c6a7ed0b868fc3ffc82512c871a1e3ff",
+      "url": "https://github.com/K-Dense-AI/scientific-agent-skills/blob/4c84072e38c381581b8217a314211d24cc20a4d3/skills/citation-management/SKILL.md"
+    }
+  ],
+  "cases": [
+    {
+      "repo": "anomalyco/opencode",
+      "stars": 231309,
+      "stage": "shared",
+      "rounds": [
+        {
+          "id": "7-01",
+          "stars": 231309,
+          "ability": "开源多模型代码助手",
+          "use": "观察本机会话与工作区的数据边界"
+        }
+      ]
+    },
+    {
+      "repo": "microsoft/markitdown",
+      "stars": 199991,
+      "stage": "topic",
+      "rounds": [
+        {
+          "id": "A01",
+          "stars": 199991,
+          "ability": "PDF、Office 等附件转 Markdown",
+          "use": "把检索得到的不同格式先转换成便于检查的文本，保存原件与转换版本"
+        }
+      ]
+    },
+    {
+      "repo": "openai/codex",
+      "stars": 137444,
+      "stage": "shared",
+      "rounds": [
+        {
+          "id": "7-02",
+          "stars": 137444,
+          "ability": "本地 Agent 执行入口",
+          "use": "优先验证一种已授权的适配器，回执明确当前目录和会话 ID"
+        }
+      ]
+    },
+    {
+      "repo": "electron/electron",
+      "stars": 124338,
+      "stage": "shared",
+      "rounds": [
+        {
+          "id": "7-03",
+          "stars": 124338,
+          "ability": "桌面窗口与本机 Node 能力",
+          "use": "沿用 TypeScript 内核制成独立本地软件候选"
+        }
+      ]
+    },
+    {
+      "repo": "d3/d3",
+      "stars": 114073,
+      "stage": "figure",
+      "rounds": [
+        {
+          "id": "C01",
+          "stars": 114073,
+          "ability": "用数据绑定生成 SVG、Canvas 或 HTML 可视化",
+          "use": "将结果数据与图层映射保存，允许复查坐标、图例和标注"
+        }
+      ]
+    },
+    {
+      "repo": "tauri-apps/tauri",
+      "stars": 113595,
+      "stage": "shared",
+      "rounds": [
+        {
+          "id": "7-04",
+          "stars": 113595,
+          "ability": "以系统 WebView 承载桌面界面",
+          "use": "将体积与额外构建条件纳入后续桌面壳比较"
+        }
+      ]
+    },
+    {
+      "repo": "infiniflow/ragflow",
+      "stars": 95214,
+      "stage": "topic",
+      "rounds": [
+        {
+          "id": "A02",
+          "stars": 95214,
+          "ability": "文档解析与带来源的检索问答",
+          "use": "让回答回到原文片段，保留检索分数、页位和来源版本"
+        }
+      ]
+    },
+    {
+      "repo": "OpenHands/OpenHands",
+      "stars": 94984,
+      "stage": "shared",
+      "rounds": [
+        {
+          "id": "7-05",
+          "stars": 94984,
+          "ability": "本地及其他运行位置的代码 Agent",
+          "use": "区分模型会话、沙箱与实际执行目录"
+        }
+      ]
+    },
+    {
+      "repo": "PaddlePaddle/PaddleOCR",
+      "stars": 93859,
+      "stage": "topic",
+      "rounds": [
+        {
+          "id": "A03",
+          "stars": 93859,
+          "ability": "图片和 PDF 的 OCR 及文档结构解析",
+          "use": "扫描件先生成候选段落和表格结构，低置信页交人工对照"
+        }
+      ]
+    },
+    {
+      "repo": "astral-sh/uv",
+      "stars": 93059,
+      "stage": "archive",
+      "rounds": [
+        {
+          "id": "6-01",
+          "stars": 93059,
+          "ability": "Python 环境和依赖锁定",
+          "use": "记录 Python 版本和依赖快照，图表复跑可检验"
+        }
+      ]
+    },
+    {
+      "repo": "mermaid-js/mermaid",
+      "stars": 91356,
+      "stage": "writing",
+      "rounds": [
+        {
+          "id": "D01",
+          "stars": 91356,
+          "ability": "以文本生成流程、时序等图",
+          "use": "维护可版本化的方法流程图和证据依赖图"
+        }
+      ]
+    },
+    {
+      "repo": "syncthing/syncthing",
+      "stars": 91349,
+      "stage": "archive",
+      "rounds": [
+        {
+          "id": "F01",
+          "stars": 91349,
+          "ability": "设备之间同步工作目录",
+          "use": "研究包跨设备传输后校验摘要，冲突由操作者处理"
+        }
+      ]
+    },
+    {
+      "repo": "opendatalab/MinerU",
+      "stars": 84782,
+      "stage": "topic",
+      "rounds": [
+        {
+          "id": "A04",
+          "stars": 84782,
+          "ability": "含公式、表格的 PDF 解析为 Markdown 或 JSON",
+          "use": "记录结构化版和原页映射，便于复核跨栏公式和图表"
+        }
+      ]
+    },
+    {
+      "repo": "toeverything/AFFiNE",
+      "stars": 82495,
+      "stage": "review",
+      "rounds": [
+        {
+          "id": "5-01",
+          "stars": 82495,
+          "ability": "文档和画布融合",
+          "use": "对照意见从图卡或稿件定位到同一修订项"
+        }
+      ]
+    },
+    {
+      "repo": "tesseract-ocr/tesseract",
+      "stars": 77799,
+      "stage": "topic",
+      "rounds": [
+        {
+          "id": "A05",
+          "stars": 77799,
+          "ability": "本地 OCR 引擎，支持多语言识别",
+          "use": "以独立 OCR 步骤处理旧扫描资料，记录语言和页级识别状态"
+        }
+      ]
+    },
+    {
+      "repo": "cline/cline",
+      "stars": 72092,
+      "stage": "shared",
+      "rounds": [
+        {
+          "id": "7-06",
+          "stars": 72092,
+          "ability": "工具执行、审批与本地工作流",
+          "use": "借用执行权限的显式授权和结果回执"
+        }
+      ]
+    },
+    {
+      "repo": "docling-project/docling",
+      "stars": 71507,
+      "stage": "topic",
+      "rounds": [
+        {
+          "id": "A06",
+          "stars": 71507,
+          "ability": "本地提取文档布局、表格和文本结构",
+          "use": "规定解析输出契约，带着结构与定位生成证据卡候选"
+        }
+      ]
+    },
+    {
+      "repo": "mem0ai/mem0",
+      "stars": 70113,
+      "stage": "shared",
+      "rounds": [
+        {
+          "id": "7-07",
+          "stars": 70113,
+          "ability": "面向 Agent 的记忆基础设施",
+          "use": "对照可检索的记忆记录，学生选择哪些版本被带入"
+        }
+      ]
+    },
+    {
+      "repo": "scikit-learn/scikit-learn",
+      "stars": 68498,
+      "stage": "method",
+      "rounds": [
+        {
+          "id": "B01",
+          "stars": 68498,
+          "ability": "基线模型、处理管线和分组验证",
+          "use": "按结构、时段或工况分组，冻结训练、验证、测试名单和基线"
+        },
+        {
+          "id": "2-01",
+          "stars": 68498,
+          "ability": "预处理、基线及分组验证",
+          "use": "学生依据工况和实体划组，并确认测试集未参与调参"
+        }
+      ]
+    },
+    {
+      "repo": "apache/echarts",
+      "stars": 67884,
+      "stage": "figure",
+      "rounds": [
+        {
+          "id": "C02",
+          "stars": 67884,
+          "ability": "配置驱动的交互图表",
+          "use": "为结果核查页提供可过滤的工况、范围与单位"
+        }
+      ]
+    },
+    {
+      "repo": "rclone/rclone",
+      "stars": 61568,
+      "stage": "archive",
+      "rounds": [
+        {
+          "id": "F02",
+          "stars": 61568,
+          "ability": "面向多个本地或远端存储的复制和检查",
+          "use": "归档位置可替换，上传时记录目标和回读验证结果"
+        }
+      ]
+    },
+    {
+      "repo": "crewAIInc/crewAI",
+      "stars": 61558,
+      "stage": "shared",
+      "rounds": [
+        {
+          "id": "7-08",
+          "stars": 61558,
+          "ability": "多角色和任务组织",
+          "use": "给各科研阶段设置明确角色和交付物规格"
+        }
+      ]
+    },
+    {
+      "repo": "K-Dense-AI/scientific-agent-skills",
+      "stars": 59710,
+      "stage": "writing",
+      "rounds": [
+        {
+          "id": "D02",
+          "stars": 59709,
+          "ability": "公开科研 Skill 库，含证据写作、引用和同行评审",
+          "use": "直接审查相关 SKILL.md，按三个模块挑选输入、输出与检查规则"
+        },
+        {
+          "id": "4-01",
+          "stars": 59710,
+          "ability": "证据写作、引用核验和同行评审 Skill",
+          "use": "先使用三类可读规则，学生确认陈述、支持证据和限制"
+        }
+      ]
+    },
+    {
+      "repo": "typst/typst",
+      "stars": 57775,
+      "stage": "writing",
+      "rounds": [
+        {
+          "id": "D03",
+          "stars": 57773,
+          "ability": "基于标记与模板的排版系统",
+          "use": "让章节、引文与图表从可编辑源文件输出稳定版式"
+        },
+        {
+          "id": "4-02",
+          "stars": 57775,
+          "ability": "模板驱动的排版工具",
+          "use": "用同一份确认数据渲染不同格式"
+        }
+      ]
+    },
+    {
+      "repo": "laurent22/joplin",
+      "stars": 57483,
+      "stage": "archive",
+      "rounds": [
+        {
+          "id": "F03",
+          "stars": 57483,
+          "ability": "跨平台笔记及附件同步与导出",
+          "use": "让归档成果带说明、标签和附件 ID，便于再次导入"
+        }
+      ]
+    },
+    {
+      "repo": "mozilla/pdf.js",
+      "stars": 54245,
+      "stage": "archive",
+      "rounds": [
+        {
+          "id": "E01",
+          "stars": 54245,
+          "ability": "浏览器中阅读 PDF",
+          "use": "提交前检视最终 PDF 页、图、断行和可复制文本"
+        }
+      ]
+    },
+    {
+      "repo": "paperless-ngx/paperless-ngx",
+      "stars": 49004,
+      "stage": "archive",
+      "rounds": [
+        {
+          "id": "F04",
+          "stars": 49004,
+          "ability": "文档索引和档案工作台",
+          "use": "按版本、主题和来源管理原始报告及其导出副本"
+        }
+      ]
+    },
+    {
+      "repo": "apache/airflow",
+      "stars": 47851,
+      "stage": "method",
+      "rounds": [
+        {
+          "id": "C03",
+          "stars": 47851,
+          "ability": "按 DAG 调度、跟踪和监视任务",
+          "use": "参考运行实例、失败任务和重试日志的数据结构"
+        }
+      ]
+    },
+    {
+      "repo": "slab/quill",
+      "stars": 47377,
+      "stage": "review",
+      "rounds": [
+        {
+          "id": "5-02",
+          "stars": 47377,
+          "ability": "编辑器和 Delta 文档表示",
+          "use": "把编辑的发生位置与意见和修订人连接起来"
+        }
+      ]
+    },
+    {
+      "repo": "jgm/pandoc",
+      "stars": 47240,
+      "stage": "writing",
+      "rounds": [
+        {
+          "id": "D04",
+          "stars": 47240,
+          "ability": "多种文档格式的结构转换与引用链路",
+          "use": "导出 Markdown、TeX 或 Word，转换后回查公式、图和引用"
+        },
+        {
+          "id": "4-03",
+          "stars": 47240,
+          "ability": "文档转换与引用处理",
+          "use": "维持可编辑 Word 或 TeX 源，核对转出后的公式与引用"
+        }
+      ]
+    },
+    {
+      "repo": "langchain-ai/langgraph",
+      "stars": 45906,
+      "stage": "shared",
+      "rounds": [
+        {
+          "id": "7-09",
+          "stars": 45906,
+          "ability": "图编排、检查点与人工中断",
+          "use": "参考状态层保存批准、暂停、重启及恢复"
+        }
+      ]
+    },
+    {
+      "repo": "logseq/logseq",
+      "stars": 45802,
+      "stage": "archive",
+      "rounds": [
+        {
+          "id": "F05",
+          "stars": 45802,
+          "ability": "基于链接的笔记与知识管理",
+          "use": "把成果卡与研究问题、方法、限制和原项目连起来"
+        }
+      ]
+    },
+    {
+      "repo": "ray-project/ray",
+      "stars": 44468,
+      "stage": "method",
+      "rounds": [
+        {
+          "id": "C04",
+          "stars": 44468,
+          "ability": "分布式任务和并行试验运行",
+          "use": "实验量足够大时记录任务粒度、资源和回收的结果"
+        }
+      ]
+    },
+    {
+      "repo": "duckdb/duckdb",
+      "stars": 43785,
+      "stage": "method",
+      "rounds": [
+        {
+          "id": "B02",
+          "stars": 43785,
+          "ability": "直接查询本地 CSV、Parquet 等表",
+          "use": "用可回读的查询检查样本数量、缺失和分组条件"
+        }
+      ]
+    },
+    {
+      "repo": "outline/outline",
+      "stars": 41489,
+      "stage": "archive",
+      "rounds": [
+        {
+          "id": "F06",
+          "stars": 41489,
+          "ability": "团队知识库与文档导入导出",
+          "use": "给团队共享的复用条目设置归属和更新维护记录"
+        }
+      ]
+    },
+    {
+      "repo": "datalab-to/marker",
+      "stars": 41191,
+      "stage": "topic",
+      "rounds": [
+        {
+          "id": "A07",
+          "stars": 41191,
+          "ability": "PDF 到 Markdown、JSON 的解析器",
+          "use": "对数学式、图表密集页做解析对照，保留失败样本"
+        }
+      ]
+    },
+    {
+      "repo": "HKUDS/LightRAG",
+      "stars": 41044,
+      "stage": "archive",
+      "rounds": [
+        {
+          "id": "F07",
+          "stars": 41044,
+          "ability": "图结构辅助的文档检索",
+          "use": "在已有稳定证据 ID 上建立跨篇检索，同时保留来源定位"
+        }
+      ]
+    },
+    {
+      "repo": "pola-rs/polars",
+      "stars": 40757,
+      "stage": "method",
+      "rounds": [
+        {
+          "id": "B03",
+          "stars": 40757,
+          "ability": "具类型和惰性查询的表格处理",
+          "use": "预先确认字段类型、时间窗口和计算计划，再生成分析样本"
+        }
+      ]
+    },
+    {
+      "repo": "stanfordnlp/dspy",
+      "stars": 39387,
+      "stage": "writing",
+      "rounds": [
+        {
+          "id": "4-04",
+          "stars": 39387,
+          "ability": "以结构化程序和评价优化生成流程",
+          "use": "明确书目、证据、结果和待补字段，逐模块测试"
+        }
+      ]
+    },
+    {
+      "repo": "xyflow/xyflow",
+      "stars": 39300,
+      "stage": "shared",
+      "rounds": [
+        {
+          "id": "7-10",
+          "stars": 39300,
+          "ability": "可交互节点、边和视图",
+          "use": "小范围预览实际传入的产物与学生做过的决定"
+        }
+      ]
+    },
+    {
+      "repo": "ueberdosis/tiptap",
+      "stars": 39230,
+      "stage": "review",
+      "rounds": [
+        {
+          "id": "5-03",
+          "stars": 39230,
+          "ability": "可扩展的编辑器工具",
+          "use": "参考文稿级节点和可稳定定位的评论锚点"
+        }
+      ]
+    },
+    {
+      "repo": "PDFMathTranslate/PDFMathTranslate",
+      "stars": 38866,
+      "stage": "topic",
+      "rounds": [
+        {
+          "id": "A08",
+          "stars": 38866,
+          "ability": "科学 PDF 保留排版的双语翻译",
+          "use": "让译文辅助精读，证据卡的原引文继续绑定原文页"
+        }
+      ]
+    },
+    {
+      "repo": "langfuse/langfuse",
+      "stars": 38263,
+      "stage": "shared",
+      "rounds": [
+        {
+          "id": "7-11",
+          "stars": 38263,
+          "ability": "模型执行和评估链路观测",
+          "use": "保留具体输入和输出摘要、错误与调用成本"
+        }
+      ]
+    },
+    {
+      "repo": "restic/restic",
+      "stars": 37736,
+      "stage": "archive",
+      "rounds": [
+        {
+          "id": "F08",
+          "stars": 37736,
+          "ability": "增量备份及完整性核查",
+          "use": "对版本快照执行备份、检查和实际恢复演练"
+        },
+        {
+          "id": "6-02",
+          "stars": 37736,
+          "ability": "备份和恢复核查",
+          "use": "验收导出后能在干净目录回读和恢复"
+        }
+      ]
+    },
+    {
+      "repo": "microsoft/graphrag",
+      "stars": 36854,
+      "stage": "archive",
+      "rounds": [
+        {
+          "id": "F09",
+          "stars": 36854,
+          "ability": "构建知识图并进行文档检索",
+          "use": "探索跨篇方法、发现和限制的关联检索，回查具体产物"
+        }
+      ]
+    },
+    {
+      "repo": "seaweedfs/seaweedfs",
+      "stars": 36437,
+      "stage": "archive",
+      "rounds": [
+        {
+          "id": "F10",
+          "stars": 36437,
+          "ability": "分布式对象与文件存储",
+          "use": "当原始数据量增长时比较对象地址、版本和元数据维护"
+        }
+      ]
+    },
+    {
+      "repo": "FreeCAD/FreeCAD",
+      "stars": 36143,
+      "stage": "method",
+      "rounds": [
+        {
+          "id": "2-02",
+          "stars": 36143,
+          "ability": "参数化工程几何和建模工具",
+          "use": "在仿真支路记录几何版本、环境及实体到模型的假设"
+        }
+      ]
+    },
+    {
+      "repo": "ocrmypdf/OCRmyPDF",
+      "stars": 35473,
+      "stage": "topic",
+      "rounds": [
+        {
+          "id": "1-01",
+          "stars": 35473,
+          "ability": "为扫描 PDF 添加文本层",
+          "use": "证据卡带原始 PDF 页号，学生复核 OCR 数字和单位"
+        }
+      ]
+    },
+    {
+      "repo": "getzep/graphiti",
+      "stars": 33340,
+      "stage": "shared",
+      "rounds": [
+        {
+          "id": "7-12",
+          "stars": 33340,
+          "ability": "可带时间语义的知识图谱",
+          "use": "选择版本时参考来源、有效时段以及后续更正"
+        }
+      ]
+    },
+    {
+      "repo": "ankitects/anki",
+      "stars": 33290,
+      "stage": "review",
+      "rounds": [
+        {
+          "id": "5-04",
+          "stars": 33290,
+          "ability": "间隔复习工具",
+          "use": "借定时回忆设计，不开 AI 做一次延迟迁移任务"
+        }
+      ]
+    },
+    {
+      "repo": "dandavison/delta",
+      "stars": 33103,
+      "stage": "review",
+      "rounds": [
+        {
+          "id": "E02",
+          "stars": 33103,
+          "ability": "可读的 Git 修改差异展示",
+          "use": "把每条回复关联到正文修订的位置与差异"
+        },
+        {
+          "id": "5-05",
+          "stars": 33103,
+          "ability": "文本修订差异展示",
+          "use": "学生逐条解释修改原因并核对受影响的结论"
+        }
+      ]
+    },
+    {
+      "repo": "AvaloniaUI/Avalonia",
+      "stars": 31913,
+      "stage": "shared",
+      "rounds": [
+        {
+          "id": "7-13",
+          "stars": 31913,
+          "ability": "Windows 等平台的原生 GUI 框架",
+          "use": "如选择 .NET 小组技术栈，评估能否复用独立内核"
+        }
+      ]
+    },
+    {
+      "repo": "langchain-ai/deepagents",
+      "stars": 31820,
+      "stage": "shared",
+      "rounds": [
+        {
+          "id": "7-14",
+          "stars": 31820,
+          "ability": "任务分解、子代理和可配置后端",
+          "use": "为新会话传入有限的相关输入清单"
+        }
+      ]
+    },
+    {
+      "repo": "assafelovic/gpt-researcher",
+      "stars": 31080,
+      "stage": "topic",
+      "rounds": [
+        {
+          "id": "1-02",
+          "stars": 31080,
+          "ability": "多问题检索并生成来源报告",
+          "use": "研究者先拆查询问题，AI 汇总命中及无法精读的条目"
+        }
+      ]
+    },
+    {
+      "repo": "milind-soni/OpenMausBot",
+      "stars": 30911,
+      "stage": "shared",
+      "rounds": [
+        {
+          "id": "7-15",
+          "stars": 30911,
+          "ability": "本地 Agent、团队和 Playbook 产品",
+          "use": "对照多会话管理、权限和可视化协作元件"
+        }
+      ]
+    },
+    {
+      "repo": "pydantic/pydantic",
+      "stars": 29867,
+      "stage": "method",
+      "rounds": [
+        {
+          "id": "B04",
+          "stars": 29867,
+          "ability": "用类型描述输入校验",
+          "use": "明确数据字典字段、范围和必填项，保存每次校验报告"
+        }
+      ]
+    },
+    {
+      "repo": "ArchiveBox/ArchiveBox",
+      "stars": 29164,
+      "stage": "archive",
+      "rounds": [
+        {
+          "id": "F11",
+          "stars": 29164,
+          "ability": "把网页资料归档为可检索的快照",
+          "use": "为政策、可使用的公开资料和索引留可回查版本"
+        }
+      ]
+    },
+    {
+      "repo": "mlflow/mlflow",
+      "stars": 29100,
+      "stage": "method",
+      "rounds": [
+        {
+          "id": "C05",
+          "stars": 29100,
+          "ability": "实验运行中的参数、指标和产物跟踪",
+          "use": "将每次运行的配置、指标和文件记录标到同一个 ID"
+        }
+      ]
+    },
+    {
+      "repo": "deepset-ai/haystack",
+      "stars": 27174,
+      "stage": "topic",
+      "rounds": [
+        {
+          "id": "A09",
+          "stars": 27174,
+          "ability": "可组合检索、文档处理与生成组件",
+          "use": "借其输入输出接口，将检索、证据定位、综合分成可替换步骤"
+        }
+      ]
+    },
+    {
+      "repo": "Wilfred/difftastic",
+      "stars": 26380,
+      "stage": "review",
+      "rounds": [
+        {
+          "id": "E03",
+          "stars": 26380,
+          "ability": "理解语法结构的文本差异工具",
+          "use": "对受支持的源格式区分内容变更和格式变更"
+        },
+        {
+          "id": "5-06",
+          "stars": 26380,
+          "ability": "语法级文本差异",
+          "use": "区分改动涉及研究事实、结构还是书写格式"
+        }
+      ]
+    },
+    {
+      "repo": "letta-ai/letta",
+      "stars": 25664,
+      "stage": "shared",
+      "rounds": [
+        {
+          "id": "7-16",
+          "stars": 25664,
+          "ability": "有状态 Agent 及上下文管理",
+          "use": "比较会话记忆、局部状态和独立项目隔离"
+        }
+      ]
+    },
+    {
+      "repo": "dolthub/dolt",
+      "stars": 25058,
+      "stage": "method",
+      "rounds": [
+        {
+          "id": "2-03",
+          "stars": 25058,
+          "ability": "带版本控制的关系数据",
+          "use": "对比清洗前后记录，保留原始数据来源及变更原因"
+        }
+      ]
+    },
+    {
+      "repo": "PrefectHQ/prefect",
+      "stars": 24291,
+      "stage": "method",
+      "rounds": [
+        {
+          "id": "C06",
+          "stars": 24291,
+          "ability": "流程状态、故障恢复及数据编排",
+          "use": "给中断、重试、完成各留状态和日志定位"
+        }
+      ]
+    },
+    {
+      "repo": "marimo-team/marimo",
+      "stars": 23936,
+      "stage": "figure",
+      "rounds": [
+        {
+          "id": "3-01",
+          "stars": 23936,
+          "ability": "响应式 Python Notebook",
+          "use": "让计算依赖显式，避免不同执行顺序给出不同结果"
+        }
+      ]
+    },
+    {
+      "repo": "matplotlib/matplotlib",
+      "stars": 23621,
+      "stage": "figure",
+      "rounds": [
+        {
+          "id": "C07",
+          "stars": 23621,
+          "ability": "Python 代码生成可导出的图",
+          "use": "图和数字共用数据，保存脚本和 SVG 或 PDF 输出"
+        },
+        {
+          "id": "3-02",
+          "stars": 23621,
+          "ability": "Python 生成可出版图表",
+          "use": "学生确认轴、单位、对照组，图随 CSV 和脚本可重生"
+        }
+      ]
+    },
+    {
+      "repo": "comet-ml/opik",
+      "stars": 23572,
+      "stage": "shared",
+      "rounds": [
+        {
+          "id": "7-17",
+          "stars": 23572,
+          "ability": "模型追踪和分析评估",
+          "use": "给跨阶段链接设确定性测试样例"
+        }
+      ]
+    },
+    {
+      "repo": "gildas-lormeau/SingleFile",
+      "stars": 23089,
+      "stage": "archive",
+      "rounds": [
+        {
+          "id": "6-03",
+          "stars": 23089,
+          "ability": "网页原状保存为单个 HTML",
+          "use": "记录提交时查阅的公开期刊指南与日期"
+        }
+      ]
+    },
+    {
+      "repo": "mkdocs/mkdocs",
+      "stars": 22594,
+      "stage": "archive",
+      "rounds": [
+        {
+          "id": "F12",
+          "stars": 22594,
+          "ability": "用 Markdown 构建可浏览的项目文档",
+          "use": "把实验与图索引导出为轻量文档供组内查找"
+        }
+      ]
+    },
+    {
+      "repo": "docmost/docmost",
+      "stars": 22535,
+      "stage": "review",
+      "rounds": [
+        {
+          "id": "5-07",
+          "stars": 22535,
+          "ability": "协作知识记录与文档编辑",
+          "use": "用审读页面设主题、版次和操作责任人"
+        }
+      ]
+    },
+    {
+      "repo": "huggingface/datasets",
+      "stars": 22219,
+      "stage": "archive",
+      "rounds": [
+        {
+          "id": "F13",
+          "stars": 22219,
+          "ability": "按版本访问与处理数据集",
+          "use": "复用成果时保留数据集的版本、字段、子集和限制"
+        }
+      ]
+    },
+    {
+      "repo": "markdown-it/markdown-it",
+      "stars": 22085,
+      "stage": "writing",
+      "rounds": [
+        {
+          "id": "4-05",
+          "stars": 22085,
+          "ability": "遵循 CommonMark 的 Markdown 解析",
+          "use": "保存段落锚点，供导师意见和声明定位"
+        }
+      ]
+    },
+    {
+      "repo": "guidance-ai/guidance",
+      "stars": 21832,
+      "stage": "writing",
+      "rounds": [
+        {
+          "id": "4-06",
+          "stars": 21832,
+          "ability": "生成结果的结构控制",
+          "use": "将缺证据、比较对象和适用范围作为明确输出"
+        }
+      ]
+    },
+    {
+      "repo": "KaTeX/KaTeX",
+      "stars": 20580,
+      "stage": "writing",
+      "rounds": [
+        {
+          "id": "D05",
+          "stars": 20580,
+          "ability": "在 Web 中渲染论文数学公式",
+          "use": "预览公式时复核符号、下标和量纲，不破坏源文档"
+        }
+      ]
+    },
+    {
+      "repo": "bokeh/bokeh",
+      "stars": 20499,
+      "stage": "figure",
+      "rounds": [
+        {
+          "id": "C08",
+          "stars": 20499,
+          "ability": "从 Python 生成浏览器交互图",
+          "use": "生成带原工况标签的核查视图，辅助定位异常点"
+        }
+      ]
+    },
+    {
+      "repo": "dzhng/deep-research",
+      "stars": 19969,
+      "stage": "topic",
+      "rounds": [
+        {
+          "id": "1-03",
+          "stars": 19969,
+          "ability": "多轮扩展搜索与综合报告",
+          "use": "参考迭代深度，设置每轮要补的证据与消耗上限"
+        }
+      ]
+    },
+    {
+      "repo": "confident-ai/deepeval",
+      "stars": 19916,
+      "stage": "shared",
+      "rounds": [
+        {
+          "id": "7-18",
+          "stars": 19916,
+          "ability": "LLM 输出评价与回归测试",
+          "use": "对虚构引用、越界数值和记忆污染做可重跑检查"
+        }
+      ]
+    },
+    {
+      "repo": "openai/math",
+      "stars": 18981,
+      "stage": "writing",
+      "rounds": [
+        {
+          "id": "D06",
+          "stars": 18979,
+          "ability": "带证明产物与不同验证状态的数学稿件库",
+          "use": "分别标记草稿、已验证陈述、修订和可引用版本"
+        },
+        {
+          "id": "4-07",
+          "stars": 18981,
+          "ability": "稿件及证明文件的验证和修订状态",
+          "use": "记录候选技术结果与正式作者稿的各自验收状态"
+        }
+      ]
+    },
+    {
+      "repo": "plotly/plotly.py",
+      "stars": 18966,
+      "stage": "figure",
+      "rounds": [
+        {
+          "id": "C09",
+          "stars": 18966,
+          "ability": "可交互可视化和序列化图对象",
+          "use": "同时保存图对象和数据快照，便于对照审查"
+        },
+        {
+          "id": "3-03",
+          "stars": 18966,
+          "ability": "有图对象的交互式图表",
+          "use": "查看异常点对应的源行，固定最终图的图对象配置"
+        }
+      ]
+    },
+    {
+      "repo": "overleaf/overleaf",
+      "stars": 18391,
+      "stage": "writing",
+      "rounds": [
+        {
+          "id": "D07",
+          "stars": 18391,
+          "ability": "多人协作的 LaTeX 编辑工程",
+          "use": "借稿件、参考文献与图资源放在同一项目、能协同修改的组织方式"
+        },
+        {
+          "id": "4-08",
+          "stars": 18391,
+          "ability": "协作编辑和编译 TeX 工程",
+          "use": "给合作者提供现有工作方式可打开的源文件包"
+        }
+      ]
+    },
+    {
+      "repo": "dair-ai/ml-visuals",
+      "stars": 17468,
+      "stage": "writing",
+      "rounds": [
+        {
+          "id": "D08",
+          "stars": 17468,
+          "ability": "可编辑的学术插图与模板库",
+          "use": "将方法示意图和数据结果图分开管理，保存其图源"
+        }
+      ]
+    },
+    {
+      "repo": "ipfs/kubo",
+      "stars": 17197,
+      "stage": "archive",
+      "rounds": [
+        {
+          "id": "F14",
+          "stars": 17197,
+          "ability": "以内容地址保存和寻址对象",
+          "use": "借内容摘要与定位脱钩的思想设计科研文件标识"
+        }
+      ]
+    },
+    {
+      "repo": "dagster-io/dagster",
+      "stars": 16513,
+      "stage": "figure",
+      "rounds": [
+        {
+          "id": "C10",
+          "stars": 16513,
+          "ability": "面向数据资产及其依赖的编排",
+          "use": "根据输入版本追踪受影响的图和结果，支持部分重验"
+        }
+      ]
+    },
+    {
+      "repo": "goreleaser/goreleaser",
+      "stars": 16193,
+      "stage": "archive",
+      "rounds": [
+        {
+          "id": "6-04",
+          "stars": 16193,
+          "ability": "构建并组织可分发产物",
+          "use": "为供复现的小工具和资料包准备清单、摘要及版本"
+        }
+      ]
+    },
+    {
+      "repo": "zotero/zotero",
+      "stars": 16133,
+      "stage": "topic",
+      "rounds": [
+        {
+          "id": "A10",
+          "stars": 16133,
+          "ability": "书目、附件、注释和引用管理",
+          "use": "从已有个人文献库导入稳定 ID、附件与批注"
+        },
+        {
+          "id": "1-04",
+          "stars": 16133,
+          "ability": "书目、附件、批注",
+          "use": "学生自选种子文献，证据片段回写到已核实的版本"
+        }
+      ]
+    },
+    {
+      "repo": "dottxt-ai/outlines",
+      "stars": 16036,
+      "stage": "writing",
+      "rounds": [
+        {
+          "id": "4-09",
+          "stars": 16036,
+          "ability": "约束模型产生结构化结果",
+          "use": "试验缺口、参考和数值占位是否可机器解析"
+        }
+      ]
+    },
+    {
+      "repo": "treeverse/dvc",
+      "stars": 16028,
+      "stage": "method",
+      "rounds": [
+        {
+          "id": "B05",
+          "stars": 16028,
+          "ability": "数据版本控制、实验和流水线记录",
+          "use": "在冻结事件绑定文件摘要和数据版本，大体量时再接数据版本工具"
+        },
+        {
+          "id": "2-04",
+          "stars": 16028,
+          "ability": "数据版本、实验和流水线",
+          "use": "冻结试验数据的版本与摘要，记录变更后的影响和复验"
+        }
+      ]
+    },
+    {
+      "repo": "Unstructured-IO/unstructured",
+      "stars": 15820,
+      "stage": "topic",
+      "rounds": [
+        {
+          "id": "A11",
+          "stars": 15820,
+          "ability": "文档分区为标题、段落和表格等元素",
+          "use": "按标题和表格边界提取候选证据，减少整页切块丢上下文"
+        }
+      ]
+    },
+    {
+      "repo": "Imbad0202/academic-research-skills-codex",
+      "stars": 15514,
+      "stage": "review",
+      "rounds": [
+        {
+          "id": "5-08",
+          "stars": 15514,
+          "ability": "有决定包、证据链和修订门的 Codex Skill",
+          "use": "借作者确认与可追踪改稿，另做学生独立答辩与迁移验证"
+        }
+      ]
+    },
+    {
+      "repo": "jupyterlab/jupyterlab",
+      "stars": 15441,
+      "stage": "method",
+      "rounds": [
+        {
+          "id": "C11",
+          "stars": 15441,
+          "ability": "包含代码、文本和输出的交互计算环境",
+          "use": "用清空状态后的重新运行检查隐藏依赖"
+        }
+      ]
+    },
+    {
+      "repo": "languagetool-org/languagetool",
+      "stars": 15333,
+      "stage": "archive",
+      "rounds": [
+        {
+          "id": "E04",
+          "stars": 15333,
+          "ability": "多语言语法与拼写检查",
+          "use": "提交前标记语法问题，由作者确认科研语义和术语"
+        }
+      ]
+    },
+    {
+      "repo": "scipy/scipy",
+      "stars": 15282,
+      "stage": "method",
+      "rounds": [
+        {
+          "id": "B06",
+          "stars": 15282,
+          "ability": "数值求解、优化、信号和统计函数",
+          "use": "记录滤波、拟合、检验等方法参数，并用小样本验算"
+        }
+      ]
+    },
+    {
+      "repo": "sympy/sympy",
+      "stars": 15168,
+      "stage": "method",
+      "rounds": [
+        {
+          "id": "2-05",
+          "stars": 15168,
+          "ability": "可计算的符号推导",
+          "use": "学生亲自说明关键式所需前提，符号工具协助代数核查"
+        }
+      ]
+    },
+    {
+      "repo": "optuna/optuna",
+      "stars": 15150,
+      "stage": "method",
+      "rounds": [
+        {
+          "id": "B07",
+          "stars": 15150,
+          "ability": "可重放的调参过程与试验记录",
+          "use": "预定搜索空间、目标和预算，将调参限制在验证方案内"
+        }
+      ]
+    },
+    {
+      "repo": "kopia/kopia",
+      "stars": 15049,
+      "stage": "archive",
+      "rounds": [
+        {
+          "id": "F15",
+          "stars": 15049,
+          "ability": "跨平台增量备份与快照保留",
+          "use": "为 Windows 工作区设定可恢复的研究版本并测试读取"
+        }
+      ]
+    },
+    {
+      "repo": "ajv-validator/ajv",
+      "stars": 14896,
+      "stage": "method",
+      "rounds": [
+        {
+          "id": "B08",
+          "stars": 14896,
+          "ability": "Node.js 下验证 JSON Schema 与数据",
+          "use": "给协议、数据字典和冻结快照定义可版本化的输入契约"
+        }
+      ]
+    },
+    {
+      "repo": "git-lfs/git-lfs",
+      "stars": 14648,
+      "stage": "archive",
+      "rounds": [
+        {
+          "id": "F16",
+          "stars": 14648,
+          "ability": "在 Git 中为大文件保存可版本化指针",
+          "use": "在研究记录关联大图、大数据和对应版本，避免失去源文件"
+        },
+        {
+          "id": "6-05",
+          "stars": 14648,
+          "ability": "大文件版本化指针",
+          "use": "附图或数据用可回读的摘要与相对路径关联"
+        }
+      ]
+    },
+    {
+      "repo": "567-labs/instructor",
+      "stars": 14170,
+      "stage": "writing",
+      "rounds": [
+        {
+          "id": "4-10",
+          "stars": 14170,
+          "ability": "语言模型结构化输出",
+          "use": "限制稿件候选使用可读的陈述 ID 和证据 ID"
+        }
+      ]
+    },
+    {
+      "repo": "mwaskom/seaborn",
+      "stars": 14140,
+      "stage": "figure",
+      "rounds": [
+        {
+          "id": "C12",
+          "stars": 14140,
+          "ability": "统计可视化，包括分布和多组比较",
+          "use": "用统一数据表显示差异、样本量及不确定性"
+        }
+      ]
+    },
+    {
+      "repo": "Zettlr/Zettlr",
+      "stars": 14000,
+      "stage": "writing",
+      "rounds": [
+        {
+          "id": "D09",
+          "stars": 14000,
+          "ability": "面向写作的 Markdown 工作台，支持引文",
+          "use": "参考从研究札记引用到可输出的正文工程"
+        }
+      ]
+    },
+    {
+      "repo": "borgbackup/borg",
+      "stars": 13991,
+      "stage": "archive",
+      "rounds": [
+        {
+          "id": "F17",
+          "stars": 13991,
+          "ability": "支持去重、校验和加密的备份归档",
+          "use": "研究快照共享公共数据块时，依然能恢复单个研究版本"
+        }
+      ]
+    },
+    {
+      "repo": "dask/dask",
+      "stars": 13967,
+      "stage": "method",
+      "rounds": [
+        {
+          "id": "C13",
+          "stars": 13967,
+          "ability": "任务图调度和并行数据处理",
+          "use": "大型数据复跑时记录分块策略和执行环境"
+        }
+      ]
+    },
+    {
+      "repo": "neuml/txtai",
+      "stars": 13784,
+      "stage": "topic",
+      "rounds": [
+        {
+          "id": "A12",
+          "stars": 13784,
+          "ability": "本地语义检索和索引",
+          "use": "用标题、摘要找相关种子论文及近邻，以人工确认收录和新颖性"
+        }
+      ]
+    },
+    {
+      "repo": "antvis/G2",
+      "stars": 12682,
+      "stage": "figure",
+      "rounds": [
+        {
+          "id": "3-04",
+          "stars": 12682,
+          "ability": "声明式浏览器绘图语法",
+          "use": "为图的编码及数据变换提供可版本化的样例"
+        }
+      ]
+    },
+    {
+      "repo": "Arize-ai/phoenix",
+      "stars": 12556,
+      "stage": "shared",
+      "rounds": [
+        {
+          "id": "7-19",
+          "stars": 12556,
+          "ability": "AI 追踪和质量评估",
+          "use": "用 trace 展示失败、提示和结果的对应关系"
+        }
+      ]
+    },
+    {
+      "repo": "James-Yu/LaTeX-Workshop",
+      "stars": 12437,
+      "stage": "writing",
+      "rounds": [
+        {
+          "id": "D10",
+          "stars": 12437,
+          "ability": "编辑、补全、预览和构建 LaTeX",
+          "use": "用公式预览和引用补全降低改稿时的交叉引用错误"
+        }
+      ]
+    },
+    {
+      "repo": "windingwind/zotero-pdf-translate",
+      "stars": 12406,
+      "stage": "topic",
+      "rounds": [
+        {
+          "id": "A13",
+          "stars": 12406,
+          "ability": "Zotero 中翻译 PDF、选中文本和笔记",
+          "use": "允许精读工作区显示双语注释，记录原文、译文和对应位置"
+        }
+      ]
+    },
+    {
+      "repo": "jina-ai/reader",
+      "stars": 12312,
+      "stage": "topic",
+      "rounds": [
+        {
+          "id": "1-05",
+          "stars": 12312,
+          "ability": "网页转换为模型可读文本",
+          "use": "对公开作者指南作来源快照，保留原 URL 和访问时间"
+        }
+      ]
+    },
+    {
+      "repo": "lancedb/lancedb",
+      "stars": 12048,
+      "stage": "topic",
+      "rounds": [
+        {
+          "id": "1-06",
+          "stars": 12048,
+          "ability": "可嵌入的文本或多模态检索库",
+          "use": "资料规模变大后评估本地索引，用已知命中样例检验覆盖"
+        }
+      ]
+    },
+    {
+      "repo": "fivetran/great_expectations",
+      "stars": 11973,
+      "stage": "method",
+      "rounds": [
+        {
+          "id": "B09",
+          "stars": 11973,
+          "ability": "以数据期望组织校验及结果",
+          "use": "写出关于单位、样本量、时间覆盖与缺失率的可执行检查"
+        }
+      ]
+    },
+    {
+      "repo": "statsmodels/statsmodels",
+      "stars": 11785,
+      "stage": "method",
+      "rounds": [
+        {
+          "id": "B10",
+          "stars": 11785,
+          "ability": "回归、统计检验和模型诊断",
+          "use": "明确基线假设、残差诊断和区间报告口径"
+        }
+      ]
+    },
+    {
+      "repo": "wandb/wandb",
+      "stars": 11356,
+      "stage": "method",
+      "rounds": [
+        {
+          "id": "C14",
+          "stars": 11356,
+          "ability": "跟踪配置、指标和实验产物",
+          "use": "复用对照运行结构。是否接远端跟踪由项目的数据范围决定"
+        }
+      ]
+    },
+    {
+      "repo": "pymupdf/PyMuPDF",
+      "stars": 11256,
+      "stage": "topic",
+      "rounds": [
+        {
+          "id": "A14",
+          "stars": 11256,
+          "ability": "逐页文字与坐标抽取、页面渲染",
+          "use": "用于验证定位是否能跳回原 PDF，分发前单独审查仓库许可"
+        }
+      ]
+    },
+    {
+      "repo": "mathjax/MathJax",
+      "stars": 10958,
+      "stage": "writing",
+      "rounds": [
+        {
+          "id": "D11",
+          "stars": 10958,
+          "ability": "在浏览器中呈现可阅读数学公式",
+          "use": "给证据段落或读稿预览提供跨设备公式呈现"
+        }
+      ]
+    },
+    {
+      "repo": "jsvine/pdfplumber",
+      "stars": 10954,
+      "stage": "topic",
+      "rounds": [
+        {
+          "id": "A15",
+          "stars": 10954,
+          "ability": "逐字符与表格的 PDF 抽取",
+          "use": "把引文和表格证据精确到页内范围，并保留人工校正"
+        }
+      ]
+    },
+    {
+      "repo": "hydra-ecosystem/hydra",
+      "stars": 10791,
+      "stage": "method",
+      "rounds": [
+        {
+          "id": "B11",
+          "stars": 10791,
+          "ability": "组合实验配置并支持覆盖参数",
+          "use": "冻结展开后的配置，同时保存入口配置与参数覆盖"
+        },
+        {
+          "id": "2-06",
+          "stars": 10791,
+          "ability": "组合配置和运行参数覆盖",
+          "use": "展开计算参数后比对快照，学生能说明每次覆盖何因"
+        }
+      ]
+    },
+    {
+      "repo": "vega/altair",
+      "stars": 10522,
+      "stage": "figure",
+      "rounds": [
+        {
+          "id": "C15",
+          "stars": 10522,
+          "ability": "声明式图表规范与数据变换",
+          "use": "把图的编码和聚合表达成可审计的规范"
+        }
+      ]
+    },
+    {
+      "repo": "anchore/syft",
+      "stars": 10028,
+      "stage": "archive",
+      "rounds": [
+        {
+          "id": "6-06",
+          "stars": 10028,
+          "ability": "生成软件组件清单",
+          "use": "复杂补充代码可带依赖清单，便于他人重建运行环境"
+        }
+      ]
+    },
+    {
+      "repo": "pymc-devs/pymc",
+      "stars": 9872,
+      "stage": "method",
+      "rounds": [
+        {
+          "id": "B12",
+          "stars": 9872,
+          "ability": "贝叶斯建模与不确定性估计",
+          "use": "在方案中写清先验、模型和不确定性报告，再登记运行产物"
+        }
+      ]
+    },
+    {
+      "repo": "reviewdog/reviewdog",
+      "stars": 9792,
+      "stage": "review",
+      "rounds": [
+        {
+          "id": "E05",
+          "stars": 9792,
+          "ability": "把工具检测结果定位到变更行",
+          "use": "借用问题位置、严重性和复核状态的格式"
+        }
+      ]
+    },
+    {
+      "repo": "jgraph/drawio",
+      "stars": 9756,
+      "stage": "writing",
+      "rounds": [
+        {
+          "id": "D12",
+          "stars": 9756,
+          "ability": "可编辑的流程图源文件",
+          "use": "与图像一并保存可编辑方法图，方便审读后修改"
+        }
+      ]
+    },
+    {
+      "repo": "Future-House/paper-qa",
+      "stars": 9740,
+      "stage": "topic",
+      "rounds": [
+        {
+          "id": "A16",
+          "stars": 9740,
+          "ability": "针对科研文档的带引用问答",
+          "use": "让候选答案携带相关段落，为支持、反驳、限制提供复核材料"
+        },
+        {
+          "id": "1-07",
+          "stars": 9740,
+          "ability": "带引文的科研资料问答",
+          "use": "让 AI 提取带原段的候选，学生查支持和反证是否准确"
+        }
+      ]
+    },
+    {
+      "repo": "blacksmithgu/obsidian-dataview",
+      "stars": 9474,
+      "stage": "archive",
+      "rounds": [
+        {
+          "id": "F18",
+          "stars": 9474,
+          "ability": "对 Markdown 内元数据建索引和查询",
+          "use": "用研究 ID、阶段、来源和复现状态查询已经结项的成果"
+        }
+      ]
+    },
+    {
+      "repo": "garrettj403/SciencePlots",
+      "stars": 9461,
+      "stage": "figure",
+      "rounds": [
+        {
+          "id": "C16",
+          "stars": 9461,
+          "ability": "面向科学图表的 Matplotlib 样式",
+          "use": "单独管理字体、尺寸、颜色和出版样式配置"
+        }
+      ]
+    },
+    {
+      "repo": "langchain-ai/local-deep-researcher",
+      "stars": 9441,
+      "stage": "topic",
+      "rounds": [
+        {
+          "id": "1-08",
+          "stars": 9441,
+          "ability": "本地模型驱动的网页研究流程",
+          "use": "对照循环摘要与来源跟踪，研究记录单独可保存"
+        }
+      ]
+    },
+    {
+      "repo": "HypothesisWorks/hypothesis",
+      "stars": 9400,
+      "stage": "method",
+      "rounds": [
+        {
+          "id": "2-07",
+          "stars": 9400,
+          "ability": "从属性生成测试用例",
+          "use": "从组合方法的前提构造边界工况，用于学生自行反驳"
+        }
+      ]
+    },
+    {
+      "repo": "kpdecker/jsdiff",
+      "stars": 9233,
+      "stage": "review",
+      "rounds": [
+        {
+          "id": "5-09",
+          "stars": 9233,
+          "ability": "JavaScript 的文本差异库",
+          "use": "在本地按段落展示修订并重建回查锚点"
+        }
+      ]
+    },
+    {
+      "repo": "remarkjs/remark",
+      "stars": 9053,
+      "stage": "writing",
+      "rounds": [
+        {
+          "id": "4-11",
+          "stars": 9053,
+          "ability": "Markdown AST 与插件",
+          "use": "从段落和引用节点生成证据映射，适配改稿差异"
+        }
+      ]
+    },
+    {
+      "repo": "pdfcpu/pdfcpu",
+      "stars": 8933,
+      "stage": "archive",
+      "rounds": [
+        {
+          "id": "E06",
+          "stars": 8933,
+          "ability": "PDF 检查、处理和组织工具",
+          "use": "在投稿包验收时检查文件结构、拆合页及附录"
+        }
+      ]
+    },
+    {
+      "repo": "anthropics/claude-agent-sdk-python",
+      "stars": 8721,
+      "stage": "shared",
+      "rounds": [
+        {
+          "id": "7-20",
+          "stars": 8721,
+          "ability": "会话式 Agent 开发 SDK",
+          "use": "对照会话续接和工具权限，作为替代适配器参考"
+        }
+      ]
+    },
+    {
+      "repo": "windingwind/zotero-better-notes",
+      "stars": 8512,
+      "stage": "topic",
+      "rounds": [
+        {
+          "id": "A17",
+          "stars": 8512,
+          "ability": "文献笔记模板及 Markdown 同步",
+          "use": "整理八字段证据卡，用现成笔记初始化而后人工标注"
+        }
+      ]
+    },
+    {
+      "repo": "py-why/dowhy",
+      "stars": 8431,
+      "stage": "method",
+      "rounds": [
+        {
+          "id": "2-08",
+          "stars": 8431,
+          "ability": "因果建模、识别和反驳检验",
+          "use": "要求先写可识别假设和反例，再讨论结论措辞"
+        }
+      ]
+    },
+    {
+      "repo": "openedx/openedx-platform",
+      "stars": 8265,
+      "stage": "review",
+      "rounds": [
+        {
+          "id": "5-10",
+          "stars": 8265,
+          "ability": "课程、练习与评价平台",
+          "use": "参考分开提交草稿、答案和评估结果"
+        }
+      ]
+    },
+    {
+      "repo": "evidentlyai/evidently",
+      "stars": 8104,
+      "stage": "method",
+      "rounds": [
+        {
+          "id": "B13",
+          "stars": 8104,
+          "ability": "数据和模型的评价、漂移与报告",
+          "use": "为长期监测规定数据漂移的检查方式和阈值"
+        }
+      ]
+    },
+    {
+      "repo": "Adkid-Zephyr/anti-defensive-writing-Skill",
+      "stars": 7847,
+      "stage": "writing",
+      "rounds": [
+        {
+          "id": "4-12",
+          "stars": 7847,
+          "ability": "识别学术写作中过量的防御性表达",
+          "use": "让学生区分可删的套话与必须保留的范围或统计限定"
+        }
+      ]
+    },
+    {
+      "repo": "googleapis/release-please",
+      "stars": 7845,
+      "stage": "archive",
+      "rounds": [
+        {
+          "id": "6-07",
+          "stars": 7845,
+          "ability": "版本和变更记录",
+          "use": "参考在改投、返修、发表状态中保留版次及理由"
+        }
+      ]
+    },
+    {
+      "repo": "dwzhu-pku/PaperBanana",
+      "stars": 7730,
+      "stage": "figure",
+      "rounds": [
+        {
+          "id": "D13",
+          "stars": 7730,
+          "ability": "科技文章插图生成",
+          "use": "从方法文字产生示意图候选，复核流程与标签后随稿保存"
+        },
+        {
+          "id": "3-05",
+          "stars": 7730,
+          "ability": "学术方法插图生成",
+          "use": "示意图作为候选，学生确认机制和标注的来源"
+        }
+      ]
+    },
+    {
+      "repo": "moodle/moodle",
+      "stars": 7688,
+      "stage": "review",
+      "rounds": [
+        {
+          "id": "5-11",
+          "stars": 7688,
+          "ability": "学习任务和评价平台",
+          "use": "借可观察的学习行为、评语和评分表结构"
+        }
+      ]
+    },
+    {
+      "repo": "guardrails-ai/guardrails",
+      "stars": 7669,
+      "stage": "writing",
+      "rounds": [
+        {
+          "id": "4-13",
+          "stars": 7669,
+          "ability": "结构和内容校验组件",
+          "use": "把规则校验与人审分阶段，失败能回到具体句子"
+        }
+      ]
+    },
+    {
+      "repo": "exercism/exercism",
+      "stars": 7613,
+      "stage": "review",
+      "rounds": [
+        {
+          "id": "5-12",
+          "stars": 7613,
+          "ability": "练习、反馈和导师式交流",
+          "use": "让研究生提交自己做的工况与理由，收导师可行动反馈"
+        }
+      ]
+    },
+    {
+      "repo": "SakanaAI/AI-Scientist-v2",
+      "stars": 7591,
+      "stage": "writing",
+      "rounds": [
+        {
+          "id": "D14",
+          "stars": 7591,
+          "ability": "从实验、图和结果生成完整 LaTeX 的研究系统",
+          "use": "拆分起草与独立核验，完整保存模型生成时使用的材料"
+        },
+        {
+          "id": "4-14",
+          "stars": 7591,
+          "ability": "从计算实验生成稿件的公开研究系统",
+          "use": "从可核验运行读取证据，独立审读报告与图"
+        }
+      ]
+    },
+    {
+      "repo": "MuiseDestiny/zotero-gpt",
+      "stars": 7549,
+      "stage": "topic",
+      "rounds": [
+        {
+          "id": "A18",
+          "stars": 7549,
+          "ability": "从 Zotero 文献上下文触发模型辅助阅读",
+          "use": "借条目选择和文献上下文交互，输出先进入证据候选区"
+        }
+      ]
+    },
+    {
+      "repo": "retorquere/zotero-better-bibtex",
+      "stars": 7349,
+      "stage": "topic",
+      "rounds": [
+        {
+          "id": "A19",
+          "stars": 7349,
+          "ability": "从 Zotero 维护稳定 BibTeX 引用键及导出",
+          "use": "在文献入库时分配可持续使用的引用键，稿件中据此回查"
+        }
+      ]
+    },
+    {
+      "repo": "jupytext/jupytext",
+      "stars": 7286,
+      "stage": "figure",
+      "rounds": [
+        {
+          "id": "3-06",
+          "stars": 7286,
+          "ability": "Notebook 和文本源的同步与转换",
+          "use": "把绘图及参数过程保留为可比较脚本"
+        }
+      ]
+    },
+    {
+      "repo": "ONLYOFFICE/DocumentServer",
+      "stars": 7199,
+      "stage": "review",
+      "rounds": [
+        {
+          "id": "5-13",
+          "stars": 7199,
+          "ability": "Office 文档协作编辑",
+          "use": "核对外部导师批注和改稿版的可移植性"
+        }
+      ]
+    },
+    {
+      "repo": "google-research/arxiv-latex-cleaner",
+      "stars": 7180,
+      "stage": "archive",
+      "rounds": [
+        {
+          "id": "E07",
+          "stars": 7180,
+          "ability": "清理和准备 arXiv 用的 LaTeX 源包",
+          "use": "基于副本收拢使用中的图和源文件，验证包能独立编译"
+        },
+        {
+          "id": "6-08",
+          "stars": 7180,
+          "ability": "清理 TeX 源包供 arXiv 提交",
+          "use": "先在副本里整理使用的图与参考文献，单独试编译"
+        }
+      ]
+    },
+    {
+      "repo": "tidyverse/ggplot2",
+      "stars": 7032,
+      "stage": "figure",
+      "rounds": [
+        {
+          "id": "3-07",
+          "stars": 7032,
+          "ability": "R 图形语法",
+          "use": "对照多组或区间图的配置、数据和独立生成方式"
+        }
+      ]
+    },
+    {
+      "repo": "oppia/oppia",
+      "stars": 7021,
+      "stage": "review",
+      "rounds": [
+        {
+          "id": "5-14",
+          "stars": 7021,
+          "ability": "交互式探索和练习",
+          "use": "学生先给解释，错误时获得提示后重新尝试"
+        }
+      ]
+    },
+    {
+      "repo": "clearml/clearml",
+      "stars": 6965,
+      "stage": "method",
+      "rounds": [
+        {
+          "id": "C17",
+          "stars": 6965,
+          "ability": "实验跟踪、数据与队列编排",
+          "use": "异步任务需能读取运行 ID、排队状态和重试信息"
+        }
+      ]
+    },
+    {
+      "repo": "silverbulletmd/silverbullet",
+      "stars": 6742,
+      "stage": "archive",
+      "rounds": [
+        {
+          "id": "F19",
+          "stars": 6742,
+          "ability": "以 Markdown 为底层的知识库",
+          "use": "让条目可由文件恢复，适配现有团队笔记和索引"
+        }
+      ]
+    },
+    {
+      "repo": "zLanqing/codex-claude-academic-skills",
+      "stars": 6530,
+      "stage": "writing",
+      "rounds": [
+        {
+          "id": "D15",
+          "stars": 6530,
+          "ability": "面向中文科研用户的 Markdown、LaTeX 写作 Skill",
+          "use": "验证中文规划和英文成文的数字、术语及引用一致性"
+        },
+        {
+          "id": "4-15",
+          "stars": 6530,
+          "ability": "中文为主的学术撰写和计算 Skill",
+          "use": "对照保留符号、变量、术语与支持材料的要求"
+        }
+      ]
+    },
+    {
+      "repo": "sigstore/cosign",
+      "stars": 6506,
+      "stage": "archive",
+      "rounds": [
+        {
+          "id": "6-09",
+          "stars": 6506,
+          "ability": "签名和验证发布产物",
+          "use": "研究组有外部验证需求时参考签名，和本地签核对齐"
+        }
+      ]
+    },
+    {
+      "repo": "WUBING2023/PaperSpine",
+      "stars": 6506,
+      "stage": "topic",
+      "rounds": [
+        {
+          "id": "A20",
+          "stars": 6506,
+          "ability": "研究问题、资料和论文证据贯通的工作流",
+          "use": "参考题面到精读笔记的交接，核验样例中的证据来源与适用范围"
+        },
+        {
+          "id": "1-09",
+          "stars": 6506,
+          "ability": "从题目、数据或草稿进入科研写作",
+          "use": "对照题面、证据和可编辑稿件的交接方式"
+        }
+      ]
+    },
+    {
+      "repo": "nteract/papermill",
+      "stars": 6503,
+      "stage": "figure",
+      "rounds": [
+        {
+          "id": "C18",
+          "stars": 6503,
+          "ability": "带参数地执行 Notebook 并保存执行版",
+          "use": "让同一本 Notebook 用明确参数生成可保留的运行输出"
+        },
+        {
+          "id": "3-08",
+          "stars": 6503,
+          "ability": "参数化并执行 Notebook",
+          "use": "换工况参数以后自动生成独立运行版供学生复核"
+        }
+      ]
+    },
+    {
+      "repo": "vale-cli/vale",
+      "stars": 6476,
+      "stage": "archive",
+      "rounds": [
+        {
+          "id": "E08",
+          "stars": 6476,
+          "ability": "可配置的文稿与标记格式检查",
+          "use": "将期刊特定的语言与风格要求保存为带版本的规则"
+        }
+      ]
+    },
+    {
+      "repo": "DavidAnson/markdownlint",
+      "stars": 6466,
+      "stage": "archive",
+      "rounds": [
+        {
+          "id": "E09",
+          "stars": 6466,
+          "ability": "Markdown 结构和风格检查",
+          "use": "预检发布包的标题、链接结构、列表与文档一致性"
+        }
+      ]
+    },
+    {
+      "repo": "wireservice/csvkit",
+      "stars": 6420,
+      "stage": "figure",
+      "rounds": [
+        {
+          "id": "3-09",
+          "stars": 6420,
+          "ability": "CSV 转换、清理与查询工具",
+          "use": "核对列、样本量和连接结果，衍生 CSV 另存"
+        }
+      ]
+    },
+    {
+      "repo": "pachyderm/pachyderm",
+      "stars": 6309,
+      "stage": "method",
+      "rounds": [
+        {
+          "id": "B14",
+          "stars": 6309,
+          "ability": "数据流水线与数据版本控制",
+          "use": "借输入快照到流水线产物的追溯关系，记录冻结快照标识"
+        }
+      ]
+    },
+    {
+      "repo": "aimhubio/aim",
+      "stars": 6305,
+      "stage": "method",
+      "rounds": [
+        {
+          "id": "C19",
+          "stars": 6305,
+          "ability": "实验轨迹、配置与指标比较",
+          "use": "按硬件、数据版本和基线筛选同类运行"
+        }
+      ]
+    },
+    {
+      "repo": "54yyyu/zotero-mcp",
+      "stars": 6277,
+      "stage": "topic",
+      "rounds": [
+        {
+          "id": "1-10",
+          "stars": 6277,
+          "ability": "连接本地 Zotero 和模型工具",
+          "use": "先验证只读书目和批注读取，打开对应原文后再确认"
+        }
+      ]
+    },
+    {
+      "repo": "agentscope-ai/AgentTeams",
+      "stars": 6273,
+      "stage": "shared",
+      "rounds": [
+        {
+          "id": "7-21",
+          "stars": 6273,
+          "ability": "多 Agent 分工与人为参与",
+          "use": "借团队执行轨迹、学生批准和节点级交接的接口"
+        }
+      ]
+    },
+    {
+      "repo": "quarto-dev/quarto-cli",
+      "stars": 6245,
+      "stage": "writing",
+      "rounds": [
+        {
+          "id": "D16",
+          "stars": 6245,
+          "ability": "用单源组织代码、图、参考文献和多格式文稿",
+          "use": "在投稿平台确定前维护同一份技术文稿和参考文献"
+        },
+        {
+          "id": "4-16",
+          "stars": 6245,
+          "ability": "科研单源与多格式发布",
+          "use": "统一章节、引文和图源，作者选一个目标格式验收"
+        }
+      ]
+    },
+    {
+      "repo": "HKUDS/AI-Researcher",
+      "stars": 5933,
+      "stage": "writing",
+      "rounds": [
+        {
+          "id": "4-17",
+          "stars": 5933,
+          "ability": "以研究代理组织实现、实验和成文",
+          "use": "检查在产物交接中哪些决策要由研究者承担"
+        }
+      ]
+    },
+    {
+      "repo": "python-openxml/python-docx",
+      "stars": 5784,
+      "stage": "review",
+      "rounds": [
+        {
+          "id": "5-15",
+          "stars": 5784,
+          "ability": "处理可编辑 Word 文档",
+          "use": "对照批注锚点、原稿版本与复核，按 WPS 样例验收"
+        }
+      ]
+    },
+    {
+      "repo": "qpdf/qpdf",
+      "stars": 5645,
+      "stage": "archive",
+      "rounds": [
+        {
+          "id": "E10",
+          "stars": 5645,
+          "ability": "保留内容的 PDF 重组和结构检查",
+          "use": "对最终附件做可解析性检查与页面清单核对"
+        },
+        {
+          "id": "6-10",
+          "stars": 5645,
+          "ability": "PDF 结构检查及内容保留的转换",
+          "use": "对比封包前后的页数、图表和可回读性"
+        }
+      ]
+    },
+    {
+      "repo": "treeverse/lakeFS",
+      "stars": 5601,
+      "stage": "archive",
+      "rounds": [
+        {
+          "id": "F20",
+          "stars": 5601,
+          "ability": "以分支与提交管理对象存储数据",
+          "use": "给大型数据归档与跨篇复用固定可寻址的快照"
+        }
+      ]
+    },
+    {
+      "repo": "vega/vega-lite",
+      "stars": 5575,
+      "stage": "figure",
+      "rounds": [
+        {
+          "id": "3-10",
+          "stars": 5575,
+          "ability": "声明式可视化规范",
+          "use": "记录过滤和汇总后再出图，图形参数可读"
+        }
+      ]
+    },
+    {
+      "repo": "danger/danger-js",
+      "stars": 5524,
+      "stage": "review",
+      "rounds": [
+        {
+          "id": "E11",
+          "stars": 5524,
+          "ability": "按配置对变更和评审做自动检查",
+          "use": "在封包前列出缺的文件、声明和回复项"
+        }
+      ]
+    },
+    {
+      "repo": "tuna/thuthesis",
+      "stars": 5506,
+      "stage": "archive",
+      "rounds": [
+        {
+          "id": "E12",
+          "stars": 5506,
+          "ability": "高校学位论文的源文件模板",
+          "use": "参考目标规范、构建步骤和交付示例的版本化管理"
+        }
+      ]
+    },
+    {
+      "repo": "brycewang-stanford/Auto-Empirical-Research-Skills",
+      "stars": 5461,
+      "stage": "method",
+      "rounds": [
+        {
+          "id": "2-09",
+          "stars": 5461,
+          "ability": "实证技能及从原始数据重新验算的基准",
+          "use": "借试点先写数值夹具和反例，由学生核对技术输出"
+        }
+      ]
+    },
+    {
+      "repo": "observablehq/plot",
+      "stars": 5453,
+      "stage": "figure",
+      "rounds": [
+        {
+          "id": "3-11",
+          "stars": 5453,
+          "ability": "可组合的 JavaScript 统计图",
+          "use": "作为本地查看数据的可选轻量方案"
+        }
+      ]
+    },
+    {
+      "repo": "JuliaPluto/Pluto.jl",
+      "stars": 5419,
+      "stage": "figure",
+      "rounds": [
+        {
+          "id": "3-12",
+          "stars": 5419,
+          "ability": "带依赖图的响应式 Notebook",
+          "use": "观察改动一个上游参数后的重算范围"
+        }
+      ]
+    },
+    {
+      "repo": "benjamine/jsondiffpatch",
+      "stars": 5356,
+      "stage": "review",
+      "rounds": [
+        {
+          "id": "5-16",
+          "stars": 5356,
+          "ability": "结构化数据差异与补丁",
+          "use": "展示指标、单位、证据和导师意见状态改动"
+        }
+      ]
+    },
+    {
+      "repo": "tectonic-typesetting/tectonic",
+      "stars": 5284,
+      "stage": "archive",
+      "rounds": [
+        {
+          "id": "E13",
+          "stars": 5284,
+          "ability": "TeX/LaTeX 编译引擎",
+          "use": "用干净目录重新编译封包，捕捉缺附件与字体问题"
+        }
+      ]
+    },
+    {
+      "repo": "man-group/dtale",
+      "stars": 5266,
+      "stage": "figure",
+      "rounds": [
+        {
+          "id": "3-13",
+          "stars": 5266,
+          "ability": "可交互查看数据表与简单图形",
+          "use": "让学生检查异常源行及汇总逻辑再选用结果图"
+        }
+      ]
+    },
+    {
+      "repo": "grobidOrg/grobid",
+      "stars": 5258,
+      "stage": "topic",
+      "rounds": [
+        {
+          "id": "1-11",
+          "stars": 5258,
+          "ability": "提取学术 PDF 的结构、元数据和书目",
+          "use": "保留章节与版本，学生抽查数字和表格定位"
+        }
+      ]
+    },
+    {
+      "repo": "EvoScientist/EvoScientist",
+      "stars": 5158,
+      "stage": "writing",
+      "rounds": [
+        {
+          "id": "4-18",
+          "stars": 5158,
+          "ability": "可随研究任务迭代的 Agent 科研框架",
+          "use": "把项目复盘和稿件修订经验作为候选，允许研究者筛选"
+        }
+      ]
+    },
+    {
+      "repo": "aipoch/open-science",
+      "stars": 5036,
+      "stage": "shared",
+      "rounds": [
+        {
+          "id": "C20",
+          "stars": 5036,
+          "ability": "本地科研工作台与可携带的研究包",
+          "use": "参考把运行、图和证据装入整包供协作者回查的机制"
+        },
+        {
+          "id": "7-22",
+          "stars": 5036,
+          "ability": "本地科研工作台、可查证分支与研究包",
+          "use": "借用只读交接和从副本续做的体验，验证逐项选用"
+        }
+      ]
+    },
+    {
+      "repo": "JabRef/jabref",
+      "stars": 4943,
+      "stage": "writing",
+      "rounds": [
+        {
+          "id": "D17",
+          "stars": 4943,
+          "ability": "BibTeX 与 BibLaTeX 条目管理",
+          "use": "集中人工核对书目，分配稳定引文键后再生成正文"
+        }
+      ]
+    },
+    {
+      "repo": "has2k1/plotnine",
+      "stars": 4787,
+      "stage": "figure",
+      "rounds": [
+        {
+          "id": "3-14",
+          "stars": 4787,
+          "ability": "Python 图形语法",
+          "use": "把轴、分组和图层声明单列，便于审查修改原因"
+        }
+      ]
+    },
+    {
+      "repo": "unionai-oss/pandera",
+      "stars": 4549,
+      "stage": "method",
+      "rounds": [
+        {
+          "id": "B15",
+          "stars": 4549,
+          "ability": "数据框约束、数据类型和列检查",
+          "use": "将数据字典转成可自动执行的范围、类型和唯一性检查"
+        },
+        {
+          "id": "2-10",
+          "stars": 4549,
+          "ability": "表格字段和统计约束",
+          "use": "学生指定字段、缺失和范围规则以及人工异常判断"
+        }
+      ]
+    },
+    {
+      "repo": "shd101wyy/markdown-preview-enhanced",
+      "stars": 4459,
+      "stage": "writing",
+      "rounds": [
+        {
+          "id": "D18",
+          "stars": 4459,
+          "ability": "Markdown、多种公式和图表的编辑预览",
+          "use": "让写作者在提交前确认版面、公式和结构化图表"
+        }
+      ]
+    },
+    {
+      "repo": "pyqtgraph/pyqtgraph",
+      "stars": 4452,
+      "stage": "figure",
+      "rounds": [
+        {
+          "id": "3-15",
+          "stars": 4452,
+          "ability": "工程交互图和时间序列显示",
+          "use": "对桥梁传感器数据提供可回查片段的图形检查"
+        }
+      ]
+    },
+    {
+      "repo": "microsoft/FLAML",
+      "stars": 4428,
+      "stage": "method",
+      "rounds": [
+        {
+          "id": "2-11",
+          "stars": 4428,
+          "ability": "预算约束下的调参与搜索",
+          "use": "探索轮设置算力与停止线，确认阶段沿用冻结的方案"
+        }
+      ]
+    },
+    {
+      "repo": "vslavik/diff-pdf",
+      "stars": 4366,
+      "stage": "review",
+      "rounds": [
+        {
+          "id": "E14",
+          "stars": 4366,
+          "ability": "对比两个 PDF 的视觉变化",
+          "use": "检查返修后被意外移动、裁切或未更新的页面"
+        },
+        {
+          "id": "5-17",
+          "stars": 4366,
+          "ability": "两个 PDF 版本的视觉对比",
+          "use": "验收导师意见涉及的图、页及图注是否真正修改"
+        }
+      ]
+    },
+    {
+      "repo": "jupyter-book/jupyter-book",
+      "stars": 4296,
+      "stage": "writing",
+      "rounds": [
+        {
+          "id": "D19",
+          "stars": 4296,
+          "ability": "用计算内容制作可发布技术文档",
+          "use": "为方法补充和可执行附录保存可重算输入与说明"
+        }
+      ]
+    },
+    {
+      "repo": "pydata/xarray",
+      "stars": 4250,
+      "stage": "method",
+      "rounds": [
+        {
+          "id": "2-12",
+          "stars": 4250,
+          "ability": "带维度和坐标的科学数组",
+          "use": "传递清楚时间、空间、传感器和单位语义"
+        }
+      ]
+    },
+    {
+      "repo": "lycheeverse/lychee",
+      "stars": 4183,
+      "stage": "archive",
+      "rounds": [
+        {
+          "id": "E15",
+          "stars": 4183,
+          "ability": "查找文档中无法访问的链接",
+          "use": "把打不开的补充材料、项目和数据链接放入检查清单"
+        }
+      ]
+    },
+    {
+      "repo": "apache/tika",
+      "stars": 4182,
+      "stage": "topic",
+      "rounds": [
+        {
+          "id": "A21",
+          "stars": 4182,
+          "ability": "从多种文件检测格式并抽取文本和元数据",
+          "use": "借通用附件清洗和类型识别，避免所有输入都强转 PDF"
+        }
+      ]
+    },
+    {
+      "repo": "huggingface/huggingface_hub",
+      "stars": 4110,
+      "stage": "archive",
+      "rounds": [
+        {
+          "id": "F21",
+          "stars": 4110,
+          "ability": "版本化仓库、文件访问和描述元数据",
+          "use": "借发布卡与文件版本的组合记录数据、代码和模型"
+        }
+      ]
+    },
+    {
+      "repo": "rstudio/bookdown",
+      "stars": 4096,
+      "stage": "writing",
+      "rounds": [
+        {
+          "id": "D20",
+          "stars": 4096,
+          "ability": "R Markdown 技术文稿和多格式输出",
+          "use": "参考多章节文件和交叉引用，保留可重复生成的附录"
+        }
+      ]
+    },
+    {
+      "repo": "deepchecks/deepchecks",
+      "stars": 4069,
+      "stage": "method",
+      "rounds": [
+        {
+          "id": "B16",
+          "stars": 4069,
+          "ability": "数据完整性、分布及机器学习模型检查",
+          "use": "将训练测试重叠、不同分组的分布差异纳入预检"
+        }
+      ]
+    },
+    {
+      "repo": "release-drafter/release-drafter",
+      "stars": 3956,
+      "stage": "archive",
+      "rounds": [
+        {
+          "id": "6-11",
+          "stars": 3956,
+          "ability": "从变更生成发行说明",
+          "use": "把稿件的版本号与逐条返修差异放在一起"
+        }
+      ]
+    },
+    {
+      "repo": "citation-style-language/styles",
+      "stars": 3945,
+      "stage": "archive",
+      "rounds": [
+        {
+          "id": "E16",
+          "stars": 3945,
+          "ability": "官方 CSL 引用样式库",
+          "use": "按期刊选择引用样式并记录版本，供同一稿件跨刊调整"
+        },
+        {
+          "id": "6-12",
+          "stars": 3945,
+          "ability": "官方 CSL 引文样式库",
+          "use": "记录期刊和样式版本，管理改投时的引用格式"
+        }
+      ]
+    },
+    {
+      "repo": "microsoft/ResearchStudio",
+      "stars": 3934,
+      "stage": "topic",
+      "rounds": [
+        {
+          "id": "1-12",
+          "stars": 3934,
+          "ability": "Paper-Search、Scoop-Check、IdeaSpark",
+          "use": "优先复用 T3/T4 多轴查重协议，用真实最邻近工作解释差别"
+        }
+      ]
+    },
+    {
+      "repo": "pyvista/pyvista",
+      "stars": 3896,
+      "stage": "figure",
+      "rounds": [
+        {
+          "id": "3-16",
+          "stars": 3896,
+          "ability": "科学计算网格和三维场的处理与图",
+          "use": "保留模型工况、切片位置、视角与色标"
+        }
+      ]
+    },
+    {
+      "repo": "Norman-bury/research-writing-skill",
+      "stars": 3746,
+      "stage": "writing",
+      "rounds": [
+        {
+          "id": "4-19",
+          "stars": 3746,
+          "ability": "研究型写作 Skill",
+          "use": "抽取任务边界、论文结构及反馈轮的范式"
+        }
+      ]
+    },
+    {
+      "repo": "texstudio-org/texstudio",
+      "stars": 3734,
+      "stage": "writing",
+      "rounds": [
+        {
+          "id": "D21",
+          "stars": 3734,
+          "ability": "集编辑、编译和检查于一体的 LaTeX 编辑器",
+          "use": "验证文稿可由作者用常用编辑器继续独立修改"
+        }
+      ]
+    },
+    {
+      "repo": "google-deepmind/science-skills",
+      "stars": 3720,
+      "stage": "topic",
+      "rounds": [
+        {
+          "id": "1-13",
+          "stars": 3720,
+          "ability": "带结构化指令的科研 Skill",
+          "use": "选用文献检索流程，记录输入范围与证据来源"
+        }
+      ]
+    },
+    {
+      "repo": "libarchive/libarchive",
+      "stars": 3684,
+      "stage": "archive",
+      "rounds": [
+        {
+          "id": "6-13",
+          "stars": 3684,
+          "ability": "归档格式读取和生成",
+          "use": "为便携包设计可打开、可验证的文件边界"
+        }
+      ]
+    },
+    {
+      "repo": "holoviz/datashader",
+      "stars": 3574,
+      "stage": "figure",
+      "rounds": [
+        {
+          "id": "3-17",
+          "stars": 3574,
+          "ability": "大样本数据聚合渲染",
+          "use": "对密集监测点，学生解释聚合失去什么信息"
+        }
+      ]
+    },
+    {
+      "repo": "nextflow-io/nextflow",
+      "stars": 3541,
+      "stage": "method",
+      "rounds": [
+        {
+          "id": "C21",
+          "stars": 3541,
+          "ability": "基于输入输出的计算流水线与恢复",
+          "use": "先记录任务输入和环境，尝试从已完成步骤断点续跑"
+        }
+      ]
+    },
+    {
+      "repo": "NVIDIA/physicsnemo",
+      "stars": 3514,
+      "stage": "method",
+      "rounds": [
+        {
+          "id": "2-13",
+          "stars": 3514,
+          "ability": "物理领域机器学习框架",
+          "use": "对照仿真或数据驱动模块的条件和可用范围"
+        }
+      ]
+    },
+    {
+      "repo": "rtfpessoa/diff2html",
+      "stars": 3442,
+      "stage": "archive",
+      "rounds": [
+        {
+          "id": "E17",
+          "stars": 3442,
+          "ability": "将统一格式的修订差异渲染为 HTML",
+          "use": "给审稿回复附带内部可查看的正文修订对照"
+        },
+        {
+          "id": "6-14",
+          "stars": 3442,
+          "ability": "将统一格式的差异渲染为可看页面",
+          "use": "从审稿意见跳到确切版本差异和处理证据"
+        }
+      ]
+    },
+    {
+      "repo": "openags/paper-search-mcp",
+      "stars": 3271,
+      "stage": "topic",
+      "rounds": [
+        {
+          "id": "A22",
+          "stars": 3271,
+          "ability": "MCP/CLI 多来源学术检索",
+          "use": "按来源记录查询式、筛选范围和命中，导入后再确认全文"
+        },
+        {
+          "id": "1-14",
+          "stars": 3271,
+          "ability": "多源学术搜索的 MCP、CLI 与 Skill",
+          "use": "导出查询式、数据库和候选列表，离线可审阅"
+        }
+      ]
+    },
+    {
+      "repo": "textlint/textlint",
+      "stars": 3223,
+      "stage": "archive",
+      "rounds": [
+        {
+          "id": "E18",
+          "stars": 3223,
+          "ability": "基于插件的文本规则检查",
+          "use": "查术语写法和跨章节表述，记录例外及确认人"
+        }
+      ]
+    },
+    {
+      "repo": "hypothesis/h",
+      "stars": 3194,
+      "stage": "review",
+      "rounds": [
+        {
+          "id": "5-18",
+          "stars": 3194,
+          "ability": "给已有文档关联批注",
+          "use": "把导师意见绑定到特定稿件版本和文字片段"
+        }
+      ]
+    },
+    {
+      "repo": "the-dual-space/pymoo",
+      "stars": 3012,
+      "stage": "method",
+      "rounds": [
+        {
+          "id": "2-14",
+          "stars": 3012,
+          "ability": "多目标优化与 Pareto 结果",
+          "use": "由学生说明精度、成本和适用范围的取舍"
+        }
+      ]
+    },
+    {
+      "repo": "stanford-crfm/helm",
+      "stars": 2986,
+      "stage": "method",
+      "rounds": [
+        {
+          "id": "2-15",
+          "stars": 2986,
+          "ability": "场景、指标和范围明确的评价框架",
+          "use": "用同一组独立任务和盲评口径比较入口与工作方式"
+        }
+      ]
+    },
+    {
+      "repo": "Haojae/scipilot-figure-skill",
+      "stars": 2980,
+      "stage": "figure",
+      "rounds": [
+        {
+          "id": "D22",
+          "stars": 2980,
+          "ability": "面向论文配图的自动化 Skill",
+          "use": "试验编辑图注、轴标题和布局时的版本回读与数据一致性"
+        },
+        {
+          "id": "3-18",
+          "stars": 2980,
+          "ability": "论文配图的 Agent Skill",
+          "use": "评价生成脚本能否由学生独立解释、改轴和重跑"
+        }
+      ]
+    },
+    {
+      "repo": "holoviz/holoviews",
+      "stars": 2920,
+      "stage": "figure",
+      "rounds": [
+        {
+          "id": "3-19",
+          "stars": 2920,
+          "ability": "以声明对象组合图和数据",
+          "use": "结构化保存数据映射和图层"
+        }
+      ]
+    },
+    {
+      "repo": "snakemake/snakemake",
+      "stars": 2909,
+      "stage": "figure",
+      "rounds": [
+        {
+          "id": "C22",
+          "stars": 2909,
+          "ability": "按规则声明文件输入、输出与环境",
+          "use": "规定图从指标表和脚本生成，改动后只复跑必要步骤"
+        },
+        {
+          "id": "3-20",
+          "stars": 2909,
+          "ability": "基于输入与输出的复跑规则",
+          "use": "图脚本和原 CSV 的版本进入同一个执行记录"
+        }
+      ]
+    },
+    {
+      "repo": "jupyter/nbdime",
+      "stars": 2847,
+      "stage": "review",
+      "rounds": [
+        {
+          "id": "5-19",
+          "stars": 2847,
+          "ability": "Notebook 的结构化差异和合并",
+          "use": "导师可以区分运行结果、图及解释文本发生何种变化"
+        }
+      ]
+    },
+    {
+      "repo": "MakieOrg/Makie.jl",
+      "stars": 2842,
+      "stage": "figure",
+      "rounds": [
+        {
+          "id": "3-21",
+          "stars": 2842,
+          "ability": "Julia 科学可视化",
+          "use": "评估 Julia 项目何时值得单独接入出图工具"
+        }
+      ]
+    },
+    {
+      "repo": "hgrecco/pint",
+      "stars": 2836,
+      "stage": "method",
+      "rounds": [
+        {
+          "id": "2-16",
+          "stars": 2836,
+          "ability": "物理量单位和量纲处理",
+          "use": "方法卡连线时先校验量纲和单位变换"
+        }
+      ]
+    },
+    {
+      "repo": "datachain-ai/datachain",
+      "stars": 2832,
+      "stage": "method",
+      "rounds": [
+        {
+          "id": "B17",
+          "stars": 2832,
+          "ability": "对对象存储数据作类型标注和版本管理",
+          "use": "借数据集清单表达源文件、版本和筛选条件"
+        }
+      ]
+    },
+    {
+      "repo": "papersgpt/papersgpt-for-zotero",
+      "stars": 2731,
+      "stage": "topic",
+      "rounds": [
+        {
+          "id": "1-15",
+          "stars": 2731,
+          "ability": "Zotero 资料的对话和多论文阅读",
+          "use": "对照整库摘要如何缩小到候选证据，防止全文海量进入上下文"
+        }
+      ]
+    },
+    {
+      "repo": "HughYau/AcademicForge",
+      "stars": 2683,
+      "stage": "writing",
+      "rounds": [
+        {
+          "id": "4-20",
+          "stars": 2683,
+          "ability": "学术写作与修订的技能集合",
+          "use": "针对审稿前范围、引用和证据检查做对比试验"
+        }
+      ]
+    },
+    {
+      "repo": "K-Dense-AI/claude-scientific-writer",
+      "stars": 2626,
+      "stage": "writing",
+      "rounds": [
+        {
+          "id": "D23",
+          "stars": 2626,
+          "ability": "科学论文撰写与核查的样例和技能",
+          "use": "先试证据约束、引用核对和逐条人审，数据合同由 SciFlow 定义"
+        }
+      ]
+    },
+    {
+      "repo": "simbody/simbody",
+      "stars": 2581,
+      "stage": "method",
+      "rounds": [
+        {
+          "id": "2-17",
+          "stars": 2581,
+          "ability": "多体动力学仿真",
+          "use": "仿真输入、自由度和求解器版本全程保留"
+        }
+      ]
+    },
+    {
+      "repo": "huggingface/evaluate",
+      "stars": 2497,
+      "stage": "method",
+      "rounds": [
+        {
+          "id": "B18",
+          "stars": 2497,
+          "ability": "载入可复用的指标及比较方法",
+          "use": "为每个指标固定名称、实现版本、输入和汇总口径"
+        }
+      ]
+    },
+    {
+      "repo": "hydra-ecosystem/omegaconf",
+      "stars": 2446,
+      "stage": "method",
+      "rounds": [
+        {
+          "id": "B19",
+          "stars": 2446,
+          "ability": "结构化配置、合并和变量插值",
+          "use": "在签核前把配置解析成可比较快照，解决同名变量被覆盖的问题"
+        }
+      ]
+    },
+    {
+      "repo": "codespell-project/codespell",
+      "stars": 2445,
+      "stage": "archive",
+      "rounds": [
+        {
+          "id": "E19",
+          "stars": 2445,
+          "ability": "定位常见拼写错误的检查工具",
+          "use": "覆盖正文、图注和附录，保留学科术语词表"
+        }
+      ]
+    },
+    {
+      "repo": "idaholab/moose",
+      "stars": 2434,
+      "stage": "method",
+      "rounds": [
+        {
+          "id": "2-18",
+          "stars": 2434,
+          "ability": "多物理场有限元模拟平台",
+          "use": "参考同一工况显式记录物理子模块、变量和求解器配置"
+        }
+      ]
+    },
+    {
+      "repo": "OpenFOAM/OpenFOAM-dev",
+      "stars": 2343,
+      "stage": "method",
+      "rounds": [
+        {
+          "id": "2-19",
+          "stars": 2343,
+          "ability": "计算流体求解与案例输入",
+          "use": "记录边界条件、网格、收敛判据和本机复跑命令"
+        }
+      ]
+    },
+    {
+      "repo": "mfem/mfem",
+      "stars": 2315,
+      "stage": "method",
+      "rounds": [
+        {
+          "id": "2-20",
+          "stars": 2315,
+          "ability": "有限元分析库",
+          "use": "供学生选择最小算例，先验证边界和数量级"
+        }
+      ]
+    },
+    {
+      "repo": "VolodymyrBaydalka/docxjs",
+      "stars": 2168,
+      "stage": "review",
+      "rounds": [
+        {
+          "id": "5-20",
+          "stars": 2168,
+          "ability": "DOCX 的浏览器预览",
+          "use": "在本地查看批注版正文，必要时在 WPS 精确复核"
+        }
+      ]
+    },
+    {
+      "repo": "acl-org/acl-style-files",
+      "stars": 2148,
+      "stage": "archive",
+      "rounds": [
+        {
+          "id": "E20",
+          "stars": 2148,
+          "ability": "ACL 官方论文样式文件",
+          "use": "参考按会议配置源文件、匿名或正式版本和编译检查"
+        },
+        {
+          "id": "6-15",
+          "stars": 2148,
+          "ability": "ACL 会议论文样式",
+          "use": "对照匿名、正式稿和新版本的模板来源"
+        }
+      ]
+    },
+    {
+      "repo": "python-control/python-control",
+      "stars": 2125,
+      "stage": "method",
+      "rounds": [
+        {
+          "id": "B20",
+          "stars": 2125,
+          "ability": "动态系统建模和响应分析",
+          "use": "为监测研究登记时域、频域基线及可对照的输入边界"
+        }
+      ]
+    },
+    {
+      "repo": "openjournals/joss",
+      "stars": 1950,
+      "stage": "archive",
+      "rounds": [
+        {
+          "id": "E21",
+          "stars": 1950,
+          "ability": "开源软件论文的公开期刊系统",
+          "use": "参考投稿、编辑处理和评审的状态与责任记录"
+        },
+        {
+          "id": "6-16",
+          "stars": 1950,
+          "ability": "开源软件论文评审流程",
+          "use": "借用评审清单，把复跑和材料检查用于组内预检"
+        }
+      ]
+    },
+    {
+      "repo": "delibae/claude-prism",
+      "stars": 1875,
+      "stage": "writing",
+      "rounds": [
+        {
+          "id": "D24",
+          "stars": 1875,
+          "ability": "结合 LaTeX、Python 的本地优先写作工作区",
+          "use": "比较文稿、实验和 AI 建议怎么在编辑器交接"
+        }
+      ]
+    },
+    {
+      "repo": "awslabs/open-data-registry",
+      "stars": 1847,
+      "stage": "archive",
+      "rounds": [
+        {
+          "id": "F22",
+          "stars": 1847,
+          "ability": "以版本控制维护的公开数据集目录",
+          "use": "统一登记数据用途、许可、访问位置和维护联系方式"
+        }
+      ]
+    },
+    {
+      "repo": "xhluca/bm25s",
+      "stars": 1836,
+      "stage": "topic",
+      "rounds": [
+        {
+          "id": "1-16",
+          "stars": 1836,
+          "ability": "本地 BM25 词项检索",
+          "use": "用术语检索作可解释基线，学生补同义词和领域词"
+        }
+      ]
+    },
+    {
+      "repo": "gradio-app/trackio",
+      "stars": 1816,
+      "stage": "method",
+      "rounds": [
+        {
+          "id": "C23",
+          "stars": 1816,
+          "ability": "轻量、可本地使用的实验跟踪",
+          "use": "给试点提供本地记录的对照样例，评估是否有必要再上平台"
+        }
+      ]
+    },
+    {
+      "repo": "pedrohcgs/claude-code-my-workflow",
+      "stars": 1764,
+      "stage": "writing",
+      "rounds": [
+        {
+          "id": "4-21",
+          "stars": 1764,
+          "ability": "科研写作与分析的可复用工程模板",
+          "use": "比较领域化项目规则、文稿、代码和回执的清晰程度"
+        }
+      ]
+    },
+    {
+      "repo": "PKU-DAIR/AutoSci",
+      "stars": 1745,
+      "stage": "topic",
+      "rounds": [
+        {
+          "id": "A23",
+          "stars": 1745,
+          "ability": "在研究 wiki 中连接论文、候选和新颖性检查",
+          "use": "保存最相近工作和差异来源，由导师确认候选进入 S2"
+        },
+        {
+          "id": "1-17",
+          "stars": 1745,
+          "ability": "研究 wiki、文献、查新和候选生成",
+          "use": "参考 T3/T4 双向回环，学生检查最近替代工作"
+        }
+      ]
+    },
+    {
+      "repo": "jupyterhub/repo2docker",
+      "stars": 1741,
+      "stage": "archive",
+      "rounds": [
+        {
+          "id": "6-17",
+          "stars": 1741,
+          "ability": "由项目声明重建计算环境",
+          "use": "评估独立复跑时能否重新建立已有分析环境"
+        }
+      ]
+    },
+    {
+      "repo": "Kitware/ParaView",
+      "stars": 1738,
+      "stage": "figure",
+      "rounds": [
+        {
+          "id": "3-22",
+          "stars": 1738,
+          "ability": "科学数据分析和可视化应用",
+          "use": "借可重放图层与过滤器，区分视觉效果和指标计算"
+        }
+      ]
+    },
+    {
+      "repo": "karpathy/arxiv-sanity-lite",
+      "stars": 1733,
+      "stage": "topic",
+      "rounds": [
+        {
+          "id": "1-18",
+          "stars": 1733,
+          "ability": "从已标注论文推荐相近论文",
+          "use": "启动无题路线时由学生决定种子、关注差异"
+        }
+      ]
+    },
+    {
+      "repo": "AkariAsai/OpenScholar",
+      "stars": 1700,
+      "stage": "topic",
+      "rounds": [
+        {
+          "id": "1-19",
+          "stars": 1700,
+          "ability": "面向科学文献的检索增强回答",
+          "use": "将主张、支撑段落和版本一起送人审，记录无法支持的项"
+        }
+      ]
+    },
+    {
+      "repo": "bytedance/pasa",
+      "stars": 1673,
+      "stage": "topic",
+      "rounds": [
+        {
+          "id": "A24",
+          "stars": 1673,
+          "ability": "面向论文发现的搜索代理",
+          "use": "记录扩展查询和筛选理由，以近邻候选辅助查新"
+        },
+        {
+          "id": "1-20",
+          "stars": 1673,
+          "ability": "论文检索代理",
+          "use": "比较扩展检索候选，展示为何纳入或被排除"
+        }
+      ]
+    },
+    {
+      "repo": "google-deepmind/bsuite",
+      "stars": 1568,
+      "stage": "method",
+      "rounds": [
+        {
+          "id": "B21",
+          "stars": 1568,
+          "ability": "用多项实验分解和诊断能力",
+          "use": "将试验矩阵拆成可归因的问题，每个问题给单独的判据"
+        }
+      ]
+    },
+    {
+      "repo": "ElegantLaTeX/ElegantPaper",
+      "stars": 1487,
+      "stage": "archive",
+      "rounds": [
+        {
+          "id": "E22",
+          "stars": 1487,
+          "ability": "工作论文 LaTeX 模板",
+          "use": "初次封包就验证图表、引用及版式在干净环境可渲染"
+        }
+      ]
+    },
+    {
+      "repo": "xu-cheng/latex-action",
+      "stars": 1430,
+      "stage": "archive",
+      "rounds": [
+        {
+          "id": "E23",
+          "stars": 1430,
+          "ability": "用于编译 LaTeX 文稿的 GitHub Action",
+          "use": "成熟后让稿件包可重复构建并保存编译日志"
+        }
+      ]
+    },
+    {
+      "repo": "KratosMultiphysics/Kratos",
+      "stars": 1419,
+      "stage": "method",
+      "rounds": [
+        {
+          "id": "B22",
+          "stars": 1419,
+          "ability": "工程多物理场求解框架",
+          "use": "用小算例验证求解边界、物理量和方法可行性"
+        }
+      ]
+    },
+    {
+      "repo": "matlab/matlab-agentic-toolkit",
+      "stars": 1417,
+      "stage": "figure",
+      "rounds": [
+        {
+          "id": "C24",
+          "stars": 1417,
+          "ability": "面向 MATLAB 科研与工程工具的 Agent 接口",
+          "use": "已有算法通过指定入口执行，命令和产物沿用统一清单"
+        }
+      ]
+    },
+    {
+      "repo": "Oleafly/Oleafly",
+      "stars": 1367,
+      "stage": "writing",
+      "rounds": [
+        {
+          "id": "D25",
+          "stars": 1367,
+          "ability": "多格式协同科学写作编辑器",
+          "use": "参考源文件、协作稿件与渲染视图的交接接口"
+        }
+      ]
+    },
+    {
+      "repo": "openai/frontier-evals",
+      "stars": 1352,
+      "stage": "method",
+      "rounds": [
+        {
+          "id": "C25",
+          "stars": 1352,
+          "ability": "PaperBench 在该仓库按分项标准验证论文复现",
+          "use": "用可判分的小题验收本项目的命令、指标和方法一致性"
+        }
+      ]
+    },
+    {
+      "repo": "brucemiller/LaTeXML",
+      "stars": 1328,
+      "stage": "writing",
+      "rounds": [
+        {
+          "id": "4-22",
+          "stars": 1328,
+          "ability": "从 LaTeX 转换 XML、HTML 等",
+          "use": "检查结构、数学表达和可读性"
+        }
+      ]
+    },
+    {
+      "repo": "FEniCS/dolfinx",
+      "stars": 1268,
+      "stage": "method",
+      "rounds": [
+        {
+          "id": "2-21",
+          "stars": 1268,
+          "ability": "有限元求解接口",
+          "use": "方法卡显式登记变量、弱式条件、网格与基准算例"
+        }
+      ]
+    },
+    {
+      "repo": "lmfit/lmfit-py",
+      "stars": 1247,
+      "stage": "method",
+      "rounds": [
+        {
+          "id": "B23",
+          "stars": 1247,
+          "ability": "带边界和约束的最小二乘拟合",
+          "use": "登记拟合参数、约束、残差和区间，支持与经验模型比较"
+        }
+      ]
+    },
+    {
+      "repo": "learningequality/kolibri",
+      "stars": 1197,
+      "stage": "review",
+      "rounds": [
+        {
+          "id": "5-21",
+          "stars": 1197,
+          "ability": "离线学习与练习",
+          "use": "在断网试点中记录学生的独立作答和导师反馈"
+        }
+      ]
+    },
+    {
+      "repo": "superdoc/docx-editor",
+      "stars": 1170,
+      "stage": "review",
+      "rounds": [
+        {
+          "id": "5-22",
+          "stars": 1170,
+          "ability": "面向 DOCX 的编辑组件",
+          "use": "验证能否保留导师批注和修订位置后再选"
+        }
+      ]
+    },
+    {
+      "repo": "DSpace/DSpace",
+      "stars": 1120,
+      "stage": "archive",
+      "rounds": [
+        {
+          "id": "F23",
+          "stars": 1120,
+          "ability": "面向机构的数字资产库",
+          "use": "参考集合、学科元数据和访问控制机制"
+        },
+        {
+          "id": "6-18",
+          "stars": 1120,
+          "ability": "机构资料库和集合管理",
+          "use": "借访问控制和可检索的归档卡片"
+        }
+      ]
+    },
+    {
+      "repo": "allenai/s2orc",
+      "stars": 1101,
+      "stage": "topic",
+      "rounds": [
+        {
+          "id": "1-21",
+          "stars": 1101,
+          "ability": "科学论文结构化语料",
+          "use": "学习区分语料覆盖、同篇版本和引用关系"
+        }
+      ]
+    },
+    {
+      "repo": "asreview/asreview",
+      "stars": 1083,
+      "stage": "topic",
+      "rounds": [
+        {
+          "id": "A25",
+          "stars": 1083,
+          "ability": "主动学习辅助系统综述筛选",
+          "use": "保存人工纳排、待判和排序理由，避免遗漏被排除的证据"
+        },
+        {
+          "id": "1-22",
+          "stars": 1083,
+          "ability": "主动学习排序与筛选",
+          "use": "采纳排除理由和边界的记录，学生确认冲突样本与停止依据"
+        }
+      ]
+    },
+    {
+      "repo": "IQSS/dataverse",
+      "stars": 1081,
+      "stage": "archive",
+      "rounds": [
+        {
+          "id": "F24",
+          "stars": 1081,
+          "ability": "科研数据存放、版本管理和引用",
+          "use": "把数据、版本、责任人和引用记录一起登记"
+        },
+        {
+          "id": "6-19",
+          "stars": 1081,
+          "ability": "科研数据管理与版本化引用",
+          "use": "记录可访问条件、持有方及引用方式"
+        }
+      ]
+    },
+    {
+      "repo": "acl-org/aclpubcheck",
+      "stars": 1067,
+      "stage": "archive",
+      "rounds": [
+        {
+          "id": "6-20",
+          "stars": 1067,
+          "ability": "ACL 投稿出版文件检查",
+          "use": "借用逐项的模板、链接及结构检查方式"
+        }
+      ]
+    },
+    {
+      "repo": "cmhughes/latexindent.pl",
+      "stars": 1064,
+      "stage": "archive",
+      "rounds": [
+        {
+          "id": "E24",
+          "stars": 1064,
+          "ability": "可配置的 TeX 源文件缩进工具",
+          "use": "稳定化修订稿源文件，减少格式噪声遮住实质修改"
+        }
+      ]
+    },
+    {
+      "repo": "pkp/ojs",
+      "stars": 1063,
+      "stage": "archive",
+      "rounds": [
+        {
+          "id": "E25",
+          "stars": 1063,
+          "ability": "开源期刊的管理和投稿平台",
+          "use": "参考投稿、评审、编辑与出版状态，以及每版稿件的交接"
+        },
+        {
+          "id": "6-21",
+          "stars": 1063,
+          "ability": "期刊稿件、评审和编辑流程",
+          "use": "定义投稿状态、目标期刊与责任人"
+        }
+      ]
+    },
+    {
+      "repo": "zenodo/zenodo",
+      "stars": 1048,
+      "stage": "archive",
+      "rounds": [
+        {
+          "id": "F25",
+          "stars": 1048,
+          "ability": "基于记录的科研产物共享和归档",
+          "use": "按项目数据许可发布数据包或软件包，记录持久标识和版本"
+        },
+        {
+          "id": "6-22",
+          "stars": 1048,
+          "ability": "可引用的科研资料归档",
+          "use": "登记版本、许可及可分享资料的持久标识"
+        }
+      ]
+    },
+    {
+      "repo": "SALib/SALib",
+      "stars": 1034,
+      "stage": "method",
+      "rounds": [
+        {
+          "id": "B24",
+          "stars": 1034,
+          "ability": "Sobol、Morris 等敏感性分析",
+          "use": "冻结参数范围、抽样和敏感性量化口径"
+        },
+        {
+          "id": "2-22",
+          "stars": 1034,
+          "ability": "多种敏感性分析算法",
+          "use": "学生预先选定参数范围并解释敏感性排序"
+        }
+      ]
+    },
+    {
+      "repo": "precice/precice",
+      "stars": 1007,
+      "stage": "method",
+      "rounds": [
+        {
+          "id": "B25",
+          "stars": 1007,
+          "ability": "分区多物理场耦合接口",
+          "use": "在多求解器研究中写明交接物理量、单位和耦合边界"
+        }
+      ]
+    }
+  ]
+}

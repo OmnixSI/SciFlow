@@ -1,0 +1,74 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { hash, newId, addEvent } from './domain.mjs';
+
+export function writeAtomic(file, content) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const temporary = file + '.' + newId('tmp');
+  try {
+    fs.writeFileSync(temporary, content, { flush: true });
+    fs.renameSync(temporary, file);
+  } finally {
+    fs.rmSync(temporary, { force: true });
+  }
+}
+
+export class Store {
+  constructor(root) {
+    this.root = root;
+    this.file = path.join(root, 'workspace.json');
+    fs.mkdirSync(root, { recursive: true });
+    this.state = fs.existsSync(this.file) ? JSON.parse(fs.readFileSync(this.file, 'utf8')) : {
+      schema: 1, active: '', projects: [], settings: { model: 'deepseek-flash', codex: '', overrides: {}, skills: [] },
+    };
+    if (this.state.schema !== 1) throw new Error('工作区版本不受支持。');
+    if (this.state.projects.some(p => p.sessions.some(s => s.status === 'running'))) {
+      this.update(state => {
+        for (const p of state.projects) {
+          for (const s of p.sessions.filter(item => item.status === 'running')) {
+            s.status = 'interrupted';
+            addEvent(p, '上次运行已中断', s.name + ' · 可以从断点继续', s.stage);
+          }
+        }
+      });
+    }
+  }
+
+  update(mutate) {
+    const next = structuredClone(this.state);
+    const result = mutate(next);
+    writeAtomic(this.file, JSON.stringify(next, null, 2));
+    this.state = next;
+    return result;
+  }
+
+  get active() {
+    return this.state.projects.find(project => project.id === this.state.active);
+  }
+
+  project(id, mutate) {
+    return this.update(state => {
+      const project = state.projects.find(item => item.id === id);
+      if (!project) throw new Error('找不到这个研究项目。');
+      return mutate(project);
+    });
+  }
+
+  putBlob(buffer) {
+    const digest = hash(buffer);
+    const file = this.blobPath(digest);
+    if (!fs.existsSync(file)) writeAtomic(file, buffer);
+    return digest;
+  }
+
+  blobPath(digest) {
+    if (!/^[a-f0-9]{64}$/.test(digest)) throw new Error('文件标识无效。');
+    return path.join(this.root, 'objects', digest);
+  }
+
+  getBlob(digest) {
+    const buffer = fs.readFileSync(this.blobPath(digest));
+    if (hash(buffer) !== digest) throw new Error('本地文件校验失败，请重新导入原件。');
+    return buffer;
+  }
+}

@@ -1,0 +1,60 @@
+name: SciFlow desktop
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['build/sciflow-*']
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: ${{ matrix.label }}
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {label: Windows-x64, runner: windows-2025, os: windows, arch: x64}
+          - {label: macOS-arm64, runner: macos-15, os: macos, arch: arm64}
+          - {label: macOS-x64, runner: macos-15-intel, os: macos, arch: x64}
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run verify
+      - name: Build Windows package
+        if: matrix.os == 'windows'
+        run: npm run dist:win
+      - name: Build macOS package
+        if: matrix.os == 'macos'
+        run: npm run dist:mac -- --${{ matrix.arch }}
+      - name: Test Windows GUI and store
+        if: matrix.os == 'windows'
+        run: node tools/desktop-smoke.mjs dist/win-unpacked/SciFlow.exe
+      - name: Check macOS bundle and test GUI
+        if: matrix.os == 'macos'
+        shell: bash
+        run: |
+          set -euo pipefail
+          image="$(find dist -maxdepth 1 -type f -name 'SciFlow-*.dmg' -print -quit)"
+          bundle="$(find dist -type d -name 'SciFlow.app' -print -quit)"
+          test -n "$image" && test -x "$bundle/Contents/MacOS/SciFlow"
+          codesign --verify --deep --strict "$bundle"
+          hdiutil verify "$image"
+          node tools/desktop-smoke.mjs "$bundle/Contents/MacOS/SciFlow"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: SciFlow-${{ matrix.label }}
+          path: |
+            dist/SciFlow-*-Windows-*.exe
+            dist/SciFlow-*-macOS-*.dmg
+            dist/SciFlow-*-macOS-*.zip
+          if-no-files-found: error
+          retention-days: 7

@@ -1,0 +1,772 @@
+import { stages, sourceNames, providerNames, sectionNames } from '../src/flow.mjs';
+import { drawPlot, traceCanvas } from './plots.mjs';
+
+const root = document.querySelector('#app');
+const modal = document.querySelector('#dialog');
+const alerts = document.querySelector('#feedback');
+const ui = { view: 'overview', active: '', focus: '', agents: {}, filter: 'all', query: '', page: 0, plotData: '' };
+let data, catalog, visibleNotice, noticeTimer;
+const stageOf = id => stages.find(stage => stage.id === id);
+const escape = value => String(value ?? '').replace(/[&<>"']/g, char =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+const statusLabels = { ready: '待执行', running: '运行中', done: '已有输出', failed: '待重试', interrupted: '已中断' };
+const digits = number => new Intl.NumberFormat('en-US').format(number);
+const time = value => new Date(value).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false });
+const idAttr = id => id ? ' data-id="' + escape(id) + '"' : '';
+const button = (text, action, style = 'ghost', id = '', extra = '') => '<button type="button" class="btn ' + style +
+  '" data-do="' + action + '"' + idAttr(id) + ' ' + extra + '>' + escape(text) + '</button>';
+const tag = (text, kind = '') => '<span class="tag ' + kind + '">' + escape(text) + '</span>';
+const option = (value, name, selected = '') => '<option value="' + escape(value) + '"' + (value === selected ? ' selected' : '') + '>' + escape(name) + '</option>';
+const none = (title, text = '') => '<div class="empty"><strong>' + escape(title) + '</strong>' + (text ? '<p>' + escape(text) + '</p>' : '') + '</div>';
+const header = (title, right = '') => '<div class="card-title"><h2>' + escape(title) + '</h2>' + right + '</div>';
+const card = (title, body, right = '', className = '') => '<section class="card ' + className + '">' + header(title, right) + body + '</section>';
+const output = id => data.project?.artifacts.find(artifact => artifact.id === id);
+const accepted = stage => output(data.project?.selected[stage]);
+const formSelect = (name, choices, value) => '<select name="' + name + '">' + choices.map(([key, title]) => option(key, title, value)).join('') + '</select>';
+
+async function call(action, payload = {}) {
+  const result = await window.sciflow.action(action, payload);
+  if (!result?.ok) throw new Error(result?.error || '应用操作失败。');
+  return result.value;
+}
+
+function feedback(notice) {
+  if (!notice) {
+    clearTimeout(noticeTimer);
+    visibleNotice = null;
+    alerts.innerHTML = '';
+    return;
+  }
+  if (notice.id && notice.id === visibleNotice) return;
+  clearTimeout(noticeTimer);
+  visibleNotice = notice.id;
+  alerts.innerHTML = '<div class="toast ' + escape(notice.type || 'info') + '"><span>' + escape(notice.text) +
+    '</span><button type="button" data-do="dismiss" aria-label="关闭通知">×</button></div>';
+  noticeTimer = setTimeout(() => { alerts.innerHTML = ''; }, notice.type === 'error' ? 15000 : 9000);
+}
+
+function navigate(view) {
+  ui.view = view;
+  ui.focus = '';
+  render(false);
+}
+
+function shellMarkup(content) {
+  const p = data.project;
+  const current = stageOf(ui.view);
+  const done = p ? Object.keys(p.selected).length : 0;
+  const busy = data.job;
+  const nav = (name, key, subtitle = '') => '<button type="button" class="nav ' + (ui.view === key ? 'current' : '') +
+    '" data-do="navigate" data-id="' + key + '"><span>' + escape(name) + '</span>' + subtitle + '</button>';
+  return `
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-icon">S</div><div><strong>SciFlow</strong><span>研路科研工作台</span></div></div>
+      <div class="project-switch">
+        ${p ? '<label for="project-choice">当前项目</label><select id="project-choice" data-change="project">' +
+          data.projects.map(item => option(item.id, item.name, p.id)).join('') + '</select>' : '<span class="muted-light">本地项目</span>'}
+      </div>
+      <nav class="side-nav" aria-label="科研工作流">
+        ${nav('项目路线', 'overview')}
+        <span class="nav-label">研究阶段</span>
+        ${stages.map(stage => nav(stage.title, stage.id, '<i class="dot ' + (p?.selected[stage.id] ? 'done' : 'pending') +
+          (busy?.stage === stage.id ? ' active' : '') + '" aria-label="' + (p?.selected[stage.id] ? '已采用产物' : '未完成') + '"></i>')).join('')}
+        <div class="side-rule"></div>
+        ${nav('模块库', 'modules', '<small>262</small>')}
+        ${nav('模型连接', 'settings')}
+      </nav>
+      <div class="sidebar-bottom"><span class="dot done"></span>本地工作区 <span>0.1.0</span></div>
+    </aside>
+    <div class="workspace">
+      <header class="topbar">
+        <div class="crumb"><span>工作区</span><b>›</b><strong>${escape(current?.title || ({ overview: '项目路线', settings: '模型连接', modules: '模块库' })[ui.view] || '项目路线')}</strong></div>
+        <div class="top-actions">
+          ${p ? '<span class="top-progress">' + done + ' / 6 阶段</span>' : ''}
+          ${button('新建项目', 'new', 'ghost')}
+          ${busy ? button(busy.stopping ? '正在停止…' : '停止运行', 'stop', 'danger') :
+            (p ? button(done === stages.length ? '检查流程' : '自动推进', 'auto', 'primary') : '')}
+        </div>
+      </header>
+      ${busy ? '<div class="jobbar" role="status"><span class="spinner"></span><b>' + escape(busy.text) + '</b><span>' +
+        escape(stageOf(busy.stage)?.title || '本地控制台') + '</span></div>' : ''}
+      <main class="main" id="main" tabindex="-1">${content}</main>
+    </div>`;
+}
+
+function hero(eyebrow, title, text, suffix = '') {
+  return '<header class="page-head"><div><div class="eyebrow">' + escape(eyebrow) + '</div><h1>' + escape(title) +
+    '</h1><p>' + escape(text) + '</p></div><div class="head-actions">' + suffix + '</div></header>';
+}
+
+function landing() {
+  return '<div class="welcome">' + hero('本地科研工作台', '开始一项研究', '把论文、数据和 Agent 会话放到同一个可追溯的流程中。') +
+    '<div class="welcome-grid">' +
+      card('新研究项目', '<p>从已有题目或研究方向开始。选择证据、输入实验资料，再运行后续阶段。</p>' +
+        button('新建研究', 'new', 'primary')) +
+      card('桥梁监测样例', '<p>载入合成 CSV、两张方法卡和一张证据卡。组合方法后，可直接运行到稿件与归档。</p>' +
+        button('打开桥梁样例', 'demo', 'secondary')) +
+    '</div><div class="welcome-track">' + stages.map(stage => '<span>' + escape(stage.short) + '</span>').join('<b>→</b>') + '</div></div>';
+}
+
+function timeline(project, limit = 9) {
+  return project.events.length ? '<ol class="timeline">' + project.events.slice(0, limit).map(event =>
+    '<li><span class="timeline-dot"></span><div><strong>' + escape(event.title) + '</strong><p>' + escape(event.detail) +
+    '</p><time>' + escape(time(event.at)) + '</time></div></li>').join('') + '</ol>' : none('等待运行');
+}
+
+function road(project) {
+  return '<div class="road">' + stages.map((stage, index) => {
+    const selected = accepted(stage.id);
+    const running = data.job?.stage === stage.id;
+    const state = running ? '运行中' : selected ? '已有交接' : '等待材料';
+    return `<button type="button" data-do="navigate" data-id="${stage.id}" class="road-card ${selected ? 'completed' : ''}">
+      <span class="stage-code">${escape(stage.code)}</span><strong>${escape(stage.short)}</strong>
+      <span class="road-state"><i class="dot ${selected ? 'done' : running ? 'active' : 'pending'}"></i>${state}</span>
+      ${index < stages.length - 1 ? '<span class="road-arrow" aria-hidden="true">›</span>' : ''}
+    </button>`;
+  }).join('') + '</div>';
+}
+
+function graph(project) {
+  return '<div class="graph-scroll"><div class="graph-grid"><canvas class="graph-lines" aria-hidden="true"></canvas>' +
+    stages.map(stage => {
+      const sessions = project.sessions.filter(item => item.stage === stage.id);
+      return '<div class="graph-lane"><div class="lane-label">' + escape(stage.short) + '</div>' +
+        (sessions.length ? sessions.map(session => {
+          const active = accepted(stage.id);
+          const selected = active?.sessionId === session.id;
+          const visibleOutput = selected ? active : output(session.artifactIds.at(-1));
+          return '<button type="button" class="graph-node ' + (selected ? 'chosen' : '') + '" data-do="inspect" data-id="' +
+            escape(visibleOutput?.id ?? session.id) + '" data-node="' + escape(session.id) + '"><span class="node-state"><i class="dot ' +
+            (selected ? 'done' : session.status === 'running' ? 'active' : 'pending') + '"></i>' +
+            escape(selected ? '已采用' : statusLabels[session.status] || '') + '</span><strong>' + escape(session.name) +
+            '</strong><code>' + escape(visibleOutput?.id || session.id) + '</code></button>';
+        }).join('') : '<div class="is-empty">暂无会话</div>') + '</div>';
+    }).join('') + '</div></div>';
+}
+
+function artifactPanel(artifact) {
+  if (!artifact) return none('选择一个图上的会话', '查看采用的输入版本、Skill、会话成果及接收回执。');
+  const p = data.project;
+  const session = p.sessions.find(item => item.id === artifact.sessionId);
+  const adopted = p.selected[artifact.stage] === artifact.id;
+  return '<div class="artifact"><div class="row wrap">' + tag(artifact.id, 'mono') +
+    tag(adopted ? '主流程' : artifact.body.product ? '候选成果' : '会话建议', adopted ? 'green' : '') +
+    tag(artifact.provider === 'claude-handoff' ? 'Claude Code 回填' : (providerNames[artifact.provider] || '研究者')) +
+    '</div><h3>' + escape(session?.name || artifact.body.title) +
+    '</h3><div class="preserve">' + escape(artifact.body.summary) + '</div>' +
+    (artifact.body.notes?.length || artifact.body.points?.length ? '<ul class="plain-list">' +
+      (artifact.body.notes ?? artifact.body.points).map(item => '<li>' + escape(item) + '</li>').join('') + '</ul>' : '') +
+    (artifact.body.question ? '<div class="soft preserve"><b>候选题面</b>\n' + escape(artifact.body.question) +
+      (artifact.body.hypothesis ? '\n' + escape(artifact.body.hypothesis) : '') + '</div>' : '') +
+    (artifact.body.methods?.length ? '<ul class="plain-list">' + artifact.body.methods.map(method =>
+      '<li>' + escape(method.title + ' · ' + method.input + ' → ' + method.output + ' · ' + method.conditions) + '</li>').join('') + '</ul>' : '') +
+    (artifact.body.plot ? '<p class="detail">候选坐标 · ' + escape(artifact.body.plot.x + ' × ' + artifact.body.plot.y) + '</p>' : '') +
+    (artifact.module ? '<p class="detail">Skill <code>' + escape(artifact.module.name) + '</code> · <code>' +
+      escape(artifact.module.revision.slice(0, 9)) + '</code></p>' : '') +
+    (session?.inherited ? '<p class="detail">继承摘要 <code>' + escape(session.inherited.artifactId) + '</code></p>' : '') +
+    '<div class="receipts"><b>读取回执</b>' + (artifact.inputs.length ? artifact.inputs.map(input =>
+      '<button type="button" class="receipt" data-do="inspect" data-id="' + escape(input.id) + '"><span>' +
+      escape(input.title) + '</span><code>' + escape(input.id + ' · ' + input.checksum.slice(0, 10)) + '</code></button>').join('') :
+      '<p class="detail">此产物从本阶段材料开始。</p>') + '</div>' +
+    (!adopted && artifact.body.product ? button('采用并交接', 'adopt', 'secondary', artifact.id) : '') +
+    ((!artifact.body.product && (artifact.body.question || artifact.body.methods?.length || artifact.body.plot))
+      ? button('应用到本阶段', 'applyAdvice', 'secondary', artifact.id) : '') +
+    '</div>';
+}
+
+function overview(p) {
+  const focus = output(ui.focus);
+  return hero(p.demo ? '教学样例 · 有题入口 A' : '研究项目 · ' + (p.route === 'B' ? '无题入口 B' : '有题入口 A'), p.name,
+    p.question || p.scope || '从研究问题和现有资料开始。', tag(providerNames[p.provider], 'green')) +
+    card('科研主流程', road(p), '<span class="detail">' + Object.keys(p.selected).length + ' 个阶段已有交接成果</span>', 'road-panel') +
+    '<div class="overview-grid">' + card('会话与交接链', graph(p) +
+      '<div class="legend"><span><i class="legend-line adopted-line"></i>已采用且下游已读取</span><span><i class="legend-line"></i>候选交接</span><span><i class="legend-line parent-line"></i>继承摘要</span></div>' +
+      '<div class="artifact-detail">' + artifactPanel(focus) + '</div>', button('新建会话', 'newAgent', 'ghost', 'topic'), 'graph-panel') +
+    card('运行动态', timeline(p), tag(p.actor), 'timeline-card') + '</div>';
+}
+
+function sessions(p, stage) {
+  const items = p.sessions.filter(item => item.stage === stage.id);
+  const session = items.find(item => item.id === ui.agents[stage.id]) ?? items.at(-1);
+  const active = data.skills.find(item => item.stage === stage.id && item.active);
+  let content = '<div class="section-help">本阶段 Skill <b>' + escape(active?.name || '') + '</b></div>';
+  if (items.length) {
+    content += '<label class="field">选择会话<select data-change="agent">' +
+      items.map(item => option(item.id, item.name + ' · ' + statusLabels[item.status], session.id)).join('') + '</select></label>';
+    if (session.inherited) content += '<p class="detail">继承摘要 <code>' + escape(session.inherited.artifactId) + '</code></p>';
+    content += session.artifactIds.slice(-6).reverse().map(id => {
+      const artifact = output(id);
+      if (!artifact) return '';
+      return '<details class="session-output"' + (artifact.id === ui.focus ? ' open' : '') + '><summary>' +
+        escape(artifact.body.product ? artifact.body.title : '建议') + ' · ' + escape(artifact.id) +
+        '</summary>' + artifactPanel(artifact) + '</details>';
+    }).join('');
+  }
+  content += '<div class="agent-controls">' + button(session ? '发送任务' : '生成建议', 'ask', 'secondary', session?.id || '') +
+    button('生成阶段候选', 'runStage', 'ghost', session?.id || '') +
+    button('Claude Code 交接', 'prepareClaude', 'ghost', session?.id || '') + '</div>';
+  if (session?.messages.length) content += '<p class="detail">最近任务 · ' + escape(session.messages.at(-1).request) + '</p>';
+  const handoffs = (p.claudeHandoffs ?? []).filter(item => item.stage === stage.id && !item.artifactId);
+  if (handoffs.length) {
+    content += '<div class="receipts"><b>Claude Code 待回填</b>' + handoffs.slice(-5).reverse().map(item =>
+      '<div class="record"><code>' + escape(item.id) + '</code><p>' + escape(item.request) + '</p><div class="row wrap">' +
+      button('查看任务', 'readClaude', 'text', item.id) + button('回填结果', 'importClaude', 'text', item.id) +
+      '</div></div>').join('') + '</div>';
+  }
+  return card('Agent 会话', content, button('＋ 新会话', 'newAgent', 'ghost', stage.id), 'agent-panel');
+}
+
+function topicPage(p) {
+  const b = p.route === 'B';
+  const plan = p.searchPlan;
+  const list = p.papers.slice(-35).reverse().map(paper =>
+    '<article class="record"><div class="row between"><strong>' + escape(paper.title) + '</strong>' + tag(paper.status) + '</div><p>' +
+    escape([paper.year, paper.venue, paper.doi].filter(Boolean).join(' · ')) + '</p><div class="row wrap">' +
+    button('查看 DOI', 'openUrl', 'text', paper.url) + button('筛选', 'screen', 'text', paper.id) +
+    button('从原文记证据', 'evidence', 'text', paper.id) + '</div></article>').join('');
+  return card(b ? 'T1–T5 · 候选与查新' : 'S1–S2 · 可证伪论断',
+    '<div class="facts"><div><b>研究问题</b><p>' + escape(p.question || '待形成候选') + '</p></div><div><b>可证伪论断</b><p>' +
+    escape(p.hypothesis || '待录入') + '</p></div><div><b>范围</b><p>' + escape(p.scope || '待界定') +
+    '</p></div></div>' + (p.topicNote ? '<div class="soft preserve">' + escape(p.topicNote) + '</div>' : '') +
+    '<div class="row wrap">' + button('编辑范围与论断', 'topicEdit', 'secondary') +
+    (b ? button('生成候选题目', 'topicCandidate', 'ghost') + button('独立查新', 'novelty', 'ghost') + tag(p.t5 || 'T5 待记录') : '') + '</div>') +
+    card('S3 · 文献检索', '<p class="detail">Crossref · ' + plan.from + '–' + plan.to + ' · 最多 ' + plan.rounds +
+      ' 轮，每轮 ' + plan.perRound + ' 条' + (plan.online ? ' · 自动推进时检索' : '') + '</p>' +
+      (plan.queries ? '<div class="soft preserve">' + escape(plan.queries) + '</div>' : '') +
+      (plan.stopReason ? '<p class="detail">收口 · ' + escape(plan.stopReason) + '</p>' : '') +
+      '<div class="row wrap">' + button('设定检索范围', 'searchPlan', 'secondary') + button('执行检索', 'search', 'ghost') + '</div>' +
+      (p.searches.length ? '<details><summary>检索记录 · ' + p.searches.length + ' 轮</summary><ul class="plain-list">' +
+        p.searches.map(item => '<li>' + escape(item.query) + ' · 命中 ' + item.results + ' · 新增 ' + item.added + '</li>').join('') + '</ul></details>' : '') +
+      '<div class="records">' + (list || none('待检索文献', '检索结果用于筛选。可从原文抄录页段形成证据。')) + '</div>', tag(p.papers.length + ' 条元数据')) +
+    card('证据卡',
+      (p.evidence.length ? p.evidence.map(item => '<article class="record"><div class="row between"><strong>' + escape(item.title) +
+        '</strong>' + tag(item.relation) + '</div><p class="detail"><code>' + escape(item.id) + '</code> · ' + escape(item.locator) +
+        '</p><blockquote>' + escape(item.excerpt) + '</blockquote><div class="row">' + (item.url ? button('查看来源', 'openUrl', 'text', item.url) : '') +
+        (item.attachment ? button('打开原件', 'viewEvidence', 'text', item.id) : '') + '</div></article>').join('') :
+        none('待登记原文证据', '记录页段、原文片段及它与论断的关系。')), button('＋ 添加证据', 'evidence', 'ghost'));
+}
+
+function methodPage(p) {
+  return card('S5 · 组合方法', '<div class="method-grid">' +
+      (p.methods.length ? p.methods.map(item => '<article class="method-card"><span class="detail">' + escape(item.source || '研究者录入') + '</span><h3>' +
+        escape(item.title) + '</h3><div class="io"><span>输入</span><b>' + escape(item.input || '待补') + '</b><small>' +
+        escape(item.inputUnit) + '</small><span>输出</span><b>' + escape(item.output || '待补') + '</b><small>' +
+        escape(item.outputUnit) + '</small></div><p>' + escape(item.conditions) + '</p></article>').join('') :
+        none('待添加方法卡', '可以先用 Agent 生成并应用候选卡。')) + '</div>' +
+      (p.links.length ? '<div class="method-links">' + p.links.map(link => {
+        const from = p.methods.find(item => item.id === link.from);
+        const to = p.methods.find(item => item.id === link.to);
+        return '<div class="method-edge"><div><b>' + escape(from?.title) + '</b><span>→</span><b>' + escape(to?.title) + '</b>' +
+          tag(link.condition, link.condition === '接口一致' ? 'green' : 'amber') + '</div><p>' + escape(link.reason) +
+          '</p><p class="detail">验证 · ' + escape(link.test) + '</p>' +
+          (link.exception ? '<p class="detail">映射 · ' + escape(link.exception) + '</p>' : '') + '</div>';
+      }).join('') + '</div>' : '<p class="detail">选择两张卡连线，补一句研究者自己的组合理由和失败判据。</p>') +
+      '<div class="row wrap">' + button('连接方法卡', 'link', 'primary') + button('新建方法卡', 'methodEdit', 'ghost') + '</div>') +
+    card('S6 · 验证方案',
+      p.protocol ? '<div class="row wrap">' + tag(p.protocol.id, 'mono') + tag(p.protocol.kind, 'green') + '</div><div class="preserve soft">' +
+        escape(p.protocol.plan) + '</div>' : '<p class="detail">填写方案后可冻结。自动推进也能从已连接的方法和验证条件生成冻结记录。</p>',
+      button('冻结方案', 'freeze', 'ghost')) +
+    card('S7 · 实测与仿真', '<div class="dataset-grid">' + Object.entries(sourceNames).map(([kind, name]) => {
+      const rows = p.datasets.filter(item => item.kind === kind);
+      return '<div class="dataset-lane"><h3>' + escape(name) + ' <small>' + rows.length + '</small></h3>' +
+        (rows.length ? rows.map(item => '<article class="dataset"><strong>' + escape(item.name) + '</strong><span>' + item.count +
+          ' 行 · <code>' + escape(item.digest.slice(0, 11)) + '</code></span><p>' + escape(item.description) + '</p>' +
+          (item.parameters ? '<p class="detail">' + escape(JSON.stringify(item.parameters)) + '</p>' : '') + '</article>').join('') :
+          '<p class="detail">暂未登记</p>') + '</div>';
+    }).join('') + '</div><div class="row wrap">' + button('登记原始 CSV', 'importCsv', 'secondary') +
+      button('运行教学仿真', 'simulate', 'ghost') + '</div>');
+}
+
+function figurePage(p) {
+  const current = accepted('figure')?.body.figure;
+  const plan = p.plot;
+  const dataset = p.datasets.find(item => item.id === plan?.dataId);
+  return card('绘图配置', '<div class="facts"><div><b>输入</b><p>' + escape(dataset ? sourceNames[dataset.kind] + ' · ' + dataset.name : '待选择 CSV') +
+    '</p></div><div><b>横轴</b><p>' + escape(plan?.x || '—') + ' ' + escape(plan?.xUnit) +
+    '</p></div><div><b>纵轴</b><p>' + escape(plan?.y || '—') + ' ' + escape(plan?.yUnit) +
+    '</p></div></div><div class="row">' + button('选数据与坐标列', 'plotEdit', 'secondary') +
+    button('出图并交接', 'runAccept', 'primary', 'figure') + '</div>') +
+  card('数据图与运行记录', current ? '<canvas class="plot" id="chart" role="img" aria-label="' +
+    escape(current.y + ' 对 ' + current.x + ' 的' + current.source + '图') + '"></canvas><div id="point-info" class="detail">指向图中的点可回看原 CSV 数据行。</div>' +
+    '<div class="metrics"><div><span>有效点</span><b>' + digits(current.count) + '</b></div><div><span>排除行</span><b>' +
+    digits(current.missing) + '</b></div><div><span>纵轴均值</span><b>' + Number(current.mean.toPrecision(6)) +
+    ' <small>' + escape(current.yUnit) + '</small></b></div></div><p class="detail">输入版本 <code>' +
+    escape(current.dataHash) + '</code></p>' + (current.previewLimited ? '<p class="detail">预览抽样显示，指标按全部有效行计算。</p>' : '') :
+      none('等待生成图件', '出图读取登记时保留的原始 CSV。'),
+    current ? button('查看 Python 源码', 'python', 'ghost') : '');
+}
+
+function writingPage(p) {
+  const d = p.draft;
+  return card('目标期刊', '<div class="facts"><div><b>期刊或内部格式</b><p>' + escape(p.journal || '待填写') + '</p></div>' +
+    '<div><b>格式依据</b><p>' + escape(p.journalGuide || '待填写作者指南链接和要求') + '</p></div></div>',
+    button('编辑格式信息', 'journal', 'ghost')) +
+    card('稿件 · 证据与陈述', (d ? '<div class="row wrap">' + tag(d.id, 'mono') + tag(d.stale ? '上游有更新' : '可编辑候选稿', d.stale ? 'amber' : 'green') +
+      tag(p.draftHistory.length + ' 个历史版本') + '</div>' +
+      d.sections.map(section => '<article class="manuscript-section"><h3>' + escape(sectionNames[section.key]) + '</h3><p class="preserve">' +
+        escape(section.text || '待填写') + '</p><div class="row wrap">' + section.refs.map(ref => {
+          const ev = p.evidence.find(item => item.id === ref);
+          return button(ev ? ref + ' · ' + ev.locator : ref, ev ? 'readEvidence' : 'inspect', 'ref', ref);
+        }).join('') + '</div></article>').join('') : none('尚未生成稿件', '已有图件和论断时，可生成证据化候选稿。')) +
+      '<div class="row wrap">' + button(d ? '重新生成候选稿' : '生成候选稿', 'runAccept', 'primary', 'writing') +
+      (d ? button('编辑稿件', 'editDraft', 'secondary') + button('历史版本', 'draftHistory', 'ghost') : '') + '</div>');
+}
+
+function reviewPage(p) {
+  const artifact = accepted('review');
+  return card('内审检查', artifact ? (`<p class="detail">${escape(artifact.body.summary)}</p>` +
+    (artifact.body.issues.length ? '<div class="records">' + artifact.body.issues.map(item =>
+      '<div class="record"><div class="row">' + tag(item.severity, 'amber') + escape(sectionNames[item.section] || '稿件') +
+      '</div><p>' + escape(item.text) + '</p></div>').join('') + '</div>' : none('当前检查项通过', '审校提示来自已保存的本版资料。'))) :
+    none('等待内审', '可检查引文定位、结果版本和数据来源冲突。'), button('运行内审', 'runAccept', 'secondary', 'review')) +
+    card('导师意见', p.comments.length ? p.comments.map(item => '<article class="record"><div class="row wrap">' +
+      tag(sectionNames[item.section]) + tag(item.draftId, 'mono') + tag(item.response ? '已回复' : '待处理', item.response ? 'green' : 'amber') +
+      '</div><p class="preserve">' + escape(item.text) + '</p>' +
+      (item.response ? '<div class="soft preserve">' + escape(item.response) + '</div>' : '') +
+      button(item.response ? '更新回复' : '记录处理', 'reply', 'ghost', item.id) + '</article>').join('') :
+      none('尚无导师意见', '可登记来自已有文档、邮件或组会的意见及其稿件位置。'),
+    button('＋ 登记意见', 'comment', 'ghost'));
+}
+
+function archivePage(p) {
+  return card('归档与追溯', '<div class="facts"><div><b>稿件</b><p>' + escape(p.draft?.id || '待生成') + '</p></div><div><b>实验源文件</b><p>' +
+    p.datasets.length + ' 份 CSV</p></div><div><b>投稿状态</b><p>' + escape(p.submission.status) + '</p></div></div>' +
+    (p.submission.note ? '<p class="soft preserve">' + escape(p.submission.note) + '</p>' : '') +
+    '<div class="row wrap">' + button('导出研究包', 'export', 'primary') + button('校验研究包', 'verify', 'ghost') +
+    (data.lastExport ? button('打开导出目录', 'openExport', 'ghost') : '') + '</div>' +
+    (data.lastExport ? '<p class="detail break">' + escape(data.lastExport) + '</p>' : ''), button('登记投稿或返修', 'submission', 'ghost')) +
+    card('研究参与记录', p.contributions.length ? '<ol class="timeline">' + p.contributions.map(item =>
+      '<li><span class="timeline-dot"></span><div><strong>' + escape(item.actor + ' · ' + (stageOf(item.stage)?.short || '研究')) +
+      '</strong><p>' + escape(item.text) + '</p><time>' + escape(time(item.at)) + '</time></div></li>').join('') + '</ol>' :
+      none('等待实际参与', '方法组合、改稿和导师回复会自动落在这里。'), button('＋ 参与记录', 'contribution', 'ghost'));
+}
+
+const stagePages = { topic: topicPage, method: methodPage, figure: figurePage, writing: writingPage, review: reviewPage, archive: archivePage };
+
+function stagePage(stage, p) {
+  const acceptedOutput = accepted(stage.id);
+  return hero(stage.code, stage.title, stage.text,
+    acceptedOutput ? tag('已交接 · ' + acceptedOutput.id, 'green') : tag('待生成阶段成果')) +
+    '<div class="stage-grid"><div class="stage-main">' + stagePages[stage.id](p) +
+    '</div><div class="stage-inspector">' + sessions(p, stage) + (acceptedOutput ? card('当前交接', artifactPanel(acceptedOutput)) : '') +
+    '</div></div>';
+}
+
+function modulesPage() {
+  if (!catalog) return hero('本地扩展', '模块库', '正在读取两轮案例…');
+  const query = ui.query.toLowerCase();
+  const items = catalog.cases.filter(item => (ui.filter === 'all' || ui.filter === item.stage) &&
+    (!query || [item.repo, ...item.rounds.map(round => round.ability)].join(' ').toLowerCase().includes(query)));
+  const skills = data.skills.filter(item => ui.filter === 'all' || ui.filter === item.stage);
+  const table = items.slice(ui.page * 24, (ui.page + 1) * 24);
+  return hero('侧载与替换', '模块库', '六个阶段装配可读的 Skill。案例来自两轮调研，按仓库 Star 数排列。', button('＋ 加载本地 Skill', 'installSkill', 'primary')) +
+    '<div class="filterbar"><label aria-label="阶段"><select data-change="moduleFilter">' +
+    [['all', '全部阶段'], ...stages.map(stage => [stage.id, stage.title]), ['shared', '横向能力']].map(([value, label]) => option(value, label, ui.filter)).join('') +
+    '</select></label><label class="search-input"><input id="module-query" data-change="moduleSearch" type="search" value="' +
+    escape(ui.query) + '" placeholder="按项目或能力搜索，按 Enter" aria-label="搜索案例"></label></div>' +
+    card('已装配 Skill', '<div class="skill-grid">' + (skills.length ? skills.map(item =>
+      '<article class="skill-card"><div class="row wrap">' + tag(stageOf(item.stage).short) + tag(item.active ? '当前使用' : '可切换', item.active ? 'green' : '') +
+      '</div><h3>' + escape(item.name) + '</h3><p>' + escape(item.repo || '本地侧载') + '</p><p class="detail">' +
+      escape(item.stars ? '★ ' + digits(item.stars) + ' · ' : '') + escape(item.license) + ' · <code>' +
+      escape(item.revision.slice(0, 10)) + '</code></p><div class="row wrap">' +
+      button('查看指令', 'skillSource', 'text', item.id) + (item.url ? button('打开仓库', 'openUrl', 'text', item.url) : '') +
+      (item.active ? '' : button('设为当前', 'activateSkill', 'secondary', item.id)) + '</div></article>').join('') :
+        none('该类别没有装配的 Skill')) + '</div>',
+      '<span class="detail">科研职责匹配后，选仓库 Star 最高的可侧载 Skill</span>') +
+    card('两轮案例', '<div class="table-scroll"><table><thead><tr><th>仓库</th><th>Star 快照</th><th>阶段</th><th>可复用能力</th><th>轮次</th></tr></thead><tbody>' +
+      table.map(item => {
+        const latest = item.rounds.at(-1);
+        return '<tr><td>' + button(item.repo, 'caseDetail', 'text', item.repo) + '</td><td>' + digits(item.stars) +
+          '</td><td>' + escape(stageOf(item.stage)?.short || '横向能力') + '</td><td>' + escape(latest.ability) + '</td><td>' +
+          escape(item.rounds.map(round => round.id).join(' / ')) + '</td></tr>';
+      }).join('') + '</tbody></table>' + (!table.length ? none('没有匹配案例') : '') + '</div><div class="pagination">' +
+      button('上一页', 'page', 'ghost', '-1', ui.page === 0 ? 'disabled' : '') +
+      '<span>' + (ui.page + 1) + ' / ' + Math.max(1, Math.ceil(items.length / 24)) + '</span>' +
+      button('下一页', 'page', 'ghost', '1', (ui.page + 1) * 24 >= items.length ? 'disabled' : '') + '</div>',
+      '<span class="detail">' + items.length + ' 项 · ' + escape(catalog.snapshot) + '</span>');
+}
+
+function settings() {
+  const selected = data.project?.provider || 'local';
+  const choose = value => data.project ? (chosen(value, selected) || button('用于当前项目', 'provider', 'secondary', value)) : '';
+  return hero('项目设置', '模型连接', '切换当前项目的执行方式。连接测试只发送一条空白样例。') +
+    '<div class="provider-grid">' +
+    card('本地基础自动化', '<p>读取本地材料、记录交接、运行 CSV 出图并生成结构化候选稿。</p><div class="row">' + choose('local') + '</div>') +
+    card('ChatGPT · Codex CLI', '<p>通过已登录本机的 Codex CLI 自动执行。可先在终端运行 codex login，再检测登录。</p>' +
+      '<p class="detail">' + escape(data.settings.account || '可先检查 ChatGPT 登录状态。') + '</p><p class="detail break">' +
+      escape(data.settings.codex || '自动检测本机安装') + '</p><div class="row wrap">' + button('检测登录', 'checkLogin', 'ghost') +
+      button('测试连接', 'checkProvider', 'ghost', 'codex') + button('选 CLI 路径', 'chooseCodex', 'text') + choose('codex') + '</div>') +
+    card('DeepSeek API', '<p>使用本机 Key，项目选择此服务后才发送该阶段的研究摘要。Key 使用系统密钥保护。</p>' +
+      '<p class="detail">' + escape(data.settings.model) + ' · ' + (data.settings.deepseek ? '已有 Key' : '待配置 Key') +
+      '</p><div class="row wrap">' + button('配置 API Key', 'model', 'ghost') +
+      button('测试连接', 'checkProvider', 'ghost', 'deepseek') + choose('deepseek') + '</div>') +
+    card('Claude Code · 本机交接', '<p>从阶段会话复制任务，在官方 Claude Code 客户端运行，再回填 JSON 成果。</p>' +
+      '<p class="detail">' + escape(data.settings.claudeAccount || '在官方客户端登录 Claude 账号后使用订阅。') +
+      '</p><div class="row wrap">' + button('检测本机登录', 'checkClaude', 'ghost') +
+      (data.project ? button('进入阶段会话', 'navigate', 'secondary', 'topic') : '') + '</div>') + '</div>';
+}
+function chosen(value, selected) { return value === selected ? tag('当前项目', 'green') : ''; }
+
+function render(keepScroll = true) {
+  const main = document.querySelector('#main');
+  const scroll = keepScroll ? main?.scrollTop ?? 0 : 0;
+  const p = data.project;
+  const stage = stageOf(ui.view);
+  const content = ui.view === 'modules' ? modulesPage() : ui.view === 'settings' ? settings() :
+    p ? (stage ? stagePage(stage, p) : overview(p)) : landing();
+  root.innerHTML = shellMarkup(content);
+  root.setAttribute('aria-busy', 'false');
+  document.querySelector('#main').scrollTop = scroll;
+  if (p && ui.view === 'overview') requestAnimationFrame(() => traceCanvas(root, p));
+  if (ui.view === 'figure') {
+    const figure = accepted('figure')?.body.figure;
+    const canvas = document.querySelector('#chart');
+    if (figure && canvas) {
+      const points = drawPlot(canvas, figure);
+      canvas.addEventListener('pointermove', event => {
+        const rect = canvas.getBoundingClientRect();
+        const xpos = (event.clientX - rect.left) * canvas.width / rect.width;
+        const ypos = (event.clientY - rect.top) * canvas.height / rect.height;
+        const closest = points.reduce((best, point) =>
+          Math.hypot(point.px - xpos, point.py - ypos) < Math.hypot(best.px - xpos, best.py - ypos) ? point : best, points[0]);
+        document.querySelector('#point-info').textContent = '数据行 ' + closest.row + ' · ' + figure.x + ' = ' + closest.x +
+          ' · ' + figure.y + ' = ' + closest.y;
+      });
+    }
+  }
+  feedback(data.notice);
+}
+
+const field = (name, label, value = '', options = {}) => {
+  const control = options.choices ? formSelect(name, options.choices, value) : options.area ?
+    '<textarea name="' + name + '" rows="' + (options.rows || 4) + '"' + (options.required ? ' required' : '') + '>' +
+      escape(value) + '</textarea>' :
+    '<input name="' + name + '" type="' + (options.type || 'text') + '" value="' + escape(value) + '"' +
+      (options.required ? ' required' : '') + (options.placeholder ? ' placeholder="' + escape(options.placeholder) + '"' : '') +
+      (options.type === 'password' ? ' autocomplete="off"' : '') + '>';
+  return '<label class="field">' + escape(label) + control + '</label>';
+};
+const check = (name, label, checked) => '<label class="check"><input name="' + name + '" type="checkbox"' +
+  (checked ? ' checked' : '') + '>' + escape(label) + '</label>';
+const fieldPair = (...fields) => '<div class="field-grid">' + fields.join('') + '</div>';
+const submitTo = (action, extra = {}) => async form => call(action, { ...form, ...extra });
+
+function formDialog(title, content, submit, options = {}) {
+  modal.classList.toggle('wide', !!options.wide);
+  modal.innerHTML = '<form method="dialog"><div class="dialog-head"><h2>' + escape(title) + '</h2>' +
+    '<button type="button" class="btn icon-button" aria-label="关闭对话框" data-do="closeDialog">×</button></div>' +
+    '<div class="dialog-content">' + (options.text ? '<p class="detail">' + escape(options.text) + '</p>' : '') + content +
+    '<p class="form-error" role="alert"></p></div><div class="dialog-actions">' +
+    button('取消', 'closeDialog', 'ghost') + '<button type="submit" class="btn primary">' + escape(options.submit || '保存') +
+    '</button></div></form>';
+  const form = modal.querySelector('form');
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const submitButton = form.querySelector('[type="submit"]');
+    if (submitButton.disabled) return;
+    submitButton.disabled = true;
+    form.querySelector('.form-error').textContent = '';
+    try {
+      const result = await submit(Object.fromEntries(new FormData(form)));
+      if (result !== false) modal.close();
+    } catch (error) {
+      form.querySelector('.form-error').textContent = error.message;
+    } finally {
+      submitButton.disabled = false;
+    }
+  });
+  if (!modal.open) modal.showModal();
+  return form;
+}
+
+function readDialog(title, body, wide = false) {
+  modal.classList.toggle('wide', wide);
+  modal.innerHTML = '<div class="dialog-head"><h2>' + escape(title) +
+    '</h2><button type="button" class="btn icon-button" aria-label="关闭对话框" data-do="closeDialog">×</button></div>' +
+    '<div class="dialog-content">' + body + '</div><div class="dialog-actions">' + button('关闭', 'closeDialog', 'ghost') + '</div>';
+  if (!modal.open) modal.showModal();
+}
+
+async function showClaudeHandoff(id) {
+  const prompt = await call('readClaude', { id });
+  readDialog('Claude Code 任务交接', '<p>打开本机终端里的 Claude Code，复制任务并粘贴。完成后回填它返回的 JSON。</p>' +
+    '<div class="row wrap">' + button('复制任务', 'copyClaude', 'primary', id) +
+    button('回填结果', 'importClaude', 'secondary', id) + '</div><pre>' + escape(prompt) + '</pre>', true);
+}
+
+function changeNewProject() {
+  formDialog('新建研究项目',
+    field('name', '项目名称', '', { required: true }) +
+    fieldPair(field('route', '研究入口', 'A', { choices: [['A', 'A · 已有题目'], ['B', 'B · 从研究方向开始']] }),
+      field('actor', '研究者姓名或角色', '研究者')) +
+    field('question', '研究问题（有题入口）') + field('scope', '领域或研究边界', '', { area: true, rows: 3 }) +
+    field('hypothesis', '可证伪论断（可稍后填写）', '', { area: true, rows: 3 }), async form => {
+      await call('newProject', form);
+      navigate('topic');
+    }, { submit: '创建项目' });
+}
+
+function changeTopic(p) {
+  formDialog('研究问题与检索边界',
+    field('question', '研究问题', p.question) + field('scope', '领域或研究边界', p.scope, { area: true, rows: 3 }) +
+    field('hypothesis', '可证伪论断和失败条件', p.hypothesis, { area: true, rows: 4 }) +
+    (p.route === 'B' ? field('t5', 'T5 导师对齐', p.t5, { choices: [['', '待记录'], ['确认题面', '确认题面'], ['补证', '补证'], ['退回重提', '退回重提']] }) : '') +
+    field('topicNote', '查新结果、导师意见或其他说明', p.topicNote, { area: true, rows: 4 }), submitTo('topic'), { wide: true });
+}
+
+function changeSearch(plan) {
+  formDialog('文献检索范围',
+    field('queries', '检索词，每行一轮', plan.queries, { area: true, rows: 4 }) +
+    fieldPair(field('from', '最早年份', plan.from, { type: 'number' }), field('to', '最晚年份', plan.to, { type: 'number' })) +
+    fieldPair(field('rounds', '最多检索轮数（1–6）', plan.rounds, { type: 'number' }),
+      field('perRound', '单轮文献上限（2–20）', plan.perRound, { type: 'number' })) +
+    field('stopReason', '收口理由，继续检索时留空', plan.stopReason, { area: true, rows: 2 }) +
+    check('online', '自动推进时将以上检索词发送给 Crossref', plan.online), submitTo('searchPlan'),
+    { text: '按轮保存查询词、命中数、新增数。连续两轮没有新增时停止。' });
+}
+
+function changeEvidence(paper) {
+  formDialog('登记原文证据',
+    field('title', '论文或数据来源', paper?.title, { required: true }) +
+    fieldPair(field('url', '来源链接', paper?.url), field('doi', 'DOI（如有）', paper?.doi)) +
+    fieldPair(field('locator', '页码、图号或段落', '', { required: true }),
+      field('relation', '与论断关系', '支持', { choices: ['支持', '反证', '方法', '背景'].map(item => [item, item]) })) +
+    field('excerpt', '原文片段', '', { area: true, required: true }) +
+    check('attach', '附上本机 PDF、TXT 或 Markdown 原件'), submitTo('evidence'), { wide: true });
+}
+
+function changeAgent(stage) {
+  const p = data.project;
+  const options = [['', '独立新会话'], ...p.sessions.map(item => [item.id, item.name + ' · ' + stageOf(item.stage).short])];
+  formDialog('新建 Agent 会话', field('stage', '研究阶段', stage, { choices: stages.map(item => [item.id, item.title]) }) +
+    field('name', '会话名称', '独立研究分支', { required: true }) +
+    field('parentId', '来源会话', '', { choices: options }) +
+    field('inherit', '记忆范围', 'none', { choices: [['none', '不继承摘要'], ['summary', '继承上游最近成果的摘要']] }), async form => {
+      const id = await call('session', form);
+      ui.agents[form.stage] = id;
+      navigate(form.stage);
+    });
+}
+
+function changeLink(p) {
+  if (p.methods.length < 2) throw new Error('建立两张方法卡后即可连线。');
+  const choices = p.methods.map(item => [item.id, item.title + ' · ' + (item.outputUnit || item.inputUnit || '单位待填')]);
+  return formDialog('S5 · 连线方法卡',
+    fieldPair(field('from', '上游输出', p.methods[0].id, { choices }),
+      field('to', '下游输入', p.methods[1].id, { choices })) +
+    field('reason', '你的组合依据', p.demo ? '同一测试工况下得到的成对误差可直接交给误差评估。' : '', { area: true, rows: 3, required: true }) +
+    field('test', '最小验证或失败条件', p.demo ? '逐行确认温度对齐和单位为 mm，出现缺失或不一致时退出该对照。' : '', { area: true, rows: 3, required: true }) +
+    field('exception', '变量或单位不一致时说明映射方式'), submitTo('link'), { submit: '建立连线' });
+}
+
+function changePlot(p) {
+  const datasets = p.datasets.filter(item => item.numeric.length >= 2);
+  if (!datasets.length) throw new Error('先登记至少含两个数值列的 CSV。');
+  const dataset = datasets.find(item => item.id === p.plot?.dataId) ?? datasets[0];
+  const columns = dataset.numeric.map(key => [key, key]);
+  const form = formDialog('选择数据与绘图列',
+    field('dataId', '原始数据', dataset.id, { choices: datasets.map(item => [item.id, sourceNames[item.kind] + ' · ' + item.name]) }) +
+    fieldPair(field('x', '横轴列', p.plot?.x || dataset.numeric[0], { choices: columns }),
+      field('y', '纵轴列', p.plot?.y || dataset.numeric[1], { choices: columns })) +
+    fieldPair(field('xUnit', '横轴单位', p.plot?.xUnit), field('yUnit', '纵轴单位', p.plot?.yUnit)) +
+    field('mark', '图型', p.plot?.mark ?? 'line', { choices: [['line', '折线（原始行序）'], ['scatter', '散点']] }), submitTo('plot'));
+  form.elements.dataId.addEventListener('change', () => {
+    const selected = datasets.find(item => item.id === form.elements.dataId.value);
+    const opts = selected.numeric.map(key => option(key, key)).join('');
+    form.elements.x.innerHTML = opts;
+    form.elements.y.innerHTML = opts;
+    form.elements.y.selectedIndex = 1;
+    form.elements.xUnit.value = '';
+    form.elements.yUnit.value = '';
+  });
+}
+
+function changeDraft(p) {
+  formDialog('编辑稿件与引用版本', p.draft.sections.map(section =>
+    '<div class="editor-block">' + field(section.key, sectionNames[section.key], section.text, { area: true, rows: 5 }) +
+    field(section.key + 'Refs', '证据 / 产物 ID，逗号分隔', section.refs.join(', ')) + '</div>').join(''),
+    submitTo('draft'), { wide: true, submit: '保存新版本' });
+}
+
+function findArtifact(id) {
+  const item = output(id);
+  const session = data.project.sessions.find(agent => agent.id === id || agent.id === item?.sessionId);
+  if (!item && session) { ui.agents[session.stage] = session.id; navigate(session.stage); }
+  else if (item) { ui.view = 'overview'; ui.focus = id; render(false); document.querySelector('.artifact-detail')?.scrollIntoView({ block: 'nearest' }); }
+  else throw new Error('当前项目没有这个产物 ID。');
+}
+
+async function handle(name, id) {
+  const p = data.project;
+  const stage = stageOf(ui.view)?.id || 'topic';
+  switch (name) {
+    case 'navigate': if (id === 'modules' && !catalog) catalog = await call('catalog'); navigate(id); return;
+    case 'closeDialog': modal.close(); return;
+    case 'dismiss': await call('clearNotice'); return;
+    case 'new': changeNewProject(); return;
+    case 'demo': await call('demo'); navigate('overview'); return;
+    case 'topicEdit': changeTopic(p); return;
+    case 'searchPlan': changeSearch(p.searchPlan); return;
+    case 'evidence': changeEvidence(p.papers.find(item => item.id === id)); return;
+    case 'readEvidence': {
+      const item = p.evidence.find(ev => ev.id === id);
+      readDialog(item.title, '<p>' + escape(item.locator) + '</p><blockquote>' + escape(item.excerpt) + '</blockquote>' +
+        (item.attachment ? button('打开原件', 'viewEvidence', 'secondary', id) : ''), true);
+      return;
+    }
+    case 'screen': {
+      const paper = p.papers.find(item => item.id === id);
+      formDialog('筛选这篇文献', field('status', '决定', paper.status, { choices: ['待精读', '纳入', '排除'].map(value => [value, value]) }) +
+        field('reason', '筛选依据', paper.reason, { area: true }), submitTo('screen', { id }), { text: paper.title });
+      return;
+    }
+    case 'methodEdit': return formDialog('新建方法卡', field('title', '方法名称', '', { required: true }) +
+      fieldPair(field('input', '输入变量'), field('inputUnit', '输入单位')) +
+      fieldPair(field('output', '输出变量'), field('outputUnit', '输出单位')) +
+      field('conditions', '适用条件和局限', '', { area: true }) + field('source', '证据 ID 或来源说明'), submitTo('method'));
+    case 'link': return changeLink(p);
+    case 'freeze': return formDialog('冻结验证方案', field('plan', '实验计划、基线或否证判据',
+      p.protocol?.plan || p.links.map(item => item.test).join('\n'), { area: true, required: true }),
+    submitTo('freeze'), { submit: '保存方案快照' });
+    case 'importCsv': return formDialog('登记原始 CSV', field('kind', '数据来源', 'field', { choices: Object.entries(sourceNames) }) +
+      field('description', '仪器与采样、仿真模型或数据生成过程', '', { area: true, required: true }), submitTo('importCsv'),
+    { submit: '选择 CSV 文件', text: '支持 UTF-8、逗号分隔，原始文件按 SHA-256 保存。' });
+    case 'simulate': return formDialog('简支梁弹性教学仿真',
+      fieldPair(field('length', '跨度 (m)', '10', { required: true }), field('elasticGpa', '弹性模量 (GPa)', '30', { required: true })) +
+      fieldPair(field('inertia', '截面惯性矩 (m⁴)', '0.08', { required: true }), field('load', '均布荷载 (N/m)', '9000', { required: true })),
+    submitTo('simulate'), { submit: '计算并登记', text: '按常截面、线弹性及均布荷载的闭式解生成挠度 CSV。' });
+    case 'plotEdit': return changePlot(p);
+    case 'journal': return formDialog('设置目标期刊', field('journal', '期刊名称或内部格式', p.journal) +
+      field('journalGuide', '作者指南链接、日期与适用规则', p.journalGuide, { area: true }), submitTo('journal'));
+    case 'editDraft': return changeDraft(p);
+    case 'draftHistory': return readDialog('稿件版本', p.draftHistory.length ? p.draftHistory.slice().reverse().map(item =>
+      '<details><summary>' + escape(item.id + ' · ' + time(item.at)) + '</summary>' +
+      item.sections.map(section => '<h3>' + escape(sectionNames[section.key]) + '</h3><p class="preserve">' + escape(section.text) +
+        '</p><p class="detail">' + escape(section.refs.join(' · ')) + '</p>').join('') + '</details>').join('') : none('尚无历史版本'), true);
+    case 'comment': return formDialog('登记导师意见', field('section', '稿件位置', 'discussion', { choices: Object.entries(sectionNames) }) +
+      field('text', '原始意见', '', { area: true, required: true }), submitTo('comment'));
+    case 'reply': {
+      const item = p.comments.find(value => value.id === id);
+      return formDialog('答复导师意见', field('response', '采取的动作与依据', item.response, { area: true, required: true }),
+        submitTo('reply', { id }), { text: item.text });
+    }
+    case 'contribution': return formDialog('记录研究参与', field('text', '你实际做过的观察、方案修改或独立复验',
+      '', { area: true, required: true }), submitTo('contribution'));
+    case 'submission': return formDialog('记录投稿与返修',
+      field('status', '当前状态', p.submission.status, { choices: ['本地候选', '待提交', '已提交', '外审返修', '已归档'].map(value => [value, value]) }) +
+      field('note', '期刊、版次、日期或返修要求', p.submission.note, { area: true }), submitTo('submission'));
+    case 'newAgent': return changeAgent(id || stage);
+    case 'inspect': findArtifact(id); return;
+    case 'ask': return formDialog('为会话安排研究任务',
+      field('request', '任务', '检查这一阶段的输入、证据和可行的下一步。', { area: true, required: true }),
+      submitTo('run', { stage, sessionId: id, adviceOnly: true }), { submit: '运行会话' });
+    case 'topicCandidate': return call('run', { stage: 'topic', adviceOnly: true, request: '从当前领域范围提出一条可证伪的候选题目、对照与失败条件。' });
+    case 'novelty': {
+      const parent = p.sessions.findLast(item => item.stage === 'topic' && item.artifactIds.length);
+      const agentId = await call('session', { stage: 'topic', name: 'T4 独立查新', parentId: parent?.id, inherit: 'summary' });
+      ui.agents.topic = agentId;
+      return call('run', { stage: 'topic', sessionId: agentId, adviceOnly: true,
+        request: '独立核查题面或上一会话候选，明确近邻差异、反对证据和未核实范围。' });
+    }
+    case 'runStage': return call('run', { stage, sessionId: id });
+    case 'runAccept': return call('run', { stage: id || stage, autoPick: true });
+    case 'adopt': return call('adopt', { id });
+    case 'applyAdvice': await call('applyAdvice', { id }); navigate(output(id)?.stage ?? stage); return;
+    case 'python': return readDialog('可复跑的 Python 绘图源码', '<pre>' + escape(await call('python')) + '</pre>', true);
+    case 'export': {
+      const figure = accepted('figure');
+      let image;
+      if (figure?.body?.figure) {
+        const canvas = document.createElement('canvas');
+        drawPlot(canvas, figure.body.figure, 1440, 700);
+        image = { artifactId: figure.id, png: canvas.toDataURL('image/png') };
+      }
+      return call('export', { image });
+    }
+    case 'openUrl': return call('openUrl', { url: id });
+    case 'viewEvidence': return call('viewEvidence', { id });
+    case 'provider': return call('provider', { provider: id });
+    case 'checkProvider': return call('checkProvider', { provider: id });
+    case 'prepareClaude': return formDialog('准备 Claude Code 任务',
+      field('request', '本轮任务', '检查这一阶段的材料并给出可核对的下一步。', { area: true, required: true }) +
+      field('kind', '成果类型', 'advice', { choices: [['advice', '会话建议'], ['product', '阶段候选成果']] }), async form => {
+        const handoffId = await call('prepareClaude', { ...form, stage, sessionId: id });
+        await showClaudeHandoff(handoffId);
+        return false;
+      }, { submit: '准备任务', text: '任务含当前阶段的选中产物、证据摘录和适用指令。' });
+    case 'readClaude': return showClaudeHandoff(id);
+    case 'copyClaude': return call('copyClaude', { id });
+    case 'importClaude': return formDialog('回填 Claude Code 结果',
+      field('response', 'Claude Code 返回的 JSON', '', { area: true, rows: 10, required: true }), async form => {
+        ui.focus = await call('importClaude', { id, ...form });
+        ui.agents[stage] = output(ui.focus)?.sessionId || ui.agents[stage];
+        render();
+      }, { wide: true, submit: '回填到会话', text: '任务 ' + id + '。成果将关联到准备任务时的输入版本。' });
+    case 'model': return formDialog('DeepSeek 本机凭证', field('model', '模型名', data.settings.model) +
+      field('key', 'API Key（保持现有 Key 时留空）', '', { type: 'password' }), submitTo('saveModel'),
+    { text: 'Key 保存在本机系统密钥保护下。也可使用本机 DEEPSEEK_API_KEY 环境变量。' });
+    case 'installSkill': return formDialog('侧载本地 Skill',
+      field('stage', '绑定阶段', stageOf(ui.filter)?.id || 'topic', { choices: stages.map(item => [item.id, item.title]) }) +
+      field('name', '显示名称（默认用原 Skill 名称）') + field('repo', '上游仓库（可选）'), submitTo('installSkill'),
+    { submit: '选择 SKILL.md', text: '加载指令文档，保存摘要和绑定阶段。附带脚本由原工具自行安装和运行。' });
+    case 'activateSkill': return call('activateSkill', { id });
+    case 'skillSource': return readDialog('已装配 Skill 指令', '<pre>' + escape(await call('skillSource', { id })) + '</pre>', true);
+    case 'page': ui.page += Number(id); render(); return;
+    case 'caseDetail': {
+      const item = catalog.cases.find(value => value.repo === id);
+      return readDialog(item.repo, '<div class="row wrap">' + tag('★ ' + digits(item.stars)) +
+        tag(stageOf(item.stage)?.title || '横向能力') + '</div>' + item.rounds.map(round =>
+          '<article class="record"><h3>' + escape(round.id) + ' · ' + digits(round.stars) + '</h3><p>' + escape(round.ability) +
+          '</p><p>' + escape(round.use) + '</p></article>').join('') +
+          button('打开 GitHub', 'openUrl', 'secondary', 'https://github.com/' + item.repo), true);
+    }
+    case 'auto':
+    case 'stop':
+    case 'search':
+    case 'checkLogin':
+    case 'checkClaude':
+    case 'chooseCodex':
+    case 'verify':
+    case 'openExport': return call(name);
+    default: throw new Error('无法执行该操作。');
+  }
+}
+
+document.addEventListener('click', async event => {
+  const target = event.target.closest('button[data-do]');
+  if (!target) return;
+  try { await handle(target.dataset.do, target.dataset.id || ''); }
+  catch (error) { feedback({ type: 'error', text: error.message }); }
+});
+
+document.addEventListener('change', async event => {
+  const field = event.target;
+  try {
+    if (field.dataset.change === 'project') { await call('switch', { id: field.value }); ui.agents = {}; navigate('overview'); }
+    if (field.dataset.change === 'agent') { ui.agents[ui.view] = field.value; ui.focus = ''; render(); }
+    if (field.dataset.change === 'moduleFilter') { ui.filter = field.value; ui.page = 0; render(); }
+    if (field.dataset.change === 'moduleSearch') { ui.query = field.value.trim(); ui.page = 0; render(); }
+  } catch (error) { feedback({ type: 'error', text: error.message }); }
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Enter' && event.target.id === 'module-query') {
+    ui.query = event.target.value.trim(); ui.page = 0; render();
+  }
+});
+window.addEventListener('resize', () => {
+  if (data?.project && ui.view === 'overview') traceCanvas(root, data.project);
+});
+
+function receive(state) {
+  if (data && state.active !== data.active) {
+    ui.focus = '';
+    ui.agents = {};
+  }
+  data = state;
+  render(ui.active === state.active);
+  ui.active = state.active;
+}
+
+window.sciflow.subscribe(receive);
+try { receive(await call('init')); }
+catch (error) { root.innerHTML = '<div class="loading">' + escape(error.message) + '</div>'; }
