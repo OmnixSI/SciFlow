@@ -14,6 +14,7 @@ import { nextQuery, normalizeSearch, searchCrossref, evidenceCard } from './rese
 import { claudeHandoffPrompt, importClaudeHandoff, prepareClaudeHandoff, runStage, stageWait } from './workflow.mjs';
 import { beamSimulation, datasetFromBytes, demoProject, exportProject, fileBytes, verifyBundle, verifyCalculation } from './files.mjs';
 import { calculateColumn } from './csv-calculation.mjs';
+import { activeEvidenceDecision, activeReviewDecision, confirmEvidence, recordReviewDecision, recordScreening } from './research-decisions.mjs';
 
 let window, store, keysFile, account = '', claudeAccount = '', job = null, notice = null, lastExport = '';
 const mac = process.platform === 'darwin';
@@ -49,6 +50,9 @@ function projection() {
     skills: listSkills(store), job: job ? { text: job.text, stage: job.stage, stopping: job.controller.signal.aborted } : null,
     notice, lastExport, version: app.getVersion(), caseCount: catalog.cases.length,
     waits: store.active ? Object.fromEntries(stages.map(stage => [stage.id, stageWait(store.active, stage.id)])) : {},
+    checks: store.active?.guidedReview ? {
+      evidence: activeEvidenceDecision(store.active), review: activeReviewDecision(store.active),
+    } : null,
   };
 }
 
@@ -126,7 +130,8 @@ async function retrieveLiterature(id, signal) {
         return true;
       });
       p.papers.push(...additions);
-      p.searches.push({ query: keyword, from: plan.from, to: plan.to, results: rows.length, added: additions.length, at: now() });
+      p.searches.push({ query: keyword, titleFocus: plan.titleFocus ?? '', from: plan.from, to: plan.to,
+        results: rows.length, added: additions.length, foundDois: rows.map(item => item.doi), at: now() });
       invalidate(p, 'topic', '补充文献检索记录');
       addEvent(p, '完成一轮检索', keyword + ' · 新增 ' + additions.length + ' 条元数据', 'topic');
       return additions.length;
@@ -188,11 +193,29 @@ const projectActions = {
     addEvent(p, '保存检索范围', 'Crossref · ' + p.searchPlan.from + '–' + p.searchPlan.to, 'topic');
   },
   screen(p, form) {
-    const paper = p.papers.find(item => item.id === form.id);
-    if (!paper) throw new Error('找不到这条文献。');
-    paper.status = ['待精读', '纳入', '排除'].includes(form.status) ? form.status : '待精读';
-    paper.reason = clean(form.reason, 1200);
+    const paper = recordScreening(p, form);
     invalidate(p, 'topic', '文献筛选状态变化');
+    addEvent(p, '研究者筛选文献', paper.status + ' · ' + paper.title, 'topic');
+  },
+  enableResearchChecks(p) {
+    if (p.guidedReview) return;
+    p.guidedReview = true;
+    invalidate(p, 'topic', '启用证据筛选与内审判断');
+    addEvent(p, '启用研究判断', '证据取舍及内审结论由研究者记录。', 'topic');
+  },
+  confirmEvidence(p, form) {
+    if (!p.guidedReview) throw new Error('请先启用证据筛选与内审判断。');
+    const decision = confirmEvidence(p, form);
+    invalidate(p, 'topic', '研究者确认本轮证据版本');
+    contribution(p, 'topic', '确认证据取舍 ' + decision.id + '。' + decision.criteria + '。' + decision.coverage);
+    return decision.id;
+  },
+  reviewDecision(p, form) {
+    if (!p.guidedReview) throw new Error('请先启用证据筛选与内审判断。');
+    const decision = recordReviewDecision(p, form);
+    invalidate(p, 'archive', '内审判断更新');
+    contribution(p, 'review', (decision.approved ? '通过内审 ' : '退回修订 ') + decision.id + '。' + decision.reason);
+    return decision.approved;
   },
   method(p, form) {
     const card = { id: newId('method'), title: requireText(form.title, '方法名称', 100) };
@@ -256,6 +279,13 @@ const projectActions = {
     p.plot = { dataId: form.dataId, x: form.x, y: form.y, mark: form.mark === 'scatter' ? 'scatter' : 'line',
       xUnit: clean(form.xUnit, 40), yUnit: clean(form.yUnit, 40) };
     invalidate(p, 'figure', '绘图配置修改');
+  },
+  compare(p, form) {
+    const minGroup = Number(form.minGroup);
+    if (!Number.isInteger(minGroup) || minGroup < 2 || minGroup > 1000) throw new Error('各组最小样本量须为 2–1000。');
+    if (!clean(form.xUnit, 40) || !clean(form.yUnit, 40)) throw new Error('请填写分组列与响应列的单位。');
+    projectActions.plot(p, { ...form, mark: 'scatter' });
+    p.plot.comparison = { minGroup };
   },
   journal(p, form) {
     p.journal = clean(form.journal, 150);
@@ -381,6 +411,12 @@ async function dispatch(action, form) {
         card.attachment = { name: path.basename(file), extension, digest: store.putBlob(fileBytes(file, 30 * 1024 * 1024)) };
       }
       return change(p => {
+        if (form.paperId) {
+          const paper = p.papers.find(item => item.id === form.paperId);
+          if (!paper) throw new Error('要关联的文献已不存在。');
+          card.paperId = paper.id;
+          card.doi = paper.doi;
+        }
         p.evidence.push(card);
         invalidate(p, 'topic', '新增证据卡');
         addEvent(p, '记录原文证据', card.title + ' · ' + card.locator, 'topic');

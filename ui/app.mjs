@@ -5,7 +5,7 @@ import { paintDialog, paintNotice, paintWorkspace } from './material.jsx';
 const root = document.querySelector('#app');
 const modal = document.querySelector('#dialog');
 const alerts = document.querySelector('#feedback');
-const ui = { view: 'overview', active: '', focus: '', agents: {}, filter: 'all', query: '', page: 0, plotData: '' };
+const ui = { view: 'overview', active: '', focus: '', agents: {}, filter: 'all', query: '', page: 0, plotData: '', paperStatus: '' };
 let data, catalog, visibleNotice, noticeTimer, dialogInstance = 0;
 const stageOf = id => stages.find(stage => stage.id === id);
 const escape = value => String(value ?? '').replace(/[&<>"']/g, char =>
@@ -178,26 +178,48 @@ function sessions(p, stage) {
 function topicPage(p) {
   const b = p.route === 'B';
   const plan = p.searchPlan;
-  const list = p.papers.slice(-35).reverse().map(paper =>
-    '<article class="record"><div class="row between"><strong>' + escape(paper.title) + '</strong>' + tag(paper.status) + '</div><p>' +
-    escape([paper.year, paper.venue, paper.doi].filter(Boolean).join(' · ')) + '</p><div class="row wrap">' +
-    button('查看 DOI', 'openUrl', 'text', paper.url) + button('筛选', 'screen', 'text', paper.id) +
-    button('从原文记证据', 'evidence', 'text', paper.id) + '</div></article>').join('');
+  const states = ['待精读', '纳入', '排除', '暂缓'];
+  const list = p.papers.filter(paper => !ui.paperStatus || paper.status === ui.paperStatus)
+    .sort((a, b) => Number(!!b.titleMatch) - Number(!!a.titleMatch)).map(paper => {
+      const linked = p.evidence.filter(item => item.paperId === paper.id || (!item.paperId && item.doi && item.doi === paper.doi));
+      return '<article class="record"><div class="row between"><strong>' + escape(paper.title) + '</strong>' +
+        tag(paper.status, paper.status === '纳入' ? 'green' : '') + '</div><p class="detail">' +
+        escape([paper.year, paper.venue, paper.doi].filter(Boolean).join(' · ')) + '</p>' +
+        (paper.reason ? '<p class="preserve">' + escape(paper.reason) + '</p>' : '') + '<div class="row wrap">' +
+        button('查看 DOI', 'openUrl', 'text', paper.url) + button('筛选', 'screen', 'text', paper.id) +
+        button('从原文记证据', 'evidence', 'text', paper.id) +
+        linked.map(item => button(item.locator, 'readEvidence', 'ref', item.id)).join('') + '</div></article>';
+    }).join('');
+  const decision = data.checks?.evidence;
+  const screening = p.guidedReview ?
+    card('证据取舍', '<div class="row wrap">' + states.map(status =>
+      tag(status + ' ' + p.papers.filter(paper => paper.status === status).length, status === '纳入' ? 'green' : '')).join('') + '</div>' +
+      (decision ? '<p class="detail">已确认 · ' + escape(decision.actor) + ' · ' + escape(time(decision.at)) + '</p>' +
+        '<div class="facts"><div><b>纳入边界</b><p class="preserve">' + escape(decision.criteria) + '</p></div>' +
+        '<div><b>证据覆盖</b><p class="preserve">' + escape(decision.coverage) + '</p></div></div>' :
+        '<p class="detail">从候选文献中选择能回答问题的来源，登记原文位置，再写下筛选边界。确认后可继续自动推进。</p>'),
+    p.papers.length && !decision ? button('确认证据取舍', 'confirmEvidence', 'primary') : '', 'evidence-screening') :
+    card('证据取舍', '<p class="detail">为这个项目启用文献取舍记录与内审确认。</p>',
+      button('启用研究判断', 'enableResearchChecks', 'secondary'));
   return card(b ? 'T1–T5 · 候选与查新' : 'S1–S2 · 可证伪论断',
     '<div class="facts"><div><b>研究问题</b><p>' + escape(p.question || '待形成候选') + '</p></div><div><b>可证伪论断</b><p>' +
     escape(p.hypothesis || '待录入') + '</p></div><div><b>范围</b><p>' + escape(p.scope || '待界定') +
     '</p></div></div>' + (p.topicNote ? '<div class="soft preserve">' + escape(p.topicNote) + '</div>' : '') +
     '<div class="row wrap">' + button('编辑范围与论断', 'topicEdit', 'secondary') +
     (b ? button('生成候选题目', 'topicCandidate', 'ghost') + button('独立查新', 'novelty', 'ghost') + tag(p.t5 || 'T5 待记录') : '') + '</div>') +
-    card('S3 · 文献检索', '<p class="detail">Crossref · ' + plan.from + '–' + plan.to + ' · 最多 ' + plan.rounds +
+    screening + card('S3 · 文献检索', '<p class="detail">Crossref · ' + plan.from + '–' + plan.to + ' · 最多 ' + plan.rounds +
       ' 轮，每轮 ' + plan.perRound + ' 条' + (plan.online ? ' · 自动推进时检索' : '') + '</p>' +
       (plan.queries ? '<div class="soft preserve">' + escape(plan.queries) + '</div>' : '') +
+      (plan.titleFocus ? '<p class="detail">题名聚焦 · ' + escape(plan.titleFocus) + '</p>' : '') +
       (plan.stopReason ? '<p class="detail">收口 · ' + escape(plan.stopReason) + '</p>' : '') +
       '<div class="row wrap">' + button('设定检索范围', 'searchPlan', 'secondary') +
       (plan.queries.trim() && !plan.stopReason ? button('执行检索', 'search', 'ghost') : '') + '</div>' +
       (p.searches.length ? '<details><summary>检索记录 · ' + p.searches.length + ' 轮</summary><ul class="plain-list">' +
         p.searches.map(item => '<li>' + escape(item.query) + ' · 命中 ' + item.results + ' · 新增 ' + item.added + '</li>').join('') + '</ul></details>' : '') +
-      '<div class="records">' + (list || none('待检索文献', '检索结果用于筛选。可从原文抄录页段形成证据。')) + '</div>', tag(p.papers.length + ' 条元数据')) +
+      (p.papers.length ? '<label class="field">按筛选状态查看' + formSelect('paperStatus',
+        [['', '全部文献'], ...states.map(state => [state, state])], ui.paperStatus) + '</label>' : '') +
+      '<div class="records">' + (list || (p.papers.length ? none('此状态暂无文献') :
+        none('待检索文献', '检索结果用于筛选。可从原文抄录页段形成证据。'))) + '</div>', tag(p.papers.length + ' 条元数据')) +
     card('证据卡',
       (p.evidence.length ? p.evidence.map(item => '<article class="record"><div class="row between"><strong>' + escape(item.title) +
         '</strong>' + tag(item.relation) + '</div><p class="detail"><code>' + escape(item.id) + '</code> · ' + escape(item.locator) +
@@ -247,9 +269,9 @@ function figurePage(p) {
     '</p></div><div><b>横轴</b><p>' + escape(plan?.x || '—') + ' ' + escape(plan?.xUnit) +
     '</p></div><div><b>纵轴</b><p>' + escape(plan?.y || '—') + ' ' + escape(plan?.yUnit) +
     '</p></div></div><div class="row wrap">' + button('计算结果列', 'derive', 'primary') +
-    button('选择绘图列', 'plotEdit', 'secondary') +
+    button('选择绘图列', 'plotEdit', 'secondary') + button('分组比较', 'compareEdit', 'secondary') +
     (plan ? button('出图并交接', 'runAccept', 'ghost', 'figure') : '') + '</div>') +
-  (dataset?.calculation ? calculationPanel(dataset, p) : '') +
+  (dataset?.calculation ? calculationPanel(dataset, p) : '') + (current?.comparison ? comparisonPanel(current) : '') +
   card('数据图与运行记录', current ? '<canvas class="plot" id="chart" role="img" aria-label="' +
     escape(current.y + ' 对 ' + current.x + ' 的' + current.source + '图') + '"></canvas><div id="point-info" class="detail">指向图中的点可回看原 CSV 数据行。</div>' +
     '<div class="metrics"><div><span>有效点</span><b>' + digits(current.count) + '</b></div><div><span>排除行</span><b>' +
@@ -259,6 +281,26 @@ function figurePage(p) {
     (current.count <= 12 ? pointTable(current) : '') :
       none('等待生成图件', '选择能回答研究问题的纵轴，或者先从输入列计算结果。'),
     current ? button('查看 Python 源码', 'python', 'ghost') : '');
+}
+
+function comparisonPanel(figure) {
+  const { primary, sensitivity, paired, omitted, minGroup } = figure.comparison;
+  const number = value => Number(value.toPrecision(7));
+  const x = value => escape(number(value) + ' ' + figure.xUnit);
+  const y = value => escape(number(value) + ' ' + figure.yUnit);
+  const group = (label, relation, cut, values) => '<tr><th scope="row">' + label + '</th><td>' + relation + ' ' + x(cut) +
+    '</td><td>' + values.count + '</td><td>' + y(values.median) + '</td><td>' + y(values.q1) + ' – ' + y(values.q3) + '</td></tr>';
+  const table = primary.ready ? '<div class="table-scroll result-table"><table><thead><tr><th scope="col">组别</th><th scope="col">' +
+    escape(figure.x) + ' 切点</th><th scope="col">样本量</th><th scope="col">响应中位数</th><th scope="col">四分位区间</th></tr></thead><tbody>' +
+    group('低组', '≤', primary.lowCut, primary.low) + group('高组', '≥', primary.highCut, primary.high) +
+    '</tbody></table></div><p>高减低的中位数差 ' + y(primary.difference) +
+    (primary.ratio === null ? '。低组中位数条件不适合报告倍率。' : '。高组与低组的中位数之比 ' + number(primary.ratio) + '。') + '</p>' :
+    none('三分位比较证据不足', primary.reason + ' 各组至少需 ' + minGroup + ' 行。');
+  const sensitivityText = sensitivity.ready ? '四分位切点各组 ' + sensitivity.low.count + ' 与 ' + sensitivity.high.count + ' 行' +
+    (sensitivity.ratio === null ? '，未计算倍率。' : '，中位数之比 ' + number(sensitivity.ratio) + '。') :
+    '四分位切点敏感性检查证据不足。' + escape(sensitivity.reason);
+  return card('分组比较', '<p class="detail">有效配对 ' + paired + ' 行 · 排除 ' + omitted +
+    ' 行 · 按横轴三分位切分</p>' + table + '<p class="detail">' + sensitivityText + '</p>');
 }
 
 function writingPage(p) {
@@ -279,11 +321,20 @@ function writingPage(p) {
 
 function reviewPage(p) {
   const artifact = accepted('review');
+  const decision = data.checks?.review;
+  const figure = accepted('figure')?.body.figure;
   return card('内审检查', artifact ? (`<p class="detail">${escape(artifact.body.summary)}</p>` +
     (artifact.body.issues.length ? '<div class="records">' + artifact.body.issues.map(item =>
       '<div class="record"><div class="row">' + tag(item.severity, 'amber') + escape(sectionNames[item.section] || '稿件') +
       '</div><p>' + escape(item.text) + '</p></div>').join('') + '</div>' : none('当前检查项通过', '审校提示来自已保存的本版资料。'))) :
     none('等待内审', '可检查引文定位、结果版本和数据来源冲突。'), button('运行内审', 'runAccept', 'secondary', 'review')) +
+    (p.guidedReview ? card('研究者的内审判断', (artifact ? '<div class="row wrap">' + tag(p.draft?.id, 'mono') +
+      tag(artifact.id, 'mono') + '</div>' : '') + (decision ? '<p>' + tag(decision.approved ? '通过' : '退回修订',
+      decision.approved ? 'green' : 'amber') + ' ' + escape(decision.actor) + ' · ' + escape(time(decision.at)) + '</p><p class="preserve">' +
+      escape(decision.reason) + '</p>' : '<p class="detail">对照原文、计算和稿件范围。说明本版为何可归档，或哪些内容需修订。</p>') +
+      (data.checks.evidence?.coverage ? '<div class="soft preserve">' + escape(data.checks.evidence.coverage) + '</div>' : ''),
+      artifact && !decision?.approved ? button('记录内审判断', 'reviewDecision', 'primary') : '', 'review-judgment') : '') +
+    (p.guidedReview && figure?.comparison ? comparisonPanel(figure) : '') +
     card('导师意见', p.comments.length ? p.comments.map(item => '<article class="record"><div class="row wrap">' +
       tag(sectionNames[item.section]) + tag(item.draftId, 'mono') + tag(item.response ? '已回复' : '待处理', item.response ? 'green' : 'amber') +
       '</div><p class="preserve">' + escape(item.text) + '</p>' +
@@ -297,6 +348,8 @@ function archivePage(p) {
   return card('归档与追溯', '<div class="facts"><div><b>稿件</b><p>' + escape(p.draft?.id || '待生成') + '</p></div><div><b>实验源文件</b><p>' +
     p.datasets.length + ' 份 CSV</p></div><div><b>投稿状态</b><p>' + escape(p.submission.status) + '</p></div></div>' +
     (p.submission.note ? '<p class="soft preserve">' + escape(p.submission.note) + '</p>' : '') +
+    (p.guidedReview && !data.checks?.review?.approved ? '<p class="detail">' + escape(data.waits.archive ||
+      '等待当前稿件的内审判断。') + '</p>' : '') +
     '<div class="row wrap">' + button('导出研究包', 'export', 'primary') + button('校验研究包', 'verify', 'ghost') +
     (data.lastExport ? button('打开导出目录', 'openExport', 'ghost') : '') + '</div>' +
     (data.lastExport ? '<p class="detail break">' + escape(data.lastExport) + '</p>' : ''), button('登记投稿或返修', 'submission', 'ghost')) +
@@ -485,7 +538,8 @@ function changeNewProject() {
     fieldPair(field('route', '研究入口', 'A', { choices: [['A', 'A · 已有题目'], ['B', 'B · 从研究方向开始']] }),
       field('actor', '研究者姓名或角色', '研究者')) +
     field('question', '研究问题（有题入口）') + field('scope', '领域或研究边界', '', { area: true, rows: 3 }) +
-    field('hypothesis', '可证伪论断（可稍后填写）', '', { area: true, rows: 3 }), async form => {
+    field('hypothesis', '可证伪论断（可稍后填写）', '', { area: true, rows: 3 }) +
+    check('guided', '在证据筛选和内审时确认关键判断', true), async form => {
       await call('newProject', form);
       navigate('topic');
     }, { submit: '创建项目' });
@@ -502,6 +556,7 @@ function changeTopic(p) {
 function changeSearch(plan) {
   formDialog('文献检索范围',
     field('queries', '检索词，每行一轮', plan.queries, { area: true, rows: 4 }) +
+    field('titleFocus', '题名关键词（可选，优先展示题名匹配）', plan.titleFocus) +
     fieldPair(field('from', '最早年份', plan.from, { type: 'number' }), field('to', '最晚年份', plan.to, { type: 'number' })) +
     fieldPair(field('rounds', '最多检索轮数（1–6）', plan.rounds, { type: 'number' }),
       field('perRound', '单轮文献上限（2–20）', plan.perRound, { type: 'number' })) +
@@ -517,7 +572,7 @@ function changeEvidence(paper) {
     fieldPair(field('locator', '页码、图号或段落', '', { required: true }),
       field('relation', '与论断关系', '支持', { choices: ['支持', '反证', '方法', '背景'].map(item => [item, item]) })) +
     field('excerpt', '原文片段', '', { area: true, required: true }) +
-    check('attach', '附上本机 PDF、TXT 或 Markdown 原件'), submitTo('evidence'), { wide: true });
+    check('attach', '附上本机 PDF、TXT 或 Markdown 原件'), submitTo('evidence', { paperId: paper?.id || '' }), { wide: true });
 }
 
 function changeAgent(stage) {
@@ -544,17 +599,20 @@ function changeLink(p) {
     field('exception', '变量或单位不一致时说明映射方式'), submitTo('link'), { submit: '建立连线' });
 }
 
-function changePlot(p) {
+function changePlot(p, comparison = false) {
   const datasets = p.datasets.filter(item => item.numeric.length >= 2);
   if (!datasets.length) throw new Error('先登记至少含两个数值列的 CSV。');
   const dataset = datasets.find(item => item.id === p.plot?.dataId) ?? datasets[0];
   const columns = dataset.numeric.map(key => [key, key]);
-  const form = formDialog('选择数据与绘图列',
+  const form = formDialog(comparison ? '按横轴切分高低组' : '选择数据与绘图列',
     field('dataId', '原始数据', dataset.id, { choices: datasets.map(item => [item.id, sourceNames[item.kind] + ' · ' + item.name]) }) +
     fieldPair(field('x', '横轴列', p.plot?.x || dataset.numeric[0], { choices: columns }),
       field('y', '纵轴列', p.plot?.y || dataset.numeric[1], { choices: columns })) +
     fieldPair(field('xUnit', '横轴单位', p.plot?.xUnit), field('yUnit', '纵轴单位', p.plot?.yUnit)) +
-    field('mark', '图型', p.plot?.mark ?? 'line', { choices: [['line', '折线（原始行序）'], ['scatter', '散点']] }), submitTo('plot'));
+    (comparison ? field('minGroup', '三分位切分的最小组样本量', p.plot?.comparison?.minGroup ?? 5, { type: 'number', required: true }) :
+      field('mark', '图型', p.plot?.mark ?? 'line', { choices: [['line', '折线（原始行序）'], ['scatter', '散点']] })),
+    comparison ? async values => { await call('compare', values); await call('run', { stage: 'figure', autoPick: true }); } :
+      submitTo('plot'), comparison ? { submit: '计算并出图', text: '按配对行的横轴三分位比较两端。结果附四分位切点敏感性检查。' } : {});
   form.elements.dataId.addEventListener('change', () => {
     const selected = datasets.find(item => item.id === form.elements.dataId.value);
     const opts = selected.numeric.map(key => option(key, key)).join('');
@@ -617,6 +675,15 @@ async function handle(name, id) {
     case 'demo': await call('demo'); navigate('overview'); return;
     case 'topicEdit': changeTopic(p); return;
     case 'searchPlan': changeSearch(p.searchPlan); return;
+    case 'enableResearchChecks': return call(name);
+    case 'confirmEvidence': return formDialog('确认证据取舍',
+      field('criteria', '哪些资料能纳入，哪些需排除', '', { area: true, required: true }) +
+      field('coverage', '现有来源撑得住的结论和还需核验的部分', '', { area: true, required: true }) +
+      (p.papers.some(paper => paper.status === '待精读') ?
+        check('deferPending', '其余待精读文献留待下一轮，本轮稿件只用当前纳入的证据') : ''), async form => {
+        await call(name, form);
+        await call('auto');
+      }, { wide: true, submit: '确认并继续' });
     case 'evidence': changeEvidence(p.papers.find(item => item.id === id)); return;
     case 'readEvidence': {
       const item = p.evidence.find(ev => ev.id === id);
@@ -627,7 +694,7 @@ async function handle(name, id) {
     }
     case 'screen': {
       const paper = p.papers.find(item => item.id === id);
-      formDialog('筛选这篇文献', field('status', '决定', paper.status, { choices: ['待精读', '纳入', '排除'].map(value => [value, value]) }) +
+      formDialog('筛选这篇文献', field('status', '决定', paper.status, { choices: ['待精读', '纳入', '排除', '暂缓'].map(value => [value, value]) }) +
         field('reason', '筛选依据', paper.reason, { area: true }), submitTo('screen', { id }), { text: paper.title });
       return;
     }
@@ -647,11 +714,22 @@ async function handle(name, id) {
       fieldPair(field('inertia', '截面惯性矩 (m⁴)', '0.08', { required: true }), field('load', '均布荷载 (N/m)', '9000', { required: true })),
     submitTo('simulate'), { submit: '计算并登记', text: '按常截面、线弹性及均布荷载的闭式解生成挠度 CSV。' });
     case 'plotEdit': return changePlot(p);
+    case 'compareEdit': return changePlot(p, true);
     case 'derive': return changeDerivation(p);
     case 'checkCalculation': return call('checkCalculation', { id });
     case 'journal': return formDialog('设置目标期刊', field('journal', '期刊名称或内部格式', p.journal) +
       field('journalGuide', '作者指南链接、日期与适用规则', p.journalGuide, { area: true }), submitTo('journal'));
     case 'editDraft': return changeDraft(p);
+    case 'reviewDecision': {
+      const review = accepted('review');
+      if (!review) throw new Error('请先运行当前稿件的内审。');
+      return formDialog('判断本版稿件能否归档',
+        field('decision', '结论', '', { choices: [['', '请选择'], ['revise', '退回修订'], ['approve', '通过内审']] }) +
+        field('reason', '通过依据与结论边界，或退回理由', '', { area: true, required: true }) +
+        check('checked', '通过时确认已对照计算、方法假设和结论边界'), async form => {
+          if (await call(name, { ...form, reviewId: review.id })) await call('auto');
+        }, { wide: true, submit: '保存判断', text: '稿件 ' + p.draft.id + ' · 内审 ' + review.id });
+    }
     case 'draftHistory': return readDialog('稿件版本', p.draftHistory.length ? p.draftHistory.slice().reverse().map(item =>
       '<details><summary>' + escape(item.id + ' · ' + time(item.at)) + '</summary>' +
       item.sections.map(section => '<h3>' + escape(sectionNames[section.key]) + '</h3><p class="preserve">' + escape(section.text) +
@@ -755,6 +833,7 @@ document.addEventListener('click', async event => {
 document.addEventListener('change', async event => {
   const field = event.target;
   try {
+    if (field.name === 'paperStatus') { ui.paperStatus = field.value; render(); }
     if (field.dataset.change === 'project') { await call('switch', { id: field.value }); ui.agents = {}; navigate('overview'); }
     if (field.dataset.change === 'agent') { ui.agents[ui.view] = field.value; ui.focus = ''; render(); }
     if (field.dataset.change === 'moduleFilter') { ui.filter = field.value; ui.page = 0; render(); }
@@ -774,6 +853,7 @@ function receive(state) {
   if (data && state.active !== data.active) {
     ui.focus = '';
     ui.agents = {};
+    ui.paperStatus = '';
   }
   data = state;
   render(ui.active === state.active);

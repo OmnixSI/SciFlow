@@ -3,6 +3,8 @@ import path from 'node:path';
 import { clean, hash, newId, now, newProject, profileCsv, pythonScript, selectedArtifact } from './domain.mjs';
 import { sectionNames, sourceNames } from './flow.mjs';
 import { calculateColumn } from './csv-calculation.mjs';
+import { comparePairedColumns } from './group-comparison.mjs';
+import { activeEvidenceDecision, activeReviewDecision, usableEvidence } from './research-decisions.mjs';
 
 export function fileBytes(file, limit) {
   if (!fs.statSync(file).isFile() || fs.statSync(file).size > limit) throw new Error('该文件类型或大小超出当前支持范围。');
@@ -78,7 +80,7 @@ const esc = value => String(value ?? '').replace(/[&<>"']/g, char =>
 function manuscript(project) {
   const sections = project.draft?.sections ?? [];
   const heading = project.question || project.name;
-  const refs = project.evidence.map(item =>
+  const refs = usableEvidence(project).map(item =>
     `- [${item.id}] ${item.title} · ${item.locator}${item.doi ? ' · DOI ' + item.doi : ''}${item.url ? ' · ' + item.url : ''}`);
   const md = ['# ' + heading, '候选稿 ' + (project.draft?.id ?? '') + ' · ' + (project.journal || '期刊待定'),
     ...sections.flatMap(item => ['## ' + sectionNames[item.key], item.text, item.refs.map(id => '[' + id + ']').join(' ')]),
@@ -94,6 +96,11 @@ function manuscript(project) {
 
 export function exportProject(store, project, directory, image) {
   if (!project.selected.archive || !project.draft) throw new Error('先运行到归档阶段，再导出研究包。');
+  const evidenceDecision = project.guidedReview ? activeEvidenceDecision(project) : null;
+  const reviewDecision = project.guidedReview ? activeReviewDecision(project) : null;
+  if (project.guidedReview && (!evidenceDecision || !reviewDecision?.approved)) {
+    throw new Error('当前归档须关联已确认的证据和通过的内审决定。');
+  }
   const figure = selectedArtifact(project, 'figure');
   const tag = project.name.replace(/[<>:"/\\|?*\u0000-\u001F]/g, '').replace(/[. ]+$/, '').slice(0, 40) || '研究';
   const name = 'SciFlow-' + tag + '-' + now().slice(0, 10) + '-' + newId('包').slice(-8);
@@ -111,12 +118,19 @@ export function exportProject(store, project, directory, image) {
   put('稿件.md', docs.md);
   put('稿件.html', docs.html);
   put('研究记录.json', JSON.stringify(project, null, 2));
+  if (project.guidedReview) {
+    put('证据筛选.json', JSON.stringify(evidenceDecision, null, 2));
+    put('内审判断.json', JSON.stringify({ active: reviewDecision, history: project.reviewDecisions }, null, 2));
+  }
   for (const data of project.datasets) put('data/' + data.id + '.csv', store.getBlob(data.digest));
   for (const evidence of project.evidence.filter(item => item.attachment)) {
     put('evidence/' + evidence.id + evidence.attachment.extension, store.getBlob(evidence.attachment.digest));
   }
   if (figure?.body.figure) {
     put('绘图.py', pythonScript(figure.body.figure, figure.body.figure.dataId + '.csv'));
+    if (figure.body.figure.comparison) {
+      put('分组比较.json', JSON.stringify(comparisonRecord(figure.body.figure), null, 2));
+    }
     if (image?.artifactId === figure.id && /^data:image\/png;base64,[\w+/=]+$/.test(image.png) && image.png.length < 10 * 1024 * 1024) {
       put('图件.png', Buffer.from(image.png.split(',')[1], 'base64'));
     }
@@ -125,11 +139,17 @@ export function exportProject(store, project, directory, image) {
     '打开稿件.html 快速阅读，编辑稿件.md 或在 SciFlow 工作区继续修订。',
     '图件读取清单中的对应 CSV。安装 Python 和 Matplotlib 后运行 python 绘图.py 可复绘。',
     '计算派生的数据在研究记录中保留表达式、单位、证据 ID 和原始输入哈希。SciFlow 校验研究包时会用包内输入复算派生列。',
+    ...(project.guidedReview ? ['证据筛选和内审判断对应封存时的稿件、图件和研究者确认。若包含分组比较，校验会同时复算包内的配对 CSV。'] : []),
     '研究记录含数据类型、方法、意见、会话版本与交接记录。教学使用的数据和仿真记录保持原标签。'].join('\n\n'));
   fs.writeFileSync(path.join(temp, 'manifest.json'), JSON.stringify({ schema: 1, createdAt: now(), files: manifest }, null, 2));
   verifyBundle(temp);
   fs.renameSync(temp, target);
   return target;
+}
+
+function comparisonRecord(figure) {
+  const { comparison, dataId, dataHash, x, y, xUnit, yUnit } = figure;
+  return { comparison, dataId, dataHash, x, y, xUnit, yUnit };
 }
 
 export function verifyBundle(directory) {
@@ -138,21 +158,53 @@ export function verifyBundle(directory) {
   const canonicalRoot = fs.realpathSync(directory) + path.sep;
   const files = new Map();
   for (const item of manifest.files) {
+    if (files.has(item.path)) throw new Error('清单包含重复的文件路径。');
     const absolute = path.resolve(directory, String(item.path));
     if (!absolute.startsWith(path.resolve(directory) + path.sep)) throw new Error('清单路径无效。');
     if (!fs.existsSync(absolute)) throw new Error('研究包缺少文件：' + clean(item.path, 200));
-    if (!fs.realpathSync(absolute).startsWith(canonicalRoot) ||
-        hash(fileBytes(absolute, 64 * 1024 * 1024)) !== item.sha256) throw new Error('校验失败：' + clean(item.path, 200));
+    if (!fs.realpathSync(absolute).startsWith(canonicalRoot)) throw new Error('清单路径无效。');
+    const bytes = fileBytes(absolute, 64 * 1024 * 1024);
+    if (bytes.length !== item.bytes || hash(bytes) !== item.sha256) throw new Error('校验失败：' + clean(item.path, 200));
     files.set(item.path, absolute);
   }
   const record = files.get('研究记录.json');
+  const json = name => files.has(name) ? JSON.parse(fs.readFileSync(files.get(name), 'utf8')) : null;
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   if (record) {
-    const project = JSON.parse(fs.readFileSync(record, 'utf8'));
+    const project = json('研究记录.json');
+    if (project.guidedReview) {
+      const evidence = activeEvidenceDecision(project);
+      const review = activeReviewDecision(project);
+      if (!evidence || !review?.approved || !same(evidence, json('证据筛选.json')) ||
+          !same({ active: review, history: project.reviewDecisions }, json('内审判断.json'))) {
+        throw new Error('证据取舍或内审判断与归档版本不一致。');
+      }
+      const docs = manuscript(project);
+      if (hash(docs.md) !== manifest.files.find(item => item.path === '稿件.md')?.sha256 ||
+          hash(docs.html) !== manifest.files.find(item => item.path === '稿件.html')?.sha256) {
+        throw new Error('归档稿件与内审采用的版本不一致。');
+      }
+    }
+    const figure = selectedArtifact(project, 'figure')?.body?.figure;
+    if (figure?.comparison && !same(comparisonRecord(figure), json('分组比较.json'))) {
+      throw new Error('分组比较与已采用的图件不一致。');
+    }
     for (const dataset of project.datasets.filter(item => item.calculation)) {
       const input = files.get('data/' + dataset.calculation.inputId + '.csv');
       const result = files.get('data/' + dataset.id + '.csv');
       if (!input || !result || hash(fs.readFileSync(result)) !== dataset.digest) throw new Error('派生数据缺少已登记的输入或输出。');
       verifyCalculation(fs.readFileSync(input), dataset);
+    }
+  }
+  const grouped = files.get('分组比较.json');
+  if (grouped) {
+    const summary = json('分组比较.json');
+    const input = files.get('data/' + summary.dataId + '.csv');
+    if (!input) throw new Error('分组比较缺少对应的源数据。');
+    const bytes = fs.readFileSync(input);
+    const computed = comparePairedColumns(bytes.toString('utf8'), summary);
+    if (hash(bytes) !== summary.dataHash || !same(computed, summary.comparison)) {
+      throw new Error('分组比较与导出记录不一致。');
     }
   }
   return manifest.files.length;

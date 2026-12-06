@@ -1,0 +1,240 @@
+{
+  "version": "0.3.0",
+  "mode": "guided",
+  "inputSha256": "9119c2e3f94b40f6fcc0c720e3c3267053449306d52e1b591407551a04d4a40a",
+  "stages": [
+    "topic",
+    "method",
+    "figure",
+    "writing",
+    "review",
+    "archive"
+  ],
+  "searches": [
+    {
+      "query": "Data Set from Long-Term Wind and Acceleration Monitoring of the Hardanger Bridge",
+      "titleFocus": "Hardanger Bridge",
+      "from": 2014,
+      "to": 2026,
+      "results": 8,
+      "added": 8,
+      "foundDois": [
+        "10.1061/(asce)st.1943-541x.0002997",
+        "10.1016/j.proeng.2017.09.576",
+        "10.7712/120119.7238.20007",
+        "10.1007/978-3-030-12815-9_23",
+        "10.2749/christchurch.2021.0335",
+        "10.1007/978-3-319-15248-6_13",
+        "10.1061/jsendh.steng-12095",
+        "10.1016/j.prostr.2026.08.078"
+      ],
+      "at": "2026-12-06T13:38:47.151Z"
+    },
+    {
+      "query": "Long-term monitoring of wind field characteristics and dynamic response of a long-span suspension bridge in complex terrain",
+      "titleFocus": "Hardanger Bridge",
+      "from": 2014,
+      "to": 2026,
+      "results": 8,
+      "added": 7,
+      "foundDois": [
+        "10.1016/j.engstruct.2017.05.070",
+        "10.1016/j.jweia.2017.10.030",
+        "10.1007/978-981-99-8394-0_8",
+        "10.12989/was.2014.19.6.665",
+        "10.1016/j.proeng.2017.09.576",
+        "10.1007/978-981-99-8394-0_7",
+        "10.3390/s22166045",
+        "10.1007/978-981-99-8394-0_9"
+      ],
+      "at": "2026-12-06T13:38:50.557Z"
+    }
+  ],
+  "candidateCount": 15,
+  "adopted": {
+    "topic": "out-4195851ddbd0",
+    "method": "out-12ebc55a8be6",
+    "figure": "out-18d71cb6c7ed",
+    "writing": "out-3d0c3402aea0",
+    "review": "out-19ddb37cef2a",
+    "archive": "out-035ef8e2992a"
+  },
+  "literature": [
+    {
+      "title": "Data Set from Long-Term Wind and Acceleration Monitoring of the Hardanger Bridge",
+      "doi": "10.1061/(asce)st.1943-541x.0002997",
+      "titleMatch": true,
+      "status": "纳入",
+      "reason": "同一桥梁数据论文，表 1 与 §3.2 给出测点和数据质量定义。"
+    },
+    {
+      "title": "The Hardanger Bridge monitoring project: Long-term monitoring results and implications on bridge design",
+      "doi": "10.1016/j.proeng.2017.09.576",
+      "titleMatch": true,
+      "status": "暂缓",
+      "reason": "只有书目资料。此轮只归档已定位的同桥原文，保留该条供后续全文复查。"
+    },
+    {
+      "title": "INVERSE IDENTIFICATION OF BUFFETING AND SELF-EXCITED WIND LOADS ON THE HARDANGER BRIDGE FROM ACCELERATION DATA",
+      "doi": "10.7712/120119.7238.20007",
+      "titleMatch": true,
+      "status": "待精读"
+    },
+    {
+      "title": "Wind Field Variability in Complex Terrain: Lessons from the Hardanger Bridge",
+      "doi": "10.1007/978-3-030-12815-9_23",
+      "titleMatch": true,
+      "status": "待精读"
+    },
+    {
+      "title": "Experiences from the wind-tunnel testing of the Hardanger Bridge section model",
+      "doi": "10.2749/christchurch.2021.0335",
+      "titleMatch": true,
+      "status": "待精读"
+    },
+    {
+      "title": "Monitoring Wind Velocities and Dynamic Response of the Hardanger Bridge",
+      "doi": "10.1007/978-3-319-15248-6_13",
+      "titleMatch": true,
+      "status": "待精读"
+    },
+    {
+      "title": "Data Set from Long-Term Wave, Wind, and Response Monitoring of the Bergsøysund Bridge",
+      "doi": "10.1061/jsendh.steng-12095",
+      "titleMatch": false,
+      "status": "待精读"
+    },
+    {
+      "title": "Machine Learning-Based Prediction of Wind-Induced Bridge Acceleration Using Long-Term Structural Health Monitoring Data",
+      "doi": "10.1016/j.prostr.2026.08.078",
+      "titleMatch": false,
+      "status": "待精读"
+    },
+    {
+      "title": "Long-term monitoring of wind field characteristics and dynamic response of a long-span suspension bridge in complex terrain",
+      "doi": "10.1016/j.engstruct.2017.05.070",
+      "titleMatch": false,
+      "status": "纳入",
+      "reason": "同桥多工况监测用于解释变量和场地差异。当前仍只检验 Ole 单场记录。"
+    },
+    {
+      "title": "Strong wind characteristics and dynamic response of a long-span suspension bridge during a storm",
+      "doi": "10.1016/j.jweia.2017.10.030",
+      "titleMatch": false,
+      "status": "待精读"
+    },
+    {
+      "title": "Wind-Train-Track-Bridge Coupled Vibration Analysis on Railway Suspension Bridge Design",
+      "doi": "10.1007/978-981-99-8394-0_8",
+      "titleMatch": false,
+      "status": "排除",
+      "reason": "题名指向其他对象，超出 Hardanger Bridge 实测数据范围。"
+    },
+    {
+      "title": "Aerostatic and buffeting response characteristics of catwalk in a long-span suspension bridge",
+      "doi": "10.12989/was.2014.19.6.665",
+      "titleMatch": false,
+      "status": "待精读"
+    },
+    {
+      "title": "Wind and Seismic Analysis of Railway Suspension Bridge",
+      "doi": "10.1007/978-981-99-8394-0_7",
+      "titleMatch": false,
+      "status": "待精读"
+    },
+    {
+      "title": "Long-Short Term Memory Network-Based Monitoring Data Anomaly Detection of a Long-Span Suspension Bridge",
+      "doi": "10.3390/s22166045",
+      "titleMatch": false,
+      "status": "待精读"
+    },
+    {
+      "title": "Structural Design of Long-Span Railway Suspension Bridge",
+      "doi": "10.1007/978-981-99-8394-0_9",
+      "titleMatch": false,
+      "status": "待精读"
+    }
+  ],
+  "figure": {
+    "count": 15,
+    "missing": 3,
+    "mean": 0.07906519932096,
+    "comparison": {
+      "version": 1,
+      "paired": 15,
+      "omitted": 3,
+      "minGroup": 5,
+      "primary": {
+        "ready": true,
+        "lowCut": 14.443784412066666,
+        "highCut": 16.321453862133335,
+        "low": {
+          "count": 5,
+          "median": 0.0468918241319,
+          "q1": 0.0386195307841,
+          "q3": 0.0627052916417,
+          "sampleRows": [
+            5,
+            14,
+            16,
+            17,
+            18
+          ]
+        },
+        "high": {
+          "count": 5,
+          "median": 0.0944426180304,
+          "q1": 0.0921721625158,
+          "q3": 0.106650922278,
+          "sampleRows": [
+            6,
+            9,
+            11,
+            12,
+            13
+          ]
+        },
+        "middle": 5,
+        "difference": 0.04755079389849999,
+        "ratio": 2.0140529778655316
+      },
+      "sensitivity": {
+        "ready": true,
+        "lowCut": 13.9977724835,
+        "highCut": 16.478820228750003,
+        "low": {
+          "count": 4,
+          "median": 0.042755677458000005,
+          "q1": 0.036237853962475,
+          "q3": 0.05084519100935,
+          "sampleRows": [
+            14,
+            16,
+            17,
+            18
+          ]
+        },
+        "high": {
+          "count": 4,
+          "median": 0.1005467701542,
+          "q1": 0.09387500415175,
+          "q3": 0.11034472895024999,
+          "sampleRows": [
+            6,
+            9,
+            11,
+            12
+          ]
+        },
+        "middle": 7,
+        "difference": 0.05779109269619999,
+        "ratio": 2.351658917180523
+      }
+    }
+  },
+  "reviewIssues": [],
+  "evidenceDecision": "screen-c30ddd410597",
+  "reviewDecision": "quality-859f46b7ffdd",
+  "verifiedFiles": 10,
+  "exportFolder": "SciFlow-Hardanger Bridge · 风暴 Ole-2026-12-06-b4a5d365"
+}

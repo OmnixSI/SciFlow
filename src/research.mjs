@@ -10,18 +10,27 @@ export function normalizeSearch(form) {
   }
   return {
     queries: [...new Set(queries)].slice(0, 6).join('\n'), from, to,
+    titleFocus: clean(form.titleFocus, 180),
     rounds: Math.min(6, Math.max(1, Math.floor(Number(form.rounds) || 2))),
     perRound: Math.min(20, Math.max(2, Math.floor(Number(form.perRound) || 8))),
     stopReason: clean(form.stopReason, 1500),
   };
 }
 
-const crossrefHeaders = { Accept: 'application/json', 'User-Agent': 'SciFlow/0.1 (local research workspace)' };
+const crossrefHeaders = { Accept: 'application/json', 'User-Agent': 'SciFlow/0.3 (local research workspace)' };
+
+export function matchesTitle(title, focus) {
+  const words = text => text.normalize('NFKC').toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+  const anchors = words(focus ?? '');
+  const titleWords = new Set(words(title));
+  return anchors.length > 0 && anchors.every(word => titleWords.has(word));
+}
 
 export async function searchCrossref(fetcher, keyword, plan, signal) {
   const url = new URL('https://api.crossref.org/works');
   url.search = new URLSearchParams({
     'query.bibliographic': keyword,
+    ...(plan.titleFocus ? { 'query.title': plan.titleFocus } : {}),
     filter: 'from-pub-date:' + plan.from + '-01-01,until-pub-date:' + plan.to + '-12-31',
     rows: String(plan.perRound), select: 'DOI,title,author,published,container-title,type',
   }).toString();
@@ -44,6 +53,7 @@ export async function searchCrossref(fetcher, keyword, plan, signal) {
     venue: clean(row['container-title']?.[0], 250), year: row.published?.['date-parts']?.[0]?.[0] ?? null,
     authors: (row.author ?? []).slice(0, 8).map(a => clean([a.given, a.family].filter(Boolean).join(' '), 100)),
     url: 'https://doi.org/' + row.DOI, addedAt: now(), origin: 'Crossref 元数据', status: '待精读',
+    titleMatch: matchesTitle(row.title[0], plan.titleFocus),
   }));
 }
 
@@ -52,6 +62,7 @@ export function nextQuery(project) {
   if (plan.stopReason) return null;
   const queries = plan.queries.split('\n').map(value => value.trim()).filter(Boolean).slice(0, plan.rounds);
   const prior = project.searches.filter(search => search.from === plan.from && search.to === plan.to &&
+    (search.titleFocus ?? '') === (plan.titleFocus ?? '') &&
     queries.includes(search.query));
   if (prior.slice(-2).length === 2 && prior.slice(-2).every(search => !search.added)) return null;
   return queries.find(query => !prior.some(search => query === search.query)) || null;

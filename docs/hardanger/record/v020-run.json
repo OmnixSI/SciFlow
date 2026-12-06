@@ -1,0 +1,132 @@
+{
+  "version": "0.2.0",
+  "mode": "baseline",
+  "inputSha256": "9119c2e3f94b40f6fcc0c720e3c3267053449306d52e1b591407551a04d4a40a",
+  "stages": [
+    "topic",
+    "method",
+    "figure",
+    "writing",
+    "review",
+    "archive"
+  ],
+  "searches": [
+    {
+      "query": "Data Set from Long-Term Wind and Acceleration Monitoring of the Hardanger Bridge",
+      "from": 2014,
+      "to": 2026,
+      "results": 8,
+      "added": 8,
+      "at": "2026-12-06T13:34:40.573Z"
+    },
+    {
+      "query": "Long-term monitoring of wind field characteristics and dynamic response of a long-span suspension bridge in complex terrain",
+      "from": 2014,
+      "to": 2026,
+      "results": 8,
+      "added": 8,
+      "at": "2026-12-06T13:34:42.906Z"
+    }
+  ],
+  "candidateCount": 16,
+  "adopted": {
+    "topic": "out-45b3ab8c859c",
+    "method": "out-2c2f9810bb7b",
+    "figure": "out-1ec16074c69e",
+    "writing": "out-f71b688a49ef",
+    "review": "out-949c7740c580",
+    "archive": "out-fe1e6e6e649a"
+  },
+  "literature": [
+    {
+      "title": "Data Set from Long-Term Wind and Acceleration Monitoring of the Hardanger Bridge",
+      "doi": "10.1061/(asce)st.1943-541x.0002997",
+      "status": "纳入",
+      "reason": "同一桥梁数据论文，表 1 与 §3.2 给出测点和数据质量定义。"
+    },
+    {
+      "title": "The Hardanger Bridge monitoring project: Long-term monitoring results and implications on bridge design",
+      "doi": "10.1016/j.proeng.2017.09.576",
+      "status": "待精读"
+    },
+    {
+      "title": "Machine Learning-Based Prediction of Wind-Induced Bridge Acceleration Using Long-Term Structural Health Monitoring Data",
+      "doi": "10.1016/j.prostr.2026.08.078",
+      "status": "待精读"
+    },
+    {
+      "title": "Data Set from Long-Term Wave, Wind, and Response Monitoring of the Bergsøysund Bridge",
+      "doi": "10.1061/jsendh.steng-12095",
+      "status": "待精读"
+    },
+    {
+      "title": "Data set from wind, temperature, humidity and cable acceleration monitoring of the Jiashao bridge",
+      "doi": "10.1007/s13349-022-00662-5",
+      "status": "待精读"
+    },
+    {
+      "title": "INVERSE IDENTIFICATION OF BUFFETING AND SELF-EXCITED WIND LOADS ON THE HARDANGER BRIDGE FROM ACCELERATION DATA",
+      "doi": "10.7712/120119.7238.20007",
+      "status": "待精读"
+    },
+    {
+      "title": "Composite encoder–decoder network for rapid bridge damage assessment using long-term monitoring acceleration data",
+      "doi": "10.1177/14759217231222869",
+      "status": "待精读"
+    },
+    {
+      "title": "BIDIRECTIONAL LONG SHORT-TERM MEMORY NETWORK FOR MAGLEV BRIDGE ACCELERATION DATA RECONSTRUCTION",
+      "doi": "10.12783/shm2023/36908",
+      "status": "待精读"
+    },
+    {
+      "title": "Long-term monitoring of wind field characteristics and dynamic response of a long-span suspension bridge in complex terrain",
+      "doi": "10.1016/j.engstruct.2017.05.070",
+      "status": "纳入",
+      "reason": "同桥多工况监测用于解释变量和场地差异。当前仍只检验 Ole 单场记录。"
+    },
+    {
+      "title": "Strong wind characteristics and dynamic response of a long-span suspension bridge during a storm",
+      "doi": "10.1016/j.jweia.2017.10.030",
+      "status": "待精读"
+    },
+    {
+      "title": "Aerostatic and buffeting response characteristics of catwalk in a long-span suspension bridge",
+      "doi": "10.12989/was.2014.19.6.665",
+      "status": "待精读"
+    },
+    {
+      "title": "Long-Short Term Memory Network-Based Monitoring Data Anomaly Detection of a Long-Span Suspension Bridge",
+      "doi": "10.3390/s22166045",
+      "status": "待精读"
+    },
+    {
+      "title": "Analysis of flutter characteristics of long span suspension bridges",
+      "doi": "10.1016/b978-0-443-33518-1.00006-8",
+      "status": "待精读"
+    },
+    {
+      "title": "Analysis of nonlinear dynamic response characteristics of long-span suspension bridge with carbon fiber reinforced composite cable",
+      "doi": "10.1088/2631-8695/ae1dda",
+      "status": "待精读"
+    },
+    {
+      "title": "Cluster analysis of winds and wind-induced vibrations on a long-span bridge based on long-term field monitoring data",
+      "doi": "10.1016/j.engstruct.2017.02.024",
+      "status": "待精读"
+    },
+    {
+      "title": "Field measurement and analysis of wind characteristics",
+      "doi": "10.1016/b978-0-443-33518-1.00003-2",
+      "status": "待精读"
+    }
+  ],
+  "figure": {
+    "count": 15,
+    "missing": 3,
+    "mean": 0.07906519932096
+  },
+  "reviewIssues": [],
+  "verifiedFiles": 7,
+  "exportFolder": "SciFlow-Hardanger Bridge · 风暴 Ole-2026-12-06-3adfcbf3"
+}

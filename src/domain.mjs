@@ -17,7 +17,7 @@ export function addEvent(project, title, detail = '', stage = '') {
   project.events.unshift({ id: newId('evt'), at: now(), title, detail, stage });
 }
 
-export function newProject({ name, route, question, scope, hypothesis, actor, demo = false }) {
+export function newProject({ name, route, question, scope, hypothesis, actor, demo = false, guided }) {
   const project = {
     id: newId('project'), name: requireText(name, '项目名', 100), route: route === 'B' ? 'B' : 'A',
     question: clean(question, 500), scope: clean(scope, 1500), hypothesis: clean(hypothesis, 2000),
@@ -28,6 +28,7 @@ export function newProject({ name, route, question, scope, hypothesis, actor, de
     comments: [], submission: { status: '本地候选', note: '' }, contributions: [],
     sessions: [], artifacts: [], selected: {}, events: [], claudeHandoffs: [],
   };
+  if (guided === 'on' && !demo) project.guidedReview = true;
   addEvent(project, demo ? '创建教学样例' : '创建研究项目', '入口 ' + project.route, 'topic');
   return project;
 }
@@ -105,6 +106,10 @@ export function basis(p, stage) {
     review: [p.draft, p.comments],
     archive: [p.submission, p.comments, p.contributions],
   };
+  if (p.guidedReview) {
+    data.topic.push(p.evidenceDecisions?.at(-1)?.id ?? '');
+    data.archive.push(p.reviewDecisions?.at(-1)?.id ?? '');
+  }
   return hash(JSON.stringify(data[stage]));
 }
 
@@ -203,14 +208,18 @@ export function inspectDraft(project, draft = project.draft) {
   if (draft.stale) issues.push({ severity: '待复验', section: '', text: '上游已更新，存在待复核的稿件。' });
   for (const part of draft.sections) {
     if (!part.text) issues.push({ severity: '待补', section: part.key, text: '本节正文为空。' });
-    for (const ref of part.refs) if (!known.has(ref)) issues.push({ severity: '待核', section: part.key, text: '引用 ' + ref + ' 未关联当前证据或运行版本。' });
+    for (const ref of part.refs) if (!known.has(ref)) issues.push({
+      severity: project.guidedReview ? '冲突' : '待核',
+      section: part.key, text: '引用 ' + ref + ' 未关联当前证据或运行版本。',
+    });
   }
   const figureData = figure?.body.figure;
   if (figureData && figureData.source !== '实测' && /实测显示|实测结果表明|实测数据表明/.test(result?.text ?? '')) {
     issues.push({ severity: '冲突', section: 'results', text: '正文把仿真或教学材料写成了实测。' });
   }
   if (figureData && (!figureData.xUnit || !figureData.yUnit)) {
-    issues.push({ severity: '待核', section: 'results', text: '核对图件坐标单位。无量纲变量可标明无量纲。' });
+    issues.push({ severity: project.guidedReview ? '待补' : '待核', section: 'results',
+      text: '核对图件坐标单位。无量纲变量可标明无量纲。' });
   }
   if (figureData?.calculation && !figureData.calculation.evidenceId) {
     issues.push({ severity: '待核', section: 'methods', text: '计算式尚未绑定公式出处的证据卡。' });

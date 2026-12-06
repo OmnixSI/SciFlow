@@ -1,0 +1,10 @@
+{
+  "issues": [
+    {
+      "severity": "冲突",
+      "section": "results",
+      "text": "结果段的样本数、组统计或倍率与当前锁定计算记录不一致。请恢复经核验的结果。"
+    }
+  ],
+  "archive": false
+}

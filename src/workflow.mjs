@@ -1,8 +1,10 @@
 import { stages, sectionNames, sourceNames } from './flow.mjs';
 import { addArtifact, addEvent, addSession, adopt, basis, clean, computeFigure, currentInputs,
-  inspectDraft, newId, now, selectedArtifact, stageIndex } from './domain.mjs';
+  newId, now, selectedArtifact, stageIndex } from './domain.mjs';
 import { instructions } from './modules.mjs';
 import { askProvider, asJson } from './providers.mjs';
+import { activeEvidenceDecision, activeReviewDecision, inspectResearchDraft, usableEvidence } from './research-decisions.mjs';
+import { comparePairedColumns, comparisonResultLines } from './group-comparison.mjs';
 
 export function stageWait(project, stage) {
   const previous = stages[stageIndex(stage) - 1];
@@ -10,12 +12,14 @@ export function stageWait(project, stage) {
   if (stage === 'topic' && !project.question) return '需要一条研究问题。无题入口可以生成候选，再将其中一条纳入研究。';
   if (stage === 'topic' && project.t5 === '退回重提') return '导师已退回选题，请修改问题后更新对齐记录。';
   if (stage === 'topic' && !project.hypothesis) return '填写可证伪论断，或应用会话生成的候选。';
+  if (stage === 'topic' && project.guidedReview && !activeEvidenceDecision(project)) return '研究者需确认包含原文证据的文献取舍。';
   if (stage === 'method' && !project.methods.length) return '登记至少一张方法卡。';
   if (stage === 'method' && project.methods.length > 1 && !project.links.length) return '在 S5 连接多张方法卡，说明接口、组合理由与最小验证。';
   if (stage === 'method' && !project.protocol) return '冻结一版验证方案，记录实验前后的数据可见性。';
   if (stage === 'method' && !project.datasets.length) return '登记至少一份实测、仿真或教学 CSV。';
   if (stage === 'figure' && !project.plot) return '在分析与出图明确选择研究结果列，或从输入生成计算列。';
   if (stage === 'review' && !project.draft) return '先生成可编辑稿件。';
+  if (stage === 'archive' && project.guidedReview && !activeReviewDecision(project)?.approved) return '研究者需确认当前稿件的内审结论和适用范围。';
   return '';
 }
 
@@ -26,6 +30,7 @@ export function defaultPlot(dataset) {
 
 function resultParagraph(figure) {
   if (!figure) return '';
+  if (figure.comparison) return comparisonResultLines(figure).join('\n');
   const number = value => String(Number(value.toPrecision(10)));
   const unit = figure.yUnit ? ' ' + figure.yUnit : '';
   const statistics = figure.source + ' CSV「' + figure.datasetName + '」的 ' + figure.y +
@@ -47,15 +52,22 @@ function makeDraft(project, inputs, figure) {
   const calculation = figure?.calculation;
   const methodText = calculation ?
     ['按 ' + calculation.formula + ' 逐行计算 ' + calculation.column + '，单位 ' + calculation.unit + '。', calculation.assumptions].filter(Boolean).join('\n') : '';
-  const methodRefs = new Set(project.evidence.filter(ev => ev.relation === '方法').map(ev => ev.id));
+  const evidence = usableEvidence(project);
+  const methodRefs = new Set(evidence.filter(ev => ev.relation === '方法').map(ev => ev.id));
   if (calculation?.evidenceId) methodRefs.add(calculation.evidenceId);
+  const comparisonText = figure?.comparison ?
+    '按 ' + figure.x + ' 的三分位切分有效配对。低组和高组各至少 ' + figure.comparison.minGroup +
+    ' 行。分别计算 ' + figure.y + ' 的中位数与四分位区间，四分位切分用于敏感性检查。' : '';
   return { sections: [
     { key: 'introduction', text: project.question + '\n可证伪论断：' + project.hypothesis,
-      refs: [topic?.id, ...project.evidence.filter(ev => ev.relation !== '方法').map(ev => ev.id)].filter(Boolean) },
-    { key: 'methods', text: [project.protocol?.plan, ...project.links.map(link => link.reason + '\n验证：' + link.test), methodText].filter(Boolean).join('\n\n'),
+      refs: [topic?.id, ...evidence.filter(ev => ev.relation !== '方法').map(ev => ev.id)].filter(Boolean) },
+    { key: 'methods', text: [project.protocol?.plan, ...project.links.map(link => link.reason + '\n验证：' + link.test),
+      methodText, comparisonText].filter(Boolean).join('\n\n'),
       refs: [...methodRefs] },
     { key: 'results', text: result, refs: figRef ? [figRef] : [] },
-    { key: 'discussion', text: '当前证据只覆盖已登记的数据与运行条件。请补充与既有研究的差异、反例及结论适用范围。', refs: [] },
+    { key: 'discussion', text: activeEvidenceDecision(project)?.coverage ??
+      '当前证据只覆盖已登记的数据与运行条件。请补充与既有研究的差异、反例及结论适用范围。',
+      refs: project.guidedReview ? evidence.filter(ev => ev.relation === '背景' || ev.relation === '反证').map(ev => ev.id) : [] },
   ] };
 }
 
@@ -63,7 +75,7 @@ function brief(project, stage, inputs) {
   const data = {
     title: project.name, route: project.route, question: project.question, scope: project.scope,
     hypothesis: project.hypothesis, topicNote: project.topicNote,
-    handoffs: inputs, evidence: project.evidence.slice(-12).map(({ id, title, locator, relation, excerpt }) =>
+    handoffs: inputs, evidence: usableEvidence(project).slice(-12).map(({ id, title, locator, relation, excerpt }) =>
       ({ id, title, locator, relation, excerpt: clean(excerpt, 900) })),
   };
   if (stage === 'topic') Object.assign(data, { searchPlan: project.searchPlan, searches: project.searches,
@@ -80,7 +92,7 @@ function brief(project, stage, inputs) {
     }
     Object.assign(data, { journal: project.journal, journalGuide: project.journalGuide });
   }
-  if (stage === 'review') Object.assign(data, { draft: project.draft, issues: inspectDraft(project), comments: project.comments });
+  if (stage === 'review') Object.assign(data, { draft: project.draft, issues: inspectResearchDraft(project), comments: project.comments });
   if (stage === 'archive') Object.assign(data, { submission: project.submission, comments: project.comments });
   return data;
 }
@@ -151,7 +163,7 @@ function localAdvice(p, stage, request) {
     ] };
   if (stage === 'figure') return { ...common, summary: '已按数值列识别可用图形。核对横轴顺序、纵轴含义与单位后可应用。',
     plot: p.plot ?? defaultPlot(p.datasets.at(-1)) };
-  if (stage === 'review') return { ...common, summary: '根据稿件当前版本完成本地一致性检查。', points: inspectDraft(p).map(item => item.text) };
+  if (stage === 'review') return { ...common, summary: '根据稿件当前版本完成本地一致性检查。', points: inspectResearchDraft(p).map(item => item.text) };
   return { ...common, summary: '已记录任务「' + clean(request, 150) + '」。本地模式按项目当前输入检查证据与交接，可在模型连接中启用生成式协助。' };
 }
 
@@ -159,14 +171,17 @@ function product(store, p, stage, inputs, advice) {
   const title = stages.find(item => item.id === stage).title;
   const result = { title, product: true, summary: '', refs: inputs.map(item => item.id), notes: advice.points, advice: advice.summary };
   if (stage === 'topic') result.summary = [p.question, '论断：' + p.hypothesis,
-    '证据卡 ' + p.evidence.length + ' 张，检索日志 ' + p.searches.length + ' 轮。', p.topicNote, p.searchPlan.stopReason].filter(Boolean).join('\n');
+    '采用原文证据 ' + usableEvidence(p).length + ' 张，检索日志 ' + p.searches.length + ' 轮。',
+    activeEvidenceDecision(p)?.coverage, p.topicNote, p.searchPlan.stopReason].filter(Boolean).join('\n');
   if (stage === 'method') result.summary = (p.links.length ? p.links.map(link => link.reason + '；验证：' + link.test).join('\n') :
     p.methods.map(card => card.title + ' · ' + card.conditions).join('\n')) +
     '\n冻结方案 ' + p.protocol.id + '，登记 ' + p.datasets.map(item => sourceNames[item.kind] + '「' + item.name + '」').join('、') + '。';
   if (stage === 'figure') {
     const dataset = p.datasets.find(item => item.id === p.plot.dataId);
     if (!dataset) throw new Error('找不到作图数据。');
-    result.figure = computeFigure(store.getBlob(dataset.digest).toString('utf8'), dataset, p.plot);
+    const raw = store.getBlob(dataset.digest).toString('utf8');
+    result.figure = computeFigure(raw, dataset, p.plot);
+    if (p.plot.comparison) result.figure.comparison = comparePairedColumns(raw, p.plot);
     result.summary = result.figure.source + '「' + dataset.name + '」 · ' + p.plot.x + ' × ' + p.plot.y +
       ' · ' + result.figure.count + ' 个有效数据点。';
   }
@@ -177,7 +192,7 @@ function product(store, p, stage, inputs, advice) {
       for (const proposed of advice.sections) {
         const section = draft.sections.find(item => item.key === proposed.key);
         if (!section || !proposed.text) continue;
-        if (stageFigure?.calculation && (section.key === 'methods' || section.key === 'results')) continue;
+        if ((stageFigure?.calculation || stageFigure?.comparison) && (section.key === 'methods' || section.key === 'results')) continue;
         if (section.key !== 'results' || proposed.refs.includes(selectedArtifact(p, 'figure')?.id)) Object.assign(section, proposed);
       }
     }
@@ -185,7 +200,7 @@ function product(store, p, stage, inputs, advice) {
     result.summary = '按论断、方法、结果和限制生成可编辑稿。稿件基于明确的证据和图件版本，进入内审。';
   }
   if (stage === 'review') {
-    result.issues = inspectDraft(p);
+    result.issues = inspectResearchDraft(p);
     result.summary = '稿件 ' + p.draft.id + ' · ' + result.issues.length + ' 项一致性提示，' +
       p.comments.filter(item => !item.response).length + ' 条未回复意见。';
   }
@@ -277,7 +292,7 @@ export async function runStage(store, projectId, stage, options, io, signal) {
     return store.project(projectId, p => {
       const live = p.sessions.find(s => s.id === session.id);
       const artifact = addArtifact(p, live, { body: outcome, inputs: job.inputs, provider: p.provider, module: moduleSource,
-        request, evidenceIds: p.evidence.slice(-12).map(item => item.id) });
+        request, evidenceIds: usableEvidence(p).slice(-12).map(item => item.id) });
       artifact.basis = job.inputBasis;
       if (options.autoPick && !options.adviceOnly) adopt(p, artifact.id);
       return artifact;

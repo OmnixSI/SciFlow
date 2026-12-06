@@ -14,7 +14,7 @@ export function drawPlot(canvas, figure, w = 980, h = 456) {
   const g = canvas.getContext('2d');
   g.fillStyle = '#fff';
   g.fillRect(0, 0, w, h);
-  const left = 92, right = w - 38, top = 68, bottom = h - 70;
+  const left = 112, right = w - 38, top = 68, bottom = h - 70;
   const [xmin, xmax] = range(figure.points.map(point => point.x));
   const [ymin, ymax] = range(figure.points.map(point => point.y));
   const normalize = (value, low, high) => (value / 2 - low / 2) / (high / 2 - low / 2);
@@ -43,6 +43,21 @@ export function drawPlot(canvas, figure, w = 980, h = 456) {
   g.lineTo(left, bottom);
   g.lineTo(right, bottom);
   g.stroke();
+  const groups = figure.comparison?.primary;
+  if (groups?.ready && groups.lowCut >= xmin && groups.highCut <= xmax) {
+    g.save();
+    g.strokeStyle = '#7a8896';
+    g.setLineDash([5, 5]);
+    for (const cut of [groups.lowCut, groups.highCut]) {
+      g.beginPath();
+      g.moveTo(x(cut), top);
+      g.lineTo(x(cut), bottom);
+      g.stroke();
+    }
+    g.restore();
+    label('低组', (x(groups.lowCut) + left) / 2, top - 10, 14, '#245bb1', 'center');
+    label('高组', (x(groups.highCut) + right) / 2, top - 10, 14, '#974524', 'center');
+  }
   const points = figure.points.map(point => ({ ...point, px: x(point.x), py: y(point.y) }));
   g.strokeStyle = '#3f4fbb';
   g.lineWidth = 2.5;
@@ -51,8 +66,9 @@ export function drawPlot(canvas, figure, w = 980, h = 456) {
     points.forEach((point, index) => index ? g.lineTo(point.px, point.py) : g.moveTo(point.px, point.py));
     g.stroke();
   }
-  g.fillStyle = '#5469d6';
   for (const point of points) {
+    g.fillStyle = !groups?.ready ? '#5469d6' : point.x <= groups.lowCut ? '#245bb1' :
+      point.x >= groups.highCut ? '#ad4c28' : '#8b97a3';
     g.beginPath();
     g.arc(point.px, point.py, points.length > 500 ? 1.7 : 3.6, 0, 2 * Math.PI);
     g.fill();
