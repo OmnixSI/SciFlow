@@ -37,4 +37,12 @@ npm run dist
 
 `npm run dist` 在 Windows 生成便携 EXE，在 Mac 生成 Apple Silicon 与 Intel 两种 App 的 DMG 和 ZIP。也可显式运行 `npm run dist:win` 或在 Mac 上运行 `npm run dist:mac -- --arm64`。产物在 `dist`。项目的 [双平台构建工作流](.github/workflows/desktop.yml) 从同一提交并行构建和启动验证三种架构组合。科研数据和登录配置留在本机系统应用数据目录。通过 `SCIFLOW_WORKSPACE_DIR` 可指定独立测试工作区。
 
+Windows 上也能交叉封装带临时签名的 macOS 试用 ZIP。用对应架构的官方 Electron 运行时、同次 Windows 构建的 `app.asar` 和 rcodesign 运行：
+
+```text
+python tools/pack-mac-preview.py --runtime electron-v45.6.1-darwin-arm64.zip --asar dist/win-unpacked/resources/app.asar --signer rcodesign.exe --output dist
+```
+
+脚本检查运行时 SHA-256、Mach-O 架构、资源签名和框架链接。正式 Mac 构建及原生启动检查走 macOS 主机或项目工作流。 [Electron 运行时](https://github.com/electron/electron/releases/tag/v45.6.1) · [临时签名工具](https://github.com/indygreg/apple-platform-rs/releases/tag/apple-codesign/0.29.0)
+
 源码许可证以项目设置为准，随附的 Skill 使用各自上游许可。
