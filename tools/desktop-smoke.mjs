@@ -41,7 +41,7 @@ try {
     let targets;
     try { targets = await (await fetch('http://127.0.0.1:' + port + '/json/list', { signal: AbortSignal.timeout(800) })).json(); }
     catch { return; }
-    return targets.find(item => item.url === 'sciflow://workspace/ui/index.html');
+    return targets.find(item => new URL(item.url).pathname === '/ui/index.html' && item.url.startsWith('sciflow://workspace/'));
   });
   socket = new WebSocket(page.webSocketDebuggerUrl);
   await new Promise((resolve, reject) => {
@@ -102,6 +102,39 @@ try {
   assert.equal(Object.keys(completed.project.selected).length, 6);
   console.log('Packaged desktop smoke passed: ' + process.platform + '/' + process.arch + ', 6 stages and Claude Code handoff.');
   if (gallery) await checkGallery({ command, evaluate, invoke, waitFor }, root, gallery, fixture);
+  const record = await invoke('saveKnowledge', {
+    title: '桥梁风致振动监测', text: '强风引起跨中竖向振动。实测加速度记录用于比较结构响应。',
+    methods: '均方根 RMS', data: '桥梁风速与加速度时程', formulas: 'RMS=sqrt(mean(x^2))', citation: '本机测试资料第 2 页',
+  });
+  assert.ok(record.ok);
+  const matched = await invoke('associateKnowledge', { topic: '大风时桥面抖动的响应强度',
+    methods: 'RMS', data: '加速度', formulas: 'sqrt(mean(x^2))', threshold: 55 });
+  assert.ok(matched.ok && matched.value.embedded > 0, 'The packaged application runs the local embedding model');
+  assert.equal(matched.value.results[0].id, record.value);
+  const plan = await invoke('planClaimTeam', {
+    proposition: '比较高低风速组的 RMS', scope: '相同桥跨和采样工况', knowledgeIds: [record.value], max: 4,
+  });
+  assert.ok(plan.ok);
+  assert.ok((await invoke('runClaimTeam', { id: plan.value, provider: 'local' })).ok);
+  const run = await waitFor(async () => {
+    const state = (await invoke('init')).value;
+    return !state.job && state.project.claimTeams?.find(item => item.id === plan.value);
+  });
+  assert.equal(run.status, 'completed');
+  assert.equal(run.roles.length, 4);
+  assert.ok(run.deliveries.length === 6 && run.deliveries.every(packet => packet.receivedAt));
+  const adopted = await invoke('approveClaimTeam', { id: plan.value,
+    hypothesis: '高风速组的桥跨 RMS 较高。', falsifier: '配对差为零或方向相反。',
+    judgment: '保留同一测点和测量口径。', boundary: '相同采样时段和规则。' });
+  assert.ok(adopted.ok);
+  assert.equal((await invoke('knowledgeEntry', { id: adopted.value.knowledge })).value.origin, 'decision');
+  assert.ok((await invoke('openWindow', { view: 'knowledge' })).ok);
+  await waitFor(async () => {
+    const port = log.match(/DevTools listening on ws:\/\/127\.0\.0\.1:(\d+)/)?.[1];
+    const targets = await (await fetch('http://127.0.0.1:' + port + '/json/list', { signal: AbortSignal.timeout(1000) })).json();
+    return targets.some(item => item.url === 'sciflow://workspace/ui/index.html?view=knowledge');
+  });
+  console.log('Packaged research studio passed: local embeddings, four roles, six read receipts, evidence archive and separate window.');
 } finally {
   socket?.close();
   child.kill();

@@ -1,6 +1,6 @@
 {
   "name": "sciflow-desktop",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "description": "SciFlow local research workspace",
   "author": "OmnixSI",
@@ -8,14 +8,15 @@
   "main": "src/main.mjs",
   "scripts": {
     "build:ui": "node tools/build-ui.mjs",
+    "prepare:semantic": "node tools/prepare-semantic.mjs",
     "prestart": "npm run build:ui",
     "start": "electron .",
     "verify": "node --test",
-    "predist": "npm run build:ui",
+    "predist": "npm run prepare:semantic && npm run build:ui",
     "dist": "node tools/build-desktop.mjs",
-    "predist:win": "npm run build:ui",
+    "predist:win": "npm run prepare:semantic && npm run build:ui",
     "dist:win": "electron-builder --win portable --x64 --publish never",
-    "predist:mac": "npm run build:ui",
+    "predist:mac": "npm run prepare:semantic && npm run build:ui",
     "dist:mac": "electron-builder --mac --arm64 --publish never"
   },
   "devDependencies": {
@@ -43,6 +44,9 @@
       "ui/bundle.mjs*",
       "ui/fonts/**/*",
       "modules/**/*",
+      "resources/research-model/**/*",
+      "resources/bge-license.txt",
+      "!node_modules/@napi-rs/**",
       "package.json"
     ],
     "win": {
@@ -75,5 +79,10 @@
     "portable": {
       "requestExecutionLevel": "user"
     }
+  },
+  "dependencies": {
+    "@thednp/dommatrix": "3.1.7",
+    "onnxruntime-web": "1.31.1",
+    "pdfjs-dist": "6.5.438"
   }
 }

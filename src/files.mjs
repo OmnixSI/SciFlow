@@ -118,6 +118,7 @@ export function exportProject(store, project, directory, image) {
   put('稿件.md', docs.md);
   put('稿件.html', docs.html);
   put('研究记录.json', JSON.stringify(project, null, 2));
+  if (project.claims?.length) put('claims.json', JSON.stringify({ schema: 1, claims: project.claims }, null, 2));
   if (project.guidedReview) {
     put('证据筛选.json', JSON.stringify(evidenceDecision, null, 2));
     put('内审判断.json', JSON.stringify({ active: reviewDecision, history: project.reviewDecisions }, null, 2));

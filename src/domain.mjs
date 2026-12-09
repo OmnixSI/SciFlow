@@ -110,6 +110,7 @@ export function basis(p, stage) {
     data.topic.push(p.evidenceDecisions?.at(-1)?.id ?? '');
     data.archive.push(p.reviewDecisions?.at(-1)?.id ?? '');
   }
+  if (p.claims?.length) data.topic.push(p.claims);
   return hash(JSON.stringify(data[stage]));
 }
 

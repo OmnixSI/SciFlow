@@ -114,7 +114,9 @@ async function codex(config, prompt, signal) {
   try {
     const output = await cli(file, ['exec', '--ephemeral', '--ignore-user-config', '--ignore-rules',
       '--skip-git-repo-check', '--sandbox', 'read-only', '--disable', 'shell_tool',
-      '--disable', 'hooks', '--disable', 'multi_agent_v2', '-c', 'approval_policy="never"',
+      '--disable', 'hooks', '--disable', 'unified_exec', '--disable', 'apps', '--disable', 'plugins',
+      '--disable', 'memories', '--disable', 'multi_agent', '--disable', 'multi_agent_v2',
+      '-c', 'approval_policy="never"',
       '-c', 'web_search="disabled"', '-c', 'model_provider="openai"',
       '-c', 'cli_auth_credentials_store="auto"', '--json', '--color', 'never', '-'],
     scratch, prompt, AbortSignal.any([signal, AbortSignal.timeout(150000)]));

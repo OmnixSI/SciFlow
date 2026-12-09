@@ -22,12 +22,19 @@ export class Store {
       schema: 1, active: '', projects: [], settings: { model: 'deepseek-flash', codex: '', overrides: {}, skills: [] },
     };
     if (this.state.schema !== 1) throw new Error('工作区版本不受支持。');
-    if (this.state.projects.some(p => p.sessions.some(s => s.status === 'running'))) {
+    if (this.state.projects.some(p => p.sessions.some(s => s.status === 'running') ||
+      p.claimTeams?.some(team => team.status === 'running'))) {
       this.update(state => {
         for (const p of state.projects) {
           for (const s of p.sessions.filter(item => item.status === 'running')) {
             s.status = 'interrupted';
             addEvent(p, '上次运行已中断', s.name + ' · 可以从断点继续', s.stage);
+          }
+          for (const team of (p.claimTeams ?? []).filter(item => item.status === 'running')) {
+            team.status = 'interrupted';
+            team.error = '上次运行中断。可沿用原题面重新安排讨论。';
+            for (const role of team.roles.filter(item => item.status === 'working')) role.status = 'interrupted';
+            for (const packet of team.deliveries.filter(item => item.state !== 'done')) packet.state = 'failed';
           }
         }
       });
@@ -50,7 +57,7 @@ export class Store {
     return this.update(state => {
       const project = state.projects.find(item => item.id === id);
       if (!project) throw new Error('找不到这个研究项目。');
-      return mutate(project);
+      return mutate(project, state);
     });
   }
 

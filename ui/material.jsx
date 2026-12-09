@@ -120,6 +120,8 @@ function Navigation({ view, project, projects, job, version, caseCount }) {
       </div>}
       <Box component="nav" className="side-nav" aria-label="科研工作流">
         {navigate('overview', '项目路线')}
+        {navigate('team', '命题协作')}
+        {navigate('knowledge', '本地知识库')}
         <div className="nav-label">研究阶段</div>
         {stages.map(stage => {
           const complete = Boolean(project?.selected[stage.id]);
@@ -140,7 +142,7 @@ function Navigation({ view, project, projects, job, version, caseCount }) {
 export function paintWorkspace(parent, { view, content, project, projects, job, version, caseCount }) {
   const complete = Object.keys(project?.selected ?? {}).length;
   const title = stages.find(stage => stage.id === view)?.title ??
-    ({ overview: '项目路线', settings: '模型连接', modules: '模块库' })[view] ?? '项目路线';
+    ({ overview: '项目路线', settings: '模型连接', modules: '模块库', knowledge: '本地知识库', team: '命题协作' })[view] ?? '项目路线';
   paint(parent, <>
     <CssBaseline />
     <Navigation {...{ view, project, projects, job, version, caseCount }} />
@@ -154,6 +156,7 @@ export function paintWorkspace(parent, { view, content, project, projects, job, 
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
           {project && <Chip size="small" variant="outlined" className="top-progress"
             label={complete + ' / ' + stages.length + ' 阶段'} />}
+          <Button data-do="openWindow" data-id={view} variant="text">在新窗口打开</Button>
           <Button data-do="new" variant="outlined">新建项目</Button>
           {job && <Button data-do="stop" color="error" variant="contained" disabled={job.stopping}>
             {job.stopping ? '正在停止…' : '停止运行'}

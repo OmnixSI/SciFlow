@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
 import { Store, writeAtomic } from './store.mjs';
 import { stages, providerNames, sectionNames, sourceNames } from './flow.mjs';
-import { addArtifact, addEvent, addSession, adopt, basis, clean, compatibility, currentInputs, invalidate,
+import { addArtifact, addEvent, addSession, adopt, basis, clean, compatibility, currentInputs, hash, invalidate,
   newId, newProject, now, pythonScript, requireText, selectedArtifact } from './domain.mjs';
 import { catalog, installSkill, listSkills, skillSource, activeSkill } from './modules.mjs';
 import { checkProvider, claudeStatus, codexStatus } from './providers.mjs';
@@ -15,8 +15,13 @@ import { claudeHandoffPrompt, importClaudeHandoff, prepareClaudeHandoff, runStag
 import { beamSimulation, datasetFromBytes, demoProject, exportProject, fileBytes, verifyBundle, verifyCalculation } from './files.mjs';
 import { calculateColumn } from './csv-calculation.mjs';
 import { activeEvidenceDecision, activeReviewDecision, confirmEvidence, recordReviewDecision, recordScreening } from './research-decisions.mjs';
+import { associateKnowledge, knowledgeFormats, knowledgeList, readKnowledgeFile, saveKnowledge, setKnowledgeArchived } from './knowledge.mjs';
+import { makeSemanticSearch, semanticAvailable } from './semantic.mjs';
+import { approveClaimTeam, claimRoles, createClaimPlan, runClaimPlan } from './claim-team.mjs';
 
-let window, store, keysFile, account = '', claudeAccount = '', job = null, notice = null, lastExport = '';
+let window, store, semanticSearch, keysFile, account = '', claudeAccount = '', job = null, notice = null, lastExport = '';
+const windows = new Set();
+const windowViews = new Set(['overview', 'knowledge', 'team', 'settings', 'modules', ...stages.map(stage => stage.id)]);
 const mac = process.platform === 'darwin';
 const views = new Map([
   ['/ui/index.html', 'text/html'], ['/ui/style.css', 'text/css'],
@@ -46,7 +51,10 @@ function projection() {
     active: store.state.active, project: store.active ?? null, projects: store.state.projects.map(p =>
       ({ id: p.id, name: p.name, demo: p.demo, route: p.route })),
     settings: { model: store.state.settings.model, codex: store.state.settings.codex, account, claudeAccount,
-      deepseek: fs.existsSync(keysFile) || !!process.env.DEEPSEEK_API_KEY },
+      deepseek: fs.existsSync(keysFile) || !!process.env.DEEPSEEK_API_KEY, researchPath: store.root,
+      board: store.state.settings.board || '', threshold: store.state.settings.threshold ?? 60,
+      claimPrompts: store.state.settings.claimPrompts ?? {} },
+    knowledge: knowledgeList(store.state), semantic: semanticAvailable(),
     skills: listSkills(store), job: job ? { text: job.text, stage: job.stage, stopping: job.controller.signal.aborted } : null,
     notice, lastExport, version: app.getVersion(), caseCount: catalog.cases.length,
     waits: store.active ? Object.fromEntries(stages.map(stage => [stage.id, stageWait(store.active, stage.id)])) : {},
@@ -57,7 +65,10 @@ function projection() {
 }
 
 function refresh() {
-  if (window && !window.isDestroyed()) window.webContents.send('sciflow:state', projection());
+  const state = projection();
+  for (const current of windows) {
+    if (!current.isDestroyed()) current.webContents.send('sciflow:state', state);
+  }
 }
 
 function tell(text, type = 'info') {
@@ -98,6 +109,11 @@ function mergeData(project, data) {
 function contribution(p, stage, text) {
   p.contributions.unshift({ id: newId('note'), stage, text, actor: p.actor, at: now() });
   invalidate(p, 'archive', '参与记录更新');
+}
+
+function archiveResearchDecision(p, state, kind, decision, text, boundary, citation) {
+  saveKnowledge(state, { title: kind + ' · ' + p.name, text, boundary, citation },
+    { kind: 'decision', key: decision.id, projectId: p.id, stage: kind === '证据取舍' ? 'topic' : 'review', artifactId: decision.id });
 }
 
 function freezePlan(p, plan) {
@@ -203,18 +219,23 @@ const projectActions = {
     invalidate(p, 'topic', '启用证据筛选与内审判断');
     addEvent(p, '启用研究判断', '证据取舍及内审结论由研究者记录。', 'topic');
   },
-  confirmEvidence(p, form) {
+  confirmEvidence(p, form, state) {
     if (!p.guidedReview) throw new Error('请先启用证据筛选与内审判断。');
     const decision = confirmEvidence(p, form);
     invalidate(p, 'topic', '研究者确认本轮证据版本');
     contribution(p, 'topic', '确认证据取舍 ' + decision.id + '。' + decision.criteria + '。' + decision.coverage);
+    const citations = p.evidence.map(card => card.title + ' · ' + card.locator).join('\n');
+    archiveResearchDecision(p, state, '证据取舍', decision, decision.criteria + '\n' + decision.coverage,
+      decision.coverage, citations);
     return decision.id;
   },
-  reviewDecision(p, form) {
+  reviewDecision(p, form, state) {
     if (!p.guidedReview) throw new Error('请先启用证据筛选与内审判断。');
     const decision = recordReviewDecision(p, form);
     invalidate(p, 'archive', '内审判断更新');
     contribution(p, 'review', (decision.approved ? '通过内审 ' : '退回修订 ') + decision.id + '。' + decision.reason);
+    archiveResearchDecision(p, state, '内审判断', decision, decision.reason, '绑定当前稿件及内审产物版本',
+      [p.draft?.id, decision.id].filter(Boolean).join(' · '));
     return decision.approved;
   },
   method(p, form) {
@@ -349,17 +370,17 @@ const projectActions = {
   },
 };
 
-async function chooseFile(name, extensions) {
-  const choice = await dialog.showOpenDialog(window, { properties: ['openFile'], filters: [{ name, extensions }] });
+async function chooseFile(name, extensions, owner = window) {
+  const choice = await dialog.showOpenDialog(owner, { properties: ['openFile'], filters: [{ name, extensions }] });
   return choice.filePaths[0];
 }
 
-async function chooseDirectory() {
-  const choice = await dialog.showOpenDialog(window, { properties: ['openDirectory', 'createDirectory'] });
+async function chooseDirectory(owner = window) {
+  const choice = await dialog.showOpenDialog(owner, { properties: ['openDirectory', 'createDirectory'] });
   return choice.filePaths[0];
 }
 
-async function dispatch(action, form) {
+async function dispatch(action, form, owner) {
   if (action === 'init') return projection();
   if (action === 'catalog') return catalog;
   if (action === 'skillSource') return skillSource(store, form.id);
@@ -378,13 +399,97 @@ async function dispatch(action, form) {
   }
   if (action === 'stop') { job?.controller.abort(); refresh(); return; }
   if (action === 'clearNotice') { notice = null; refresh(); return; }
+  if (action === 'openWindow') {
+    if (!windowViews.has(form.view)) throw new Error('窗口入口不存在。');
+    openWorkspaceWindow(form.view, true);
+    return;
+  }
+  if (action === 'knowledgeEntry') return getKnowledge(form.id);
+  if (action === 'associateKnowledge') {
+    const entries = structuredClone(store.state.knowledge ?? []);
+    return associateKnowledge(entries, { threshold: store.state.settings.threshold, ...form },
+      async (question, items) => {
+        try { return await semanticSearch(question, items); }
+        catch { return null; }
+      });
+  }
   if (job) throw new Error('当前有任务正在运行。可查看进度或停止后再修改材料。');
   if (Object.hasOwn(projectActions, action)) {
-    const result = change(p => projectActions[action](p, form));
+    const result = change((p, state) => projectActions[action](p, form, state));
     notice = null;
     return result;
   }
   switch (action) {
+    case 'saveKnowledge':
+      return store.update(state => saveKnowledge(state, form));
+    case 'archiveKnowledge':
+      return store.update(state => setKnowledgeArchived(state, form.id, form.archived === true));
+    case 'importKnowledge':
+      return importKnowledge(owner);
+    case 'openKnowledgeFile': {
+      const item = getKnowledge(form.id);
+      if (item.origin !== 'file' || !knowledgeFormats.includes(item.source.extension)) throw new Error('该条目是工作记录。');
+      const original = path.join(store.root, 'reading', item.id + '.' + item.source.extension);
+      writeAtomic(original, store.getBlob(item.source.digest));
+      if (await shell.openPath(original)) throw new Error('系统无法打开此文件类型。');
+      return;
+    }
+    case 'saveWorkspaceSettings':
+      return store.update(state => {
+        state.settings.board = form.board ? boardUrl(form.board) : '';
+        const min = Number(form.threshold);
+        if (!Number.isInteger(min) || min < 0 || min > 100) throw new Error('联想的最低分数为 0–100 的整数。');
+        state.settings.threshold = min;
+      });
+    case 'openBoard':
+      if (!store.state.settings.board) throw new Error('请先在模型连接中保存团队看板地址。');
+      return shell.openExternal(boardUrl(store.state.settings.board));
+    case 'openLocalLibrary':
+      return shell.openPath(store.root);
+    case 'saveClaimPrompt':
+      if (!Object.hasOwn(claimRoles, form.role)) throw new Error('角色无效。');
+      return store.update(state => { (state.settings.claimPrompts ??= {})[form.role] = clean(form.prompt, 1800); });
+    case 'planClaimTeam':
+      return change((p, state) => {
+        const plan = createClaimPlan(p, state, form);
+        (p.claimTeams ??= []).unshift(plan);
+        return plan.id;
+      });
+    case 'runClaimTeam': {
+      const project = store.active;
+      const plan = project?.claimTeams?.find(team => team.id === form.id);
+      if (!plan || plan.status !== 'planned') throw new Error('请先准备新的讨论。');
+      if (plan.basis !== basis(project, 'topic')) throw new Error('课题资料有更新，请重新准备讨论。');
+      const provider = form.provider === 'project' ? project.provider : form.provider === 'local' ? 'local' : '';
+      if (!provider) throw new Error('请选择执行方式。');
+      if (provider !== 'local' && form.allow !== 'on') throw new Error('请确认将题面和选定摘录发送给当前模型。');
+      return start('S2 命题协作', 'topic', async signal => {
+        await runClaimPlan(plan, { provider, config: store.state.settings, fetch: io.fetch,
+          key: provider === 'deepseek' ? io.key() : '', signal,
+          commit: updated => {
+            store.project(project.id, p => { p.claimTeams[p.claimTeams.findIndex(item => item.id === plan.id)] = updated; });
+            refresh();
+          } });
+        tell('S2 交接已完成，可记录研究者的取舍。', 'success');
+      });
+    }
+    case 'approveClaimTeam':
+      return change((p, state) => {
+        const run = p.claimTeams?.find(team => team.id === form.id);
+        if (!run) throw new Error('找不到本轮讨论。');
+        if (run.decision) return run.decision;
+        return approveClaimTeam(p, state, run, form);
+      });
+    case 'exportClaims': {
+      const claims = store.active?.claims;
+      if (!claims?.length) throw new Error('请先提交科研判断。');
+      const result = await dialog.showSaveDialog(owner, { defaultPath: 'claims.json', filters: [{ name: 'JSON', extensions: ['json'] }] });
+      if (result.canceled || !result.filePath) return;
+      const body = JSON.stringify({ schema: 1, claims }, null, 2);
+      writeAtomic(result.filePath, body);
+      tell('已导出 claims.json · SHA-256 ' + hash(body).slice(0, 16), 'success');
+      return;
+    }
     case 'newProject':
     case 'demo':
       return store.update(state => {
@@ -404,7 +509,7 @@ async function dispatch(action, form) {
     case 'evidence': {
       const card = evidenceCard(form);
       if (form.attach) {
-        const file = await chooseFile('文献原件', ['pdf', 'txt', 'md']);
+        const file = await chooseFile('文献原件', ['pdf', 'txt', 'md'], owner);
         if (!file) return false;
         const extension = path.extname(file).toLowerCase();
         if (!['.pdf', '.txt', '.md'].includes(extension)) throw new Error('请选 PDF、TXT 或 MD。');
@@ -425,7 +530,7 @@ async function dispatch(action, form) {
     }
     case 'importCsv': {
       const description = requireText(form.description, '数据来源、仪器或模型与工况', 5000);
-      const file = await chooseFile('CSV 数据', ['csv']);
+      const file = await chooseFile('CSV 数据', ['csv'], owner);
       if (!file) return false;
       const dataset = datasetFromBytes(store, path.basename(file), fileBytes(file, 12 * 1024 * 1024), form.kind, description);
       change(p => mergeData(p, dataset));
@@ -488,7 +593,7 @@ async function dispatch(action, form) {
       return;
     }
     case 'chooseCodex': {
-      const file = await chooseFile('Codex CLI', process.platform === 'win32' ? ['exe'] : ['*']);
+      const file = await chooseFile('Codex CLI', process.platform === 'win32' ? ['exe'] : ['*'], owner);
       if (!file) return;
       if (!/^codex(?:\.exe)?$/i.test(path.basename(file))) throw new Error('请选择官方 Codex CLI 可执行文件。');
       store.update(state => { state.settings.codex = file; });
@@ -527,7 +632,7 @@ async function dispatch(action, form) {
       return result;
     }
     case 'installSkill': {
-      const file = await chooseFile('Agent SKILL.md', ['md']);
+      const file = await chooseFile('Agent SKILL.md', ['md'], owner);
       if (!file) return false;
       return installSkill(store, file, form.stage, form.name, form.repo).id;
     }
@@ -543,14 +648,14 @@ async function dispatch(action, form) {
     case 'export': {
       const p = store.active;
       if (!p) throw new Error('先选择要导出的项目。');
-      const dir = await chooseDirectory();
+      const dir = await chooseDirectory(owner);
       if (!dir) return false;
       lastExport = exportProject(store, p, dir, form.image);
       tell('研究包已导出，清单与文件通过 SHA-256 核验。', 'success');
       return true;
     }
     case 'verify': {
-      const dir = await chooseDirectory();
+      const dir = await chooseDirectory(owner);
       if (!dir) return;
       const count = verifyBundle(dir);
       tell(count + ' 个研究包文件校验通过。', 'success');
@@ -563,29 +668,67 @@ async function dispatch(action, form) {
   }
 }
 
-function openWorkspaceWindow() {
-  if (window && !window.isDestroyed()) {
+function getKnowledge(id) {
+  const item = store.state.knowledge?.find(entry => entry.id === id);
+  if (!item) throw new Error('找不到这个本地知识条目。');
+  return item;
+}
+
+async function importKnowledge(owner) {
+  const file = await chooseFile('选择本地科研材料', knowledgeFormats, owner);
+  if (!file) return null;
+  const bytes = fileBytes(file, 35 * 1024 * 1024);
+  const name = path.basename(file), extension = path.extname(file).slice(1).toLowerCase();
+  if (!knowledgeFormats.includes(extension)) throw new Error('请选择支持的科研文件类型。');
+  let text;
+  try { text = await readKnowledgeFile(name, bytes); }
+  catch (error) {
+    if (extension !== 'pdf') throw error;
+    text = '已保留 PDF 原件。请补录研究摘要与页码。' + clean(error.message, 180);
+  }
+  const digest = store.putBlob(bytes);
+  return store.update(state => saveKnowledge(state, { title: name, citation: name, text },
+    { kind: 'file', key: 'file:' + digest, extension, name, digest }));
+}
+
+function boardUrl(value) {
+  const url = new URL(clean(value, 1000));
+  const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+  if (url.username || url.password || (url.protocol !== 'https:' && !(url.protocol === 'http:' && loopback))) {
+    throw new Error('请选择 HTTPS 看板地址或本机 HTTP 地址。');
+  }
+  return url.href;
+}
+
+function openWorkspaceWindow(view = 'overview', separate = false) {
+  if (!separate && window && !window.isDestroyed()) {
     if (window.isMinimized()) window.restore();
     window.focus();
     return;
   }
-  window = new BrowserWindow({
+  const current = new BrowserWindow({
     width: 1450, height: 940, minWidth: 950, minHeight: 660,
     title: 'SciFlow · 研路', backgroundColor: '#f0f3fa', autoHideMenuBar: true,
     webPreferences: { preload: fileURLToPath(new URL('./preload.cjs', import.meta.url)),
       contextIsolation: true, sandbox: true, nodeIntegration: false },
   });
-  window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-  window.webContents.on('will-navigate', event => event.preventDefault());
-  window.webContents.session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
-  window.on('closed', () => { window = null; });
-  window.loadURL('sciflow://workspace/ui/index.html');
+  windows.add(current);
+  if (!window || window.isDestroyed()) window = current;
+  current.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  current.webContents.on('will-navigate', event => event.preventDefault());
+  current.webContents.session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
+  current.on('closed', () => {
+    windows.delete(current);
+    if (window === current) window = windows.values().next().value;
+  });
+  current.loadURL('sciflow://workspace/ui/index.html?view=' + encodeURIComponent(view));
 }
 
 app.whenReady().then(() => {
   const root = app.getPath('userData');
   if (!app.requestSingleInstanceLock({ root })) { app.quit(); return; }
   store = new Store(path.join(root, 'research'));
+  semanticSearch = makeSemanticSearch(store.root);
   keysFile = path.join(root, 'credentials', mac ? 'deepseek.keychain' : 'deepseek.dpapi');
   protocol.handle('sciflow', async request => {
     const location = new URL(request.url);
@@ -605,17 +748,18 @@ app.whenReady().then(() => {
     { role: 'appMenu' }, { role: 'editMenu' }, { role: 'windowMenu' },
   ]));
   ipcMain.handle('sciflow:action', async (event, action, form = {}) => {
-    if (!window || event.sender !== window.webContents || event.senderFrame !== window.webContents.mainFrame) return { ok: false };
+    const owner = BrowserWindow.fromWebContents(event.sender);
+    if (!windows.has(owner) || event.senderFrame !== event.sender.mainFrame) return { ok: false };
     try {
-      const value = await dispatch(action, form);
+      const value = await dispatch(action, form, owner);
       refresh();
       return { ok: true, value };
     } catch (error) {
       return { ok: false, error: clean(error.message || '操作失败', 600) };
     }
   });
-  app.on('second-instance', openWorkspaceWindow);
-  if (mac) app.on('activate', openWorkspaceWindow);
+  app.on('second-instance', () => openWorkspaceWindow());
+  if (mac) app.on('activate', () => openWorkspaceWindow());
   openWorkspaceWindow();
 }).catch(error => {
   dialog.showErrorBox('SciFlow 启动失败', clean(error.message, 600));

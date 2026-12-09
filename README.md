@@ -1,5 +1,7 @@
 # SciFlow · 研路
 
+0.4.0 增加本机知识库、跨项目课题联想和 S2 命题协作。可通过顶部「在新窗口打开」并行查看资料、协作状态和模型配置。 [完成度对照与使用说明](docs/desktop-v040.md)
+
 SciFlow 是本地科研工作台，Windows 和 macOS 共用一份源码、数据模型与界面。Windows x64 双击便携 EXE。macOS 13 及以上的 Apple Silicon 设备可解压 ARM64 试用包得到 SciFlow.app。从 v0.2.0 起，macOS Intel 停止维护。 [下载](https://github.com/OmnixSI/SciFlow/releases)
 
 新版界面使用 Material UI 和 HarmonyOS Sans SC Black。 [界面快照](docs/ui/) · [Hardanger Bridge 实测与评分](docs/hardanger/) · [早期 Windows 算例](docs/windows-benchmark.md)

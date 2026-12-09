@@ -1,11 +1,15 @@
 import { stages, sourceNames, providerNames, sectionNames } from '../src/flow.mjs';
 import { drawPlot, traceCanvas } from './plots.mjs';
 import { paintDialog, paintNotice, paintWorkspace } from './material.jsx';
+import { claimRoles } from '../src/claim-roles.mjs';
+import { studioViews } from './research-studio.mjs';
 
 const root = document.querySelector('#app');
 const modal = document.querySelector('#dialog');
 const alerts = document.querySelector('#feedback');
-const ui = { view: 'overview', active: '', focus: '', agents: {}, filter: 'all', query: '', page: 0, plotData: '', paperStatus: '' };
+const startingView = new URLSearchParams(location.search).get('view');
+const ui = { view: startingView || 'overview', active: '', focus: '', agents: {}, filter: 'all', query: '', page: 0, plotData: '',
+  paperStatus: '', association: null, knowledgeArchived: false, teamRun: '', localSearch: false };
 let data, catalog, visibleNotice, noticeTimer, dialogInstance = 0;
 const stageOf = id => stages.find(stage => stage.id === id);
 const escape = value => String(value ?? '').replace(/[&<>"']/g, char =>
@@ -136,7 +140,9 @@ function artifactPanel(artifact) {
 function overview(p) {
   const focus = output(ui.focus);
   return hero(p.demo ? '教学样例 · 有题入口 A' : '研究项目 · ' + (p.route === 'B' ? '无题入口 B' : '有题入口 A'), p.name,
-    p.question || p.scope || '从研究问题和现有资料开始。', tag(providerNames[p.provider], 'green')) +
+    p.question || p.scope || '从研究问题和现有资料开始。', tag(providerNames[p.provider], 'green') +
+      (p.question || p.scope ? button('一键联想当前课题', 'associateProject', 'secondary') : '') +
+      button('打开命题协作', 'navigate', 'ghost', 'team')) +
     card('科研主流程', road(p), '<span class="detail">' + Object.keys(p.selected).length + ' 个阶段已有交接成果</span>', 'road-panel') +
     '<div class="overview-grid">' + card('会话与交接链', graph(p) +
       '<div class="legend"><span><i class="legend-line adopted-line"></i>已采用且下游已读取</span><span><i class="legend-line"></i>候选交接</span><span><i class="legend-line parent-line"></i>继承摘要</span></div>' +
@@ -447,6 +453,9 @@ function settings() {
       '<p class="detail">' + escape(data.settings.claudeAccount || '在官方客户端登录 Claude 账号后使用订阅。') +
       '</p><div class="row wrap">' + button('检测本机登录', 'checkClaude', 'ghost') +
       (data.project ? button('进入阶段会话', 'navigate', 'secondary', 'topic') : '') + '</div>') + '</div>' +
+    card('本地工作区', '<p class="detail break">' + escape(data.settings.researchPath) + '</p><div class="row wrap">' +
+      button('打开本机目录', 'openLocalLibrary', 'ghost') + button('设置联想与看板', 'workspaceSettings', 'secondary') +
+      (data.settings.board ? button('打开团队看板', 'openBoard', 'text') : '') + '</div>') +
     card('关于 SciFlow', '<p>界面使用 HarmonyOS Sans SC Black。字体版权 © 2021 Huawei Device Co., Ltd.</p>');
 }
 function chosen(value, selected) { return value === selected ? tag('当前项目', 'green') : ''; }
@@ -456,7 +465,8 @@ function render(keepScroll = true) {
   const scroll = keepScroll ? main?.scrollTop ?? 0 : 0;
   const p = data.project;
   const stage = stageOf(ui.view);
-  const content = ui.view === 'modules' ? modulesPage() : ui.view === 'settings' ? settings() :
+  const content = ui.view === 'knowledge' ? studio.knowledge(data, ui) : ui.view === 'team' ? studio.claimTeam(data, ui) :
+    ui.view === 'modules' ? modulesPage() : ui.view === 'settings' ? settings() :
     p ? (stage ? stagePage(stage, p) : overview(p)) : landing();
   paintWorkspace(root, { view: ui.view, content, project: p, projects: data.projects, job: data.job,
     version: data.version, caseCount: catalog?.cases.length ?? data.caseCount });
@@ -495,6 +505,29 @@ const check = (name, label, checked) => '<label class="check"><input name="' + n
   (checked ? ' checked' : '') + '>' + escape(label) + '</label>';
 const fieldPair = (...fields) => '<div class="field-grid">' + fields.join('') + '</div>';
 const submitTo = (action, extra = {}) => async form => call(action, { ...form, ...extra });
+const studio = studioViews({ escape, button, tag, none, hero, card, field, fieldPair, check });
+
+async function findAssociations(form) {
+  if (ui.localSearch) return;
+  ui.localSearch = true;
+  feedback({ type: 'info', text: '正在本机检索知识库。' });
+  try {
+    ui.association = await call('associateKnowledge', form);
+    navigate('knowledge');
+  } finally { ui.localSearch = false; }
+}
+
+function showKnowledgeEntry(item) {
+  const origin = item.source?.projectId && data.projects.find(project => project.id === item.source.projectId);
+  return readDialog(item.title, '<div class="row wrap">' +
+    (item.citation ? tag(item.citation) : '') + (origin ? tag(origin.name) : '') + '</div>' +
+    '<pre class="studio-note">' + escape(item.text) + '</pre>' +
+    (item.boundary ? '<p>适用条件　' + escape(item.boundary) + '</p>' : '') +
+    '<div class="row wrap">' + button('编辑条目', 'knowledgeEdit', 'secondary', item.id) +
+    (item.origin === 'file' ? button('打开本机原件', 'openKnowledgeFile', 'ghost', item.id) : '') +
+    (origin ? button('回到来源项目', 'knowledgeOrigin', 'ghost', item.id) : '') +
+    button(item.archived ? '恢复条目' : '归档条目', 'archiveKnowledge', 'text', item.id) + '</div>', true);
+}
 
 function formDialog(title, content, submit, options = {}) {
   modal.classList.toggle('wide', !!options.wide);
@@ -673,6 +706,74 @@ async function handle(name, id) {
     case 'dismiss': await call('clearNotice'); return;
     case 'new': changeNewProject(); return;
     case 'demo': await call('demo'); navigate('overview'); return;
+    case 'openWindow': return call(name, { view: id });
+    case 'workspaceSettings': return formDialog('本地工作区与看板',
+      field('threshold', '默认联想最低分', data.settings.threshold, { type: 'number' }) +
+      field('board', '团队看板地址（可留空）', data.settings.board), submitTo('saveWorkspaceSettings'),
+    { text: '看板在浏览器中打开。SciFlow 在系统应用数据目录保存科研资料。' });
+    case 'openLocalLibrary':
+    case 'openBoard': return call(name);
+    case 'importKnowledge': {
+      const item = await call(name);
+      if (item) showKnowledgeEntry(await call('knowledgeEntry', { id: item }));
+      return;
+    }
+    case 'knowledgeNew':
+      return formDialog('添加本地知识', studio.knowledgeForm(), submitTo('saveKnowledge'), { wide: true, submit: '保存到本机' });
+    case 'knowledgeEdit': {
+      const item = await call('knowledgeEntry', { id });
+      return formDialog('编辑本地知识', studio.knowledgeForm(item), submitTo('saveKnowledge', { id }),
+        { wide: true, submit: '保存修改' });
+    }
+    case 'knowledgeDetail': return showKnowledgeEntry(await call('knowledgeEntry', { id }));
+    case 'openKnowledgeFile': return call(name, { id });
+    case 'archiveKnowledge': {
+      const entry = await call('knowledgeEntry', { id });
+      await call(name, { id, archived: !entry.archived });
+      if (modal.open) modal.close();
+      return;
+    }
+    case 'knowledgeOrigin': {
+      const entry = await call('knowledgeEntry', { id });
+      await call('switch', { id: entry.source.projectId });
+      if (modal.open) modal.close();
+      if (output(entry.source.artifactId)) return findArtifact(entry.source.artifactId);
+      return navigate(entry.source.stage || 'overview');
+    }
+    case 'toggleKnowledgeArchive': ui.knowledgeArchived = !ui.knowledgeArchived; return render();
+    case 'associationForm':
+      return formDialog('关联早期科研工作', studio.matchForm(ui.association?.query ?? {}, data),
+        findAssociations, { wide: true, submit: '在本机检索' });
+    case 'associateProject': return findAssociations({ topic: p?.question || p?.scope || p?.name, threshold: data.settings.threshold });
+    case 'claimPrompt':
+      if (!claimRoles[id]) return;
+      return formDialog(claimRoles[id].title + '提示词',
+        field('prompt', '角色职责与输出要求', data.settings.claimPrompts[id] || claimRoles[id].prompt, { area: true, rows: 6 }),
+        submitTo('saveClaimPrompt', { role: id }), { wide: true });
+    case 'planTeam': return formDialog('准备 S2 命题协作', studio.planForm(data, ui), async form => {
+      const knowledgeIds = Object.keys(form).filter(name => name.startsWith('ref-')).map(name => name.slice(4));
+      ui.teamRun = await call('planClaimTeam', { ...form, knowledgeIds });
+      navigate('team');
+    }, { wide: true, submit: '分配角色' });
+    case 'showTeam': ui.teamRun = id; return render();
+    case 'runTeam': {
+      const run = p.claimTeams.find(item => item.id === id);
+      return formDialog('运行 ' + run.roles.length + ' 个角色',
+        field('provider', '执行方式', 'local', { choices: [['local', '本机规则协作'],
+          ...(p.provider === 'local' ? [] : [['project', providerNames[p.provider]]])] }) +
+        (p.provider === 'local' ? '' : check('allow', '调用所选模型时发送当前题面、选定摘录和这轮交接内容')),
+        submitTo('runClaimTeam', { id }), { submit: '开始运行',
+          text: run.entries.length ? '已选材料：' + run.entries.map(entry => entry.title).join('、') : '采用本轮题面和范围。' });
+    }
+    case 'approveTeam': {
+      const run = p.claimTeams.find(item => item.id === id);
+      const frame = run.roles[0]?.output, review = run.roles.at(-1)?.output;
+      return formDialog('记录科研判断', field('hypothesis', '我采用的待验证命题', review?.hypothesis || frame?.hypothesis || run.proposition,
+        { area: true, required: true }) + field('falsifier', '可能推翻命题的结果', review?.falsifier || frame?.falsifier,
+        { area: true, required: true }) + field('judgment', '我选择或排除了什么，依据是什么', '', { area: true, required: true }) +
+        field('boundary', '适用条件', run.scope, { area: true, rows: 2, required: true }),
+      submitTo('approveClaimTeam', { id }), { wide: true, submit: '写入项目和知识库' });
+    }
     case 'topicEdit': changeTopic(p); return;
     case 'searchPlan': changeSearch(p.searchPlan); return;
     case 'enableResearchChecks': return call(name);
@@ -819,6 +920,7 @@ async function handle(name, id) {
     case 'chooseCodex':
     case 'verify':
     case 'openExport': return call(name);
+    case 'exportClaims': return call(name);
     default: throw new Error('无法执行该操作。');
   }
 }
@@ -854,6 +956,8 @@ function receive(state) {
     ui.focus = '';
     ui.agents = {};
     ui.paperStatus = '';
+    ui.association = null;
+    ui.teamRun = '';
   }
   data = state;
   render(ui.active === state.active);

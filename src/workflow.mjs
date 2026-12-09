@@ -78,7 +78,7 @@ function brief(project, stage, inputs) {
     handoffs: inputs, evidence: usableEvidence(project).slice(-12).map(({ id, title, locator, relation, excerpt }) =>
       ({ id, title, locator, relation, excerpt: clean(excerpt, 900) })),
   };
-  if (stage === 'topic') Object.assign(data, { searchPlan: project.searchPlan, searches: project.searches,
+  if (stage === 'topic') Object.assign(data, { claims: project.claims ?? [], searchPlan: project.searchPlan, searches: project.searches,
     papers: project.papers.filter(p => p.status !== '排除').slice(-22).map(({ id, title, year, doi }) => ({ id, title, year, doi })),
     latestCandidates: project.artifacts.filter(item => item.stage === 'topic' && item.body.question).slice(-2).map(item =>
       ({ id: item.id, question: item.body.question, hypothesis: item.body.hypothesis, assessment: item.body.summary })) });
@@ -173,6 +173,8 @@ function product(store, p, stage, inputs, advice) {
   if (stage === 'topic') result.summary = [p.question, '论断：' + p.hypothesis,
     '采用原文证据 ' + usableEvidence(p).length + ' 张，检索日志 ' + p.searches.length + ' 轮。',
     activeEvidenceDecision(p)?.coverage, p.topicNote, p.searchPlan.stopReason].filter(Boolean).join('\n');
+  if (stage === 'topic' && p.claims?.length) result.claims = p.claims.map(({ id, statement, status, falsifier }) =>
+    ({ id, statement, status, falsifier }));
   if (stage === 'method') result.summary = (p.links.length ? p.links.map(link => link.reason + '；验证：' + link.test).join('\n') :
     p.methods.map(card => card.title + ' · ' + card.conditions).join('\n')) +
     '\n冻结方案 ' + p.protocol.id + '，登记 ' + p.datasets.map(item => sourceNames[item.kind] + '「' + item.name + '」').join('、') + '。';
