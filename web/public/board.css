@@ -170,7 +170,9 @@ summary { cursor: pointer }
 .notice.error { background: #7e352b }
 .login-screen { min-height: 100dvh; display: grid; place-items: center; padding: 22px; background: radial-gradient(ellipse at 20% 8%,#edeefe 0%,transparent 44%),var(--bg) }
 .login-card { width: min(440px,100%); background: var(--paper); padding: 25px; border: 1px solid var(--line); border-radius: 16px }
-.login-card h1 { font-size: 26px; margin-top: 20px }
+.login-brand { display: flex; align-items: center; justify-content: space-between; gap: 12px }
+.login-mascot { display: block; width: clamp(90px, 22vw, 128px); height: auto }
+.login-card h1 { font-size: 26px; margin-top: 12px }
 .login-card p { margin: 6px 0 14px; color: var(--muted) }
 .login-card .editor { margin-top: 18px }
 .mobile-columns { display: none }

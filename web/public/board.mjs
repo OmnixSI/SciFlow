@@ -104,7 +104,8 @@ function signOutView(note = '') {
   ui.live = false;
   closeDrawer();
   if (modal.open) modal.close();
-  root.innerHTML = `<main class="login-screen"><div class="login-card">${brand}<h1>登录科研工作区</h1>
+  root.innerHTML = `<main class="login-screen"><div class="login-card">
+    <div class="login-brand">${brand}<img class="login-mascot" src="/sciflow-pigeon.png" width="128" height="128" alt=""></div><h1>登录科研工作区</h1>
     <p>管理课题任务并连接自己的执行设备。</p>
     <form class="editor" id="login-form">
       ${formField('工作区密码', '<input name="password" type="password" autocomplete="current-password" maxlength="256" required>')}

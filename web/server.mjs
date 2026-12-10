@@ -11,6 +11,7 @@ const files = new Map([
   ['/board.css', [path.join(publicDir, 'board.css'), 'text/css; charset=utf-8']],
   ['/board.mjs', [path.join(publicDir, 'board.mjs'), 'text/javascript; charset=utf-8']],
   ['/favicon.svg', [path.join(publicDir, 'favicon.svg'), 'image/svg+xml']],
+  ['/sciflow-pigeon.png', [path.join(publicDir, 'sciflow-pigeon.png'), 'image/png']],
   ['/fonts/HarmonyOS_Sans_SC_Black.ttf', [fileURLToPath(new URL('../ui/fonts/HarmonyOS_Sans_SC_Black.ttf', import.meta.url)), 'font/ttf']],
 ]);
 const loopback = new Set(['127.0.0.1', 'localhost', '::1', '[::1]']);

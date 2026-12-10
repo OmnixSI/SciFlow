@@ -1,6 +1,6 @@
 {
   "name": "sciflow-desktop",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "private": true,
   "description": "SciFlow local research workspace",
   "author": "OmnixSI",
@@ -44,6 +44,8 @@
       "ui/style.css",
       "ui/bundle.mjs*",
       "ui/fonts/**/*",
+      "web/public/favicon.svg",
+      "web/public/sciflow-pigeon.png",
       "modules/**/*",
       "resources/research-model/**/*",
       "resources/bge-license.txt",

@@ -26,6 +26,7 @@ const windowViews = new Set(['overview', 'knowledge', 'team', 'settings', 'modul
 const mac = process.platform === 'darwin';
 const views = new Map([
   ['/ui/index.html', 'text/html'], ['/ui/style.css', 'text/css'],
+  ['/web/public/favicon.svg', 'image/svg+xml'], ['/web/public/sciflow-pigeon.png', 'image/png'],
   ['/ui/bundle.mjs', 'text/javascript'], ['/ui/fonts/HarmonyOS_Sans_SC_Black.ttf', 'font/ttf'],
 ]);
 protocol.registerSchemesAsPrivileged([

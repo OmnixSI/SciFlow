@@ -56,13 +56,18 @@ function navigate(view) {
   render(false);
 }
 
-function hero(eyebrow, title, text, suffix = '') {
-  return '<header class="page-head"><div><div class="eyebrow">' + escape(eyebrow) + '</div><h1>' + escape(title) +
-    '</h1><p>' + escape(text) + '</p></div><div class="head-actions">' + suffix + '</div></header>';
+function hero(eyebrow, title, text, suffix = '', mascot = false) {
+  const copy = '<div class="eyebrow">' + escape(eyebrow) + '</div><h1>' + escape(title) + '</h1><p>' + escape(text) + '</p>';
+  const actions = '<div class="head-actions">' + suffix + '</div>';
+  if (mascot) {
+    return '<header class="page-head page-head--mascot"><div>' + copy + actions + '</div>' +
+      '<img class="page-mascot" src="/web/public/sciflow-pigeon.png" width="1254" height="1254" alt=""></header>';
+  }
+  return '<header class="page-head"><div>' + copy + '</div>' + actions + '</header>';
 }
 
 function landing() {
-  return '<div class="welcome">' + hero('本地科研工作台', '开始一项研究', '把论文、数据和 Agent 会话放到同一个可追溯的流程中。') +
+  return '<div class="welcome">' + hero('本地科研工作台', '开始一项研究', '把论文、数据和 Agent 会话放到同一个可追溯的流程中。', '', true) +
     '<div class="welcome-grid">' +
       card('新研究项目', '<p>从已有题目或研究方向开始。选择证据、输入实验资料，再运行后续阶段。</p>' +
         button('新建研究', 'new', 'primary')) +
@@ -143,7 +148,7 @@ function overview(p) {
   return hero(p.demo ? '教学样例 · 有题入口 A' : '研究项目 · ' + (p.route === 'B' ? '无题入口 B' : '有题入口 A'), p.name,
     p.question || p.scope || '从研究问题和现有资料开始。', tag(providerNames[p.provider], 'green') +
       (p.question || p.scope ? button('一键联想当前课题', 'associateProject', 'secondary') : '') +
-      button('打开命题协作', 'navigate', 'ghost', 'team')) +
+      button('打开命题协作', 'navigate', 'ghost', 'team'), true) +
     card('科研主流程', road(p), '<span class="detail">' + Object.keys(p.selected).length + ' 个阶段已有交接成果</span>', 'road-panel') +
     '<div class="overview-grid">' + card('会话与交接链', graph(p) +
       '<div class="legend"><span><i class="legend-line adopted-line"></i>已采用且下游已读取</span><span><i class="legend-line"></i>候选交接</span><span><i class="legend-line parent-line"></i>继承摘要</span></div>' +

@@ -109,7 +109,7 @@ function Navigation({ view, project, projects, job, version, caseCount }) {
   return (
     <Box component="aside" className="sidebar">
       <div className="brand">
-        <span className="brand-icon" aria-hidden="true">S</span>
+        <img className="brand-icon" src="/web/public/favicon.svg" width={43} height={43} alt="" />
         <div><strong>SciFlow</strong><span>研路</span></div>
       </div>
       {project && <div className="project-switch">
