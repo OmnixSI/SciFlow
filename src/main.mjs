@@ -1,4 +1,4 @@
-import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, net, protocol, safeStorage, shell } from 'electron';
+import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeImage, net, protocol, safeStorage, shell, Tray } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomBytes } from 'node:crypto';
@@ -19,11 +19,15 @@ import { associateKnowledge, knowledgeFormats, knowledgeList, readKnowledgeFile,
 import { makeSemanticSearch, semanticAvailable } from './semantic.mjs';
 import { approveClaimTeam, claimRoles, createClaimPlan, runClaimPlan } from './claim-team.mjs';
 import { BoardConnector, boardOrigin } from './board-connector.mjs';
+import { normalizeAppearance, resolveAppearance, validateAppearance } from './appearance.mjs';
 
 let window, store, semanticSearch, keysFile, boardConnector, account = '', claudeAccount = '', job = null, notice = null, lastExport = '';
+let tray;
 const windows = new Set();
+const hiddenWindows = new Set();
 const windowViews = new Set(['overview', 'knowledge', 'team', 'settings', 'modules', 'webBoard', ...stages.map(stage => stage.id)]);
 const mac = process.platform === 'darwin';
+const mascotPath = fileURLToPath(new URL('../web/public/sciflow-pigeon.png', import.meta.url));
 const views = new Map([
   ['/ui/index.html', 'text/html'], ['/ui/style.css', 'text/css'],
   ['/web/public/favicon.svg', 'image/svg+xml'], ['/web/public/sciflow-pigeon.png', 'image/png'],
@@ -55,7 +59,7 @@ function projection() {
     settings: { model: store.state.settings.model, codex: store.state.settings.codex, account, claudeAccount,
       deepseek: fs.existsSync(keysFile) || !!process.env.DEEPSEEK_API_KEY, researchPath: store.root,
       board: store.state.settings.board || '', threshold: store.state.settings.threshold ?? 60,
-      claimPrompts: store.state.settings.claimPrompts ?? {} },
+      claimPrompts: store.state.settings.claimPrompts ?? {}, appearance: normalizeAppearance(store.state.settings.appearance) },
     knowledge: knowledgeList(store.state), semantic: semanticAvailable(),
     skills: listSkills(store), job: job ? { text: job.text, stage: job.stage, stopping: job.controller.signal.aborted } : null,
     boardConnector: boardConnector?.view() ?? null,
@@ -385,6 +389,18 @@ async function chooseDirectory(owner = window) {
 
 async function dispatch(action, form, owner) {
   if (action === 'init') return projection();
+  if (action === 'saveAppearance') {
+    const appearance = validateAppearance(form);
+    return store.update(state => { state.settings.appearance = appearance; });
+  }
+  if (action === 'windowControl') {
+    switch (form.id) {
+      case 'close': return owner.close();
+      case 'minimize': return owner.minimize();
+      case 'hide': return hideWorkspaceWindow(owner);
+      default: throw new Error('找不到这个窗口操作。');
+    }
+  }
   if (action === 'catalog') return catalog;
   if (action === 'skillSource') return skillSource(store, form.id);
   if (action === 'checkCalculation') {
@@ -726,15 +742,48 @@ function boardUrl(value) {
   return url.href;
 }
 
-function openWorkspaceWindow(view = 'overview', separate = false) {
-  if (!separate && window && !window.isDestroyed()) {
-    if (window.isMinimized()) window.restore();
-    window.focus();
-    return;
+function forgetHiddenWindow(current) {
+  hiddenWindows.delete(current);
+  if (hiddenWindows.size === 0 && tray) {
+    tray.destroy();
+    tray = undefined;
   }
+}
+
+function showWorkspaceWindow(current) {
+  forgetHiddenWindow(current);
+  if (current.isMinimized()) current.restore();
+  if (!current.isVisible()) current.show();
+  current.focus();
+}
+
+function restoreWorkspace() {
+  const current = [...hiddenWindows].at(-1);
+  if (current) showWorkspaceWindow(current);
+  else openWorkspaceWindow();
+}
+
+function hideWorkspaceWindow(current) {
+  if (!tray) {
+    const icon = nativeImage.createFromPath(mascotPath).resize({ width: 24, height: 24 });
+    tray = new Tray(icon);
+    tray.setToolTip('SciFlow · 恢复隐藏窗口');
+    tray.setContextMenu(Menu.buildFromTemplate([
+      { label: '显示 SciFlow', click: restoreWorkspace },
+      { label: '退出 SciFlow', click: () => app.quit() },
+    ]));
+    tray.on('click', restoreWorkspace);
+  }
+  hiddenWindows.add(current);
+  current.hide();
+}
+
+function openWorkspaceWindow(view = 'overview', separate = false) {
+  if (!separate && window && !window.isDestroyed()) return showWorkspaceWindow(window);
   const current = new BrowserWindow({
     width: 1450, height: 940, minWidth: 950, minHeight: 660,
-    title: 'SciFlow · 研路', backgroundColor: '#f0f3fa', autoHideMenuBar: true,
+    title: 'SciFlow · 研路', icon: mascotPath, frame: false, roundedCorners: true, show: false,
+    backgroundColor: resolveAppearance(store.state.settings.appearance).wash, autoHideMenuBar: true,
     webPreferences: { preload: fileURLToPath(new URL('./preload.cjs', import.meta.url)),
       contextIsolation: true, sandbox: true, nodeIntegration: false },
   });
@@ -743,7 +792,9 @@ function openWorkspaceWindow(view = 'overview', separate = false) {
   current.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   current.webContents.on('will-navigate', event => event.preventDefault());
   current.webContents.session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
+  current.once('ready-to-show', () => current.show());
   current.on('closed', () => {
+    forgetHiddenWindow(current);
     windows.delete(current);
     if (window === current) window = windows.values().next().value;
   });
@@ -799,8 +850,8 @@ app.whenReady().then(() => {
       return { ok: false, error: clean(error.message || '操作失败', 600) };
     }
   });
-  app.on('second-instance', () => openWorkspaceWindow());
-  if (mac) app.on('activate', () => openWorkspaceWindow());
+  app.on('second-instance', restoreWorkspace);
+  if (mac) app.on('activate', restoreWorkspace);
   openWorkspaceWindow();
 }).catch(error => {
   dialog.showErrorBox('SciFlow 启动失败', clean(error.message, 600));

@@ -4,6 +4,7 @@ import { paintDialog, paintNotice, paintWorkspace } from './material.jsx';
 import { claimRoles } from '../src/claim-roles.mjs';
 import { studioViews } from './research-studio.mjs';
 import { boardClientView } from './board-client.mjs';
+import { editAppearance, paintAppearance } from './appearance.mjs';
 
 const root = document.querySelector('#app');
 const modal = document.querySelector('#dialog');
@@ -467,6 +468,7 @@ function settings() {
 function chosen(value, selected) { return value === selected ? tag('当前项目', 'green') : ''; }
 
 function render(keepScroll = true) {
+  paintAppearance(data.settings.appearance);
   const main = document.querySelector('#main');
   const scroll = keepScroll ? main?.scrollTop ?? 0 : 0;
   const p = data.project;
@@ -475,7 +477,7 @@ function render(keepScroll = true) {
     ui.view === 'webBoard' ? boardUi.view(data) : ui.view === 'modules' ? modulesPage() : ui.view === 'settings' ? settings() :
     p ? (stage ? stagePage(stage, p) : overview(p)) : landing();
   paintWorkspace(root, { view: ui.view, content, project: p, projects: data.projects, job: data.job,
-    version: data.version, caseCount: catalog?.cases.length ?? data.caseCount });
+    version: data.version, caseCount: catalog?.cases.length ?? data.caseCount, appearance: data.settings.appearance });
   root.setAttribute('aria-busy', 'false');
   document.querySelector('#main').scrollTop = scroll;
   if (p && ui.view === 'overview') requestAnimationFrame(() => traceCanvas(root, p));
@@ -710,6 +712,8 @@ async function handle(name, id) {
   switch (name) {
     case 'navigate': if (id === 'modules' && !catalog) catalog = await call('catalog'); navigate(id); return;
     case 'closeDialog': modal.close(); return;
+    case 'appearance': return editAppearance(formDialog, () => data.settings.appearance, options => call('saveAppearance', options));
+    case 'windowControl': return call('windowControl', { id });
     case 'dismiss': await call('clearNotice'); return;
     case 'new': changeNewProject(); return;
     case 'demo': await call('demo'); navigate('overview'); return;
