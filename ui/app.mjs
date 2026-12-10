@@ -3,6 +3,7 @@ import { drawPlot, traceCanvas } from './plots.mjs';
 import { paintDialog, paintNotice, paintWorkspace } from './material.jsx';
 import { claimRoles } from '../src/claim-roles.mjs';
 import { studioViews } from './research-studio.mjs';
+import { boardClientView } from './board-client.mjs';
 
 const root = document.querySelector('#app');
 const modal = document.querySelector('#dialog');
@@ -466,7 +467,7 @@ function render(keepScroll = true) {
   const p = data.project;
   const stage = stageOf(ui.view);
   const content = ui.view === 'knowledge' ? studio.knowledge(data, ui) : ui.view === 'team' ? studio.claimTeam(data, ui) :
-    ui.view === 'modules' ? modulesPage() : ui.view === 'settings' ? settings() :
+    ui.view === 'webBoard' ? boardUi.view(data) : ui.view === 'modules' ? modulesPage() : ui.view === 'settings' ? settings() :
     p ? (stage ? stagePage(stage, p) : overview(p)) : landing();
   paintWorkspace(root, { view: ui.view, content, project: p, projects: data.projects, job: data.job,
     version: data.version, caseCount: catalog?.cases.length ?? data.caseCount });
@@ -506,6 +507,7 @@ const check = (name, label, checked) => '<label class="check"><input name="' + n
 const fieldPair = (...fields) => '<div class="field-grid">' + fields.join('') + '</div>';
 const submitTo = (action, extra = {}) => async form => call(action, { ...form, ...extra });
 const studio = studioViews({ escape, button, tag, none, hero, card, field, fieldPair, check });
+const boardUi = boardClientView({ escape, button, tag, none, hero, card, field, fieldPair, check, time });
 
 async function findAssociations(form) {
   if (ui.localSearch) return;
@@ -713,6 +715,15 @@ async function handle(name, id) {
     { text: '看板在浏览器中打开。SciFlow 在系统应用数据目录保存科研资料。' });
     case 'openLocalLibrary':
     case 'openBoard': return call(name);
+    case 'pairWebBoard': return formDialog('连接网页看板', boardUi.pairForm(data),
+      submitTo('connectWebBoard'), { submit: '申请配对', wide: true });
+    case 'pauseWebBoard': return call(name, { paused: id === 'pause' });
+    case 'disconnectWebBoard': return formDialog('断开设备连接',
+      '<p>设备会停止接单，已保存的本机产物可继续查看。</p>',
+      submitTo(name), { submit: '断开连接' });
+    case 'openConnectedBoard':
+    case 'webBoardRunsFolder': return call(name);
+    case 'webBoardRun': return readDialog('本机运行结果', boardUi.run(await call(name, { id })), true);
     case 'importKnowledge': {
       const item = await call(name);
       if (item) showKnowledgeEntry(await call('knowledgeEntry', { id: item }));

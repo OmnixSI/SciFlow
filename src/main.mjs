@@ -18,10 +18,11 @@ import { activeEvidenceDecision, activeReviewDecision, confirmEvidence, recordRe
 import { associateKnowledge, knowledgeFormats, knowledgeList, readKnowledgeFile, saveKnowledge, setKnowledgeArchived } from './knowledge.mjs';
 import { makeSemanticSearch, semanticAvailable } from './semantic.mjs';
 import { approveClaimTeam, claimRoles, createClaimPlan, runClaimPlan } from './claim-team.mjs';
+import { BoardConnector, boardOrigin } from './board-connector.mjs';
 
-let window, store, semanticSearch, keysFile, account = '', claudeAccount = '', job = null, notice = null, lastExport = '';
+let window, store, semanticSearch, keysFile, boardConnector, account = '', claudeAccount = '', job = null, notice = null, lastExport = '';
 const windows = new Set();
-const windowViews = new Set(['overview', 'knowledge', 'team', 'settings', 'modules', ...stages.map(stage => stage.id)]);
+const windowViews = new Set(['overview', 'knowledge', 'team', 'settings', 'modules', 'webBoard', ...stages.map(stage => stage.id)]);
 const mac = process.platform === 'darwin';
 const views = new Map([
   ['/ui/index.html', 'text/html'], ['/ui/style.css', 'text/css'],
@@ -37,8 +38,8 @@ if (process.env.SCIFLOW_WORKSPACE_DIR) {
 }
 const io = {
   fetch: (url, init) => net.fetch(url.toString(), init),
-  key: () => fs.existsSync(keysFile) && safeStorage.isEncryptionAvailable()
-    ? safeStorage.decryptString(fs.readFileSync(keysFile))
+  key: async () => fs.existsSync(keysFile) && (await safeStorage.isAsyncEncryptionAvailable())
+    ? (await safeStorage.decryptStringAsync(fs.readFileSync(keysFile))).result
     : process.env.DEEPSEEK_API_KEY || '',
   progress: stage => {
     if (job) job.stage = stage;
@@ -56,6 +57,7 @@ function projection() {
       claimPrompts: store.state.settings.claimPrompts ?? {} },
     knowledge: knowledgeList(store.state), semantic: semanticAvailable(),
     skills: listSkills(store), job: job ? { text: job.text, stage: job.stage, stopping: job.controller.signal.aborted } : null,
+    boardConnector: boardConnector?.view() ?? null,
     notice, lastExport, version: app.getVersion(), caseCount: catalog.cases.length,
     waits: store.active ? Object.fromEntries(stages.map(stage => [stage.id, stageWait(store.active, stage.id)])) : {},
     checks: store.active?.guidedReview ? {
@@ -404,6 +406,29 @@ async function dispatch(action, form, owner) {
     openWorkspaceWindow(form.view, true);
     return;
   }
+  if (action === 'connectWebBoard') {
+    const providers = ['local'];
+    if (form.allowCodex === 'on') {
+      const status = await codexStatus(store.state.settings, AbortSignal.timeout(15000));
+      if (!status.ok) throw new Error(status.message);
+      providers.push('codex');
+    }
+    if (form.allowDeepSeek === 'on') {
+      if (!(await io.key())) throw new Error('请先在模型连接里保存 DeepSeek Key。');
+      providers.push('deepseek');
+    }
+    return boardConnector.pair({ ...form, providers, allowResults: form.allowResults === 'on',
+      knowledgeIds: Object.keys(form).filter(k => k.startsWith('board-ref-') && form[k] === 'on').map(k => k.slice(10)) });
+  }
+  if (action === 'pauseWebBoard') return boardConnector.pause(form.paused === true);
+  if (action === 'disconnectWebBoard') return boardConnector.disconnect();
+  if (action === 'webBoardRun') return boardConnector.readRun(form.id);
+  if (action === 'webBoardRunsFolder') return shell.openPath(boardConnector.runs);
+  if (action === 'openConnectedBoard') {
+    const url = boardConnector.view().connection?.origin;
+    if (!url) throw new Error('请先连接网页看板。');
+    return shell.openExternal(boardOrigin(url));
+  }
   if (action === 'knowledgeEntry') return getKnowledge(form.id);
   if (action === 'associateKnowledge') {
     const entries = structuredClone(store.state.knowledge ?? []);
@@ -465,7 +490,7 @@ async function dispatch(action, form, owner) {
       if (provider !== 'local' && form.allow !== 'on') throw new Error('请确认将题面和选定摘录发送给当前模型。');
       return start('S2 命题协作', 'topic', async signal => {
         await runClaimPlan(plan, { provider, config: store.state.settings, fetch: io.fetch,
-          key: provider === 'deepseek' ? io.key() : '', signal,
+          key: provider === 'deepseek' ? await io.key() : '', signal,
           commit: updated => {
             store.project(project.id, p => { p.claimTeams[p.claimTeams.findIndex(item => item.id === plan.id)] = updated; });
             refresh();
@@ -586,8 +611,8 @@ async function dispatch(action, form, owner) {
       const key = clean(form.key, 250);
       if (key) {
         if (!/^[a-zA-Z0-9_-]{12,250}$/.test(key)) throw new Error('API Key 格式有误。');
-        if (!safeStorage.isEncryptionAvailable()) throw new Error('系统密钥保护暂不可用，可通过环境变量提供 Key。');
-        writeAtomic(keysFile, safeStorage.encryptString(key));
+        if (!(await safeStorage.isAsyncEncryptionAvailable())) throw new Error('系统密钥保护暂不可用，可通过环境变量提供 Key。');
+        writeAtomic(keysFile, await safeStorage.encryptStringAsync(key));
       }
       store.update(state => { state.settings.model = model || 'deepseek-flash'; });
       return;
@@ -614,7 +639,7 @@ async function dispatch(action, form, owner) {
       if (!Object.hasOwn(providerNames, form.provider)) throw new Error('模型连接类型无效。');
       return start('用空白样例测试模型', '', async signal =>
         tell(await checkProvider(form.provider, io.fetch, store.state.settings,
-          form.provider === 'deepseek' ? io.key() : '', signal), 'success'));
+          form.provider === 'deepseek' ? await io.key() : '', signal), 'success'));
     case 'prepareClaude': {
       if (!store.active) throw new Error('请先选择研究项目。');
       return prepareClaudeHandoff(store, store.active.id, form.stage, form);
@@ -730,6 +755,21 @@ app.whenReady().then(() => {
   store = new Store(path.join(root, 'research'));
   semanticSearch = makeSemanticSearch(store.root);
   keysFile = path.join(root, 'credentials', mac ? 'deepseek.keychain' : 'deepseek.dpapi');
+  boardConnector = new BoardConnector({
+    directory: path.join(store.root, 'web-board'),
+    lock: async token => {
+      if (!(await safeStorage.isAsyncEncryptionAvailable())) throw new Error('系统凭据加密暂不可用。');
+      const bytes = await safeStorage.encryptStringAsync(token);
+      return bytes.toString('base64');
+    },
+    unlock: async encrypted => (await safeStorage.decryptStringAsync(Buffer.from(encrypted, 'base64'))).result,
+    research: id => {
+      const project = store.state.projects.find(item => item.id === id);
+      return project ? { project, state: store.state } : null;
+    },
+    key: io.key, modelFetch: io.fetch, notify: refresh,
+  });
+  boardConnector.start();
   protocol.handle('sciflow', async request => {
     const location = new URL(request.url);
     const type = views.get(location.pathname);
@@ -765,5 +805,5 @@ app.whenReady().then(() => {
   dialog.showErrorBox('SciFlow 启动失败', clean(error.message, 600));
   app.quit();
 });
-app.on('before-quit', () => job?.controller.abort());
+app.on('before-quit', () => { job?.controller.abort(); boardConnector?.stop(); });
 app.on('window-all-closed', () => { if (!mac) app.quit(); });

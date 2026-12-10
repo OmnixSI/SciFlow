@@ -1,6 +1,6 @@
 {
   "name": "sciflow-desktop",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "description": "SciFlow local research workspace",
   "author": "OmnixSI",
@@ -17,7 +17,8 @@
     "predist:win": "npm run prepare:semantic && npm run build:ui",
     "dist:win": "electron-builder --win portable --x64 --publish never",
     "predist:mac": "npm run prepare:semantic && npm run build:ui",
-    "dist:mac": "electron-builder --mac --arm64 --publish never"
+    "dist:mac": "electron-builder --mac --arm64 --publish never",
+    "start:board": "node web/server.mjs"
   },
   "devDependencies": {
     "@emotion/cache": "11.14.0",

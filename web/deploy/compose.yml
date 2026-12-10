@@ -1,0 +1,23 @@
+services:
+  board:
+    build: .
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp
+    ports:
+      - "127.0.0.1:${SCIFLOW_PUBLISHED_PORT:-8787}:8787"
+    environment:
+      SCIFLOW_PUBLIC_URL: "${SCIFLOW_PUBLIC_URL:?Set the public HTTPS URL in .env}"
+      SCIFLOW_ADMIN_PASSWORD: "${SCIFLOW_ADMIN_PASSWORD:-}"
+      SCIFLOW_PROJECT_NAME: "${SCIFLOW_PROJECT_NAME:-我的科研工作区}"
+    volumes:
+      - sciflow-data:/srv/sciflow/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8787/healthz').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+volumes:
+  sciflow-data:

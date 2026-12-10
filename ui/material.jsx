@@ -131,6 +131,7 @@ function Navigation({ view, project, projects, job, version, caseCount }) {
             aria-label={running ? '正在运行' : complete ? '已有交接' : '待完成'} />);
         })}
         <div className="side-rule" />
+        {navigate('webBoard', '网页设备连接')}
         {navigate('modules', '模块库', caseCount > 0 ? <span className="nav-count">{caseCount}</span> : null)}
         {navigate('settings', '模型连接')}
       </Box>
@@ -142,7 +143,7 @@ function Navigation({ view, project, projects, job, version, caseCount }) {
 export function paintWorkspace(parent, { view, content, project, projects, job, version, caseCount }) {
   const complete = Object.keys(project?.selected ?? {}).length;
   const title = stages.find(stage => stage.id === view)?.title ??
-    ({ overview: '项目路线', settings: '模型连接', modules: '模块库', knowledge: '本地知识库', team: '命题协作' })[view] ?? '项目路线';
+    ({ overview: '项目路线', settings: '模型连接', modules: '模块库', knowledge: '本地知识库', team: '命题协作', webBoard: '网页设备连接' })[view] ?? '项目路线';
   paint(parent, <>
     <CssBaseline />
     <Navigation {...{ view, project, projects, job, version, caseCount }} />
