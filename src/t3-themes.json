@@ -1,0 +1,123 @@
+{
+  "source": "https://t3themes.com/",
+  "order": "Most liked",
+  "capturedAt": "2026-12-10T10:02:12.475Z",
+  "sourceCommit": "060c95f64dbcfdc368784ea71baf687af1a12329",
+  "themes": [
+    { "id":"nier-automata", "label":"NieR: Automata", "author":"SunkenInTime", "likes":19,
+      "variants": {
+        "dark": {"wash":"#282620", "canvas":"#2f2d26", "paper":"#36342c", "overlay":"#403e35", "ink":"#d1cdb7", "muted":"#a8a593", "line":"#4f4d45", "accent":"#d1cdb7", "accentText":"#2f2d26", "tint":"#3d3b33", "selection":"#3d3b33"},
+        "light": {"wash":"#bfbba4", "canvas":"#ccc8b1", "paper":"#c6c2ab", "overlay":"#d7d3bf", "ink":"#211f1b", "muted":"#4d4b3f", "line":"#a29e89", "accent":"#211f1b", "accentText":"#dcd8c2", "tint":"#c1bda5", "selection":"#aeaa93"}
+      }
+    },
+    { "id":"koi-pond", "label":"Koi Pond", "author":"Dwite", "likes":10,
+      "variants": {
+        "dark": {"wash":"#03211b", "canvas":"#061319", "paper":"#061815", "overlay":"#132622", "ink":"#daf6ef", "muted":"#748988", "line":"#1c3e38", "accent":"#5ee0c8", "accentText":"#241523", "tint":"#003930", "selection":"#003c33"},
+        "light": {"wash":"#cfebe7", "canvas":"#e7f7f1", "paper":"#dff3f0", "overlay":"#cbdfdc", "ink":"#081a18", "muted":"#5f706d", "line":"#b4d3cf", "accent":"#1f8f86", "accentText":"#000000", "tint":"#b2e4de", "selection":"#a7dfd8"}
+      }
+    },
+    { "id":"pangolin-grove", "label":"Pangolin Grove", "author":"ngthaotrang", "likes":8,
+      "variants": {
+        "dark": {"wash":"#2e2218", "canvas":"#1c1a18", "paper":"#241c15", "overlay":"#332a23", "ink":"#f9ece0", "muted":"#918a82", "line":"#4e3f32", "accent":"#c79568", "accentText":"#241523", "tint":"#4c3520", "selection":"#50371f"}
+      }
+    },
+    { "id":"t3-soft", "label":"T3 Soft", "author":"octanethegenio", "likes":8,
+      "variants": {
+        "dark": {"wash":"#1c1c1c", "canvas":"#141414", "paper":"#1b1b1b", "overlay":"#1b1b1b", "ink":"#f5f5f5", "muted":"#8e8e8e", "line":"#242424", "accent":"#346bf1", "accentText":"#ffffff", "tint":"#1e1e1e", "selection":"#2a2a2a"},
+        "light": {"wash":"#efefef", "canvas":"#f6f6f6", "paper":"#fbfbfb", "overlay":"#fbfbfb", "ink":"#27272a", "muted":"#696973", "line":"#e0e0e3", "accent":"#1b4ed8", "accentText":"#ffffff", "tint":"#ededee", "selection":"#f8f8f8"}
+      }
+    },
+    { "id":"vesper", "label":"Vesper", "author":"PunGrumpy", "likes":7,
+      "variants": {
+        "dark": {"wash":"#101010", "canvas":"#101010", "paper":"#101010", "overlay":"#1c1c1c", "ink":"#ffffff", "muted":"#a0a0a0", "line":"#1c1c1c", "accent":"#ffc799", "accentText":"#000000", "tint":"#161616", "selection":"#232323"}
+      }
+    },
+    { "id":"whirl", "label":"Whirl", "author":"saltjsx", "likes":7,
+      "variants": {
+        "dark": {"wash":"#131313", "canvas":"#131313", "paper":"#1c1c1c", "overlay":"#262627", "ink":"#f0f0f0", "muted":"#888888", "line":"#2a2a2b", "accent":"#dedede", "accentText":"#161616", "tint":"#383838", "selection":"#252526"},
+        "light": {"wash":"#f3f3f4", "canvas":"#f3f3f4", "paper":"#ffffff", "overlay":"#ffffff", "ink":"#141414", "muted":"#696969", "line":"#dcdcdd", "accent":"#0f0f0f", "accentText":"#fafafa", "tint":"#ebebeb", "selection":"#ffffff"}
+      }
+    },
+    { "id":"snow", "label":"Snow", "author":"itsthecsguy", "likes":5,
+      "variants": {
+        "dark": {"wash":"#09090b", "canvas":"#050506", "paper":"#111214", "overlay":"#1f2023", "ink":"#e8eaee", "muted":"#9a9ca3", "line":"#26282c", "accent":"#a9d1ff", "accentText":"#06121f", "tint":"#112234", "selection":"#112439"}
+      }
+    },
+    { "id":"nightly", "label":"Nightly", "author":"germondai", "likes":5,
+      "variants": {
+        "dark": {"wash":"#000000", "canvas":"#000000", "paper":"#111111", "overlay":"#111111", "ink":"#f5f5f5", "muted":"#818181", "line":"#191919", "accent":"#6555a8", "accentText":"#faf7ff", "tint":"#141414", "selection":"#111111"},
+        "light": {"wash":"#fafafa", "canvas":"#fcfcfc", "paper":"#ffffff", "overlay":"#ffffff", "ink":"#27272a", "muted":"#71717b", "line":"#e4e4e7", "accent":"#5e4e9c", "accentText":"#ffffff", "tint":"#f4f4f5", "selection":"#ffffff"}
+      }
+    },
+    { "id":"stillwater", "label":"Stillwater", "author":"AkiVonAkira", "likes":5,
+      "variants": {
+        "dark": {"wash":"#1a1c1d", "canvas":"#1d2021", "paper":"#222526", "overlay":"#1a1c1d", "ink":"#ebdbb2", "muted":"#8f8f99", "line":"#3c3836", "accent":"#5aa8b4", "accentText":"#1d2021", "tint":"#2a3a3c", "selection":"#2a3a3c"},
+        "light": {"wash":"#ebe4d8", "canvas":"#f4efe6", "paper":"#ebe4d8", "overlay":"#ffffff", "ink":"#3c3836", "muted":"#6a6656", "line":"#d5cbb8", "accent":"#3d7a88", "accentText":"#f8f8f2", "tint":"#dce8ea", "selection":"#dce8ea"}
+      }
+    },
+    { "id":"inkgrid", "label":"Inkgrid", "author":"juninaba", "likes":4,
+      "variants": {
+        "dark": {"wash":"#15181c", "canvas":"#121417", "paper":"#1b1f24", "overlay":"#21262c", "ink":"#eff3f5", "muted":"#9aa3ab", "line":"#3f4852", "accent":"#a78bfa", "accentText":"#12101a", "tint":"#2a2244", "selection":"#292242"},
+        "light": {"wash":"#f5f7f8", "canvas":"#f5f7f8", "paper":"#ffffff", "overlay":"#ffffff", "ink":"#181a1b", "muted":"#55585b", "line":"#aeb6be", "accent":"#7f3bf3", "accentText":"#ffffff", "tint":"#eeecff", "selection":"#eeecff"}
+      }
+    },
+    { "id":"sundown", "label":"Sundown", "author":"sheawilson0", "likes":4,
+      "variants": {
+        "dark": {"wash":"#050505", "canvas":"#000000", "paper":"#0a0a0a", "overlay":"#141414", "ink":"#f5f5f5", "muted":"#8f8f8f", "line":"#171717", "accent":"#346bf1", "accentText":"#ffffff", "tint":"#1a1a1a", "selection":"#171717"},
+        "light": {"wash":"#e8eef9", "canvas":"#eef3fb", "paper":"#f4f7fc", "overlay":"#ffffff", "ink":"#13203a", "muted":"#4a5a78", "line":"#d3d9e3", "accent":"#346bf1", "accentText":"#ffffff", "tint":"#dfe8fd", "selection":"#f7fafd"}
+      }
+    },
+    { "id":"purple-storm", "label":"Purple Storm", "author":"NotOfficer", "likes":4,
+      "variants": {
+        "dark": {"wash":"#0c070e", "canvas":"#0a050c", "paper":"#0f0813", "overlay":"#140f16", "ink":"#f1f5f9", "muted":"#847d82", "line":"#201423", "accent":"#6b1a81", "accentText":"#fffaff", "tint":"#1f0629", "selection":"#1f1721"}
+      }
+    },
+    { "id":"claude-soft", "label":"Claude Soft", "author":"stormluke", "likes":4,
+      "variants": {
+        "dark": {"wash":"#252523", "canvas":"#2d2d2b", "paper":"#323230", "overlay":"#3a3a37", "ink":"#f3f2ee", "muted":"#a8a69e", "line":"#3e3e3a", "accent":"#d97757", "accentText":"#ffffff", "tint":"#3a3a37", "selection":"#343432"},
+        "light": {"wash":"#fcfcfb", "canvas":"#fcfcfb", "paper":"#ffffff", "overlay":"#ffffff", "ink":"#131313", "muted":"#898781", "line":"#e3e3e2", "accent":"#d97757", "accentText":"#ffffff", "tint":"#f0f0ef", "selection":"#edece9"}
+      }
+    },
+    { "id":"snowfall", "label":"Snowfall", "author":"imranbarbhuiya", "likes":3,
+      "variants": {
+        "dark": {"wash":"#0a0f18", "canvas":"#070b12", "paper":"#0e1420", "overlay":"#172031", "ink":"#e9eff7", "muted":"#8b98ad", "line":"#1c2638", "accent":"#8ecbff", "accentText":"#06121f", "tint":"#14233a", "selection":"#172540"},
+        "light": {"wash":"#eaf1f9", "canvas":"#f2f6fb", "paper":"#ffffff", "overlay":"#ffffff", "ink":"#16202e", "muted":"#5b6a80", "line":"#d6e1ee", "accent":"#2f74c0", "accentText":"#ffffff", "tint":"#e1edfa", "selection":"#d7e6f7"}
+      }
+    },
+    { "id":"claude", "label":"Claude", "author":"timvdhoorn", "likes":3,
+      "variants": {
+        "dark": {"wash":"#0e0e0e", "canvas":"#151515", "paper":"#1a1a1a", "overlay":"#20201f", "ink":"#f9f9f7", "muted":"#898781", "line":"#2d2d2d", "accent":"#d97757", "accentText":"#ffffff", "tint":"#262626", "selection":"#1d1d1e"},
+        "light": {"wash":"#fcfcfb", "canvas":"#fcfcfb", "paper":"#ffffff", "overlay":"#ffffff", "ink":"#131313", "muted":"#898781", "line":"#e3e3e2", "accent":"#d97757", "accentText":"#ffffff", "tint":"#f0f0ef", "selection":"#edece9"}
+      }
+    },
+    { "id":"neon-beige", "label":"Neon beige", "author":"sabraman", "likes":3,
+      "variants": {
+        "dark": {"wash":"#2b003d", "canvas":"#12001f", "paper":"#071a14", "overlay":"#21003d", "ink":"#ffffff", "muted":"#ff668c", "line":"#00ccff", "accent":"#00ffff", "accentText":"#000000", "tint":"#410041", "selection":"#00ccff"},
+        "light": {"wash":"#ff1493", "canvas":"#ff00ff", "paper":"#00ff7f", "overlay":"#8a2be2", "ink":"#000000", "muted":"#ff0000", "line":"#0000ff", "accent":"#00ffff", "accentText":"#000000", "tint":"#ff00ff", "selection":"#00ffff"}
+      }
+    },
+    { "id":"unusable", "label":"Unusable", "author":"sabraman", "likes":3,
+      "variants": {
+        "dark": {"wash":"#000000", "canvas":"#000000", "paper":"#000000", "overlay":"#000000", "ink":"#000000", "muted":"#000000", "line":"#000000", "accent":"#000000", "accentText":"#000000", "tint":"#000000", "selection":"#000000"},
+        "light": {"wash":"#ffffff", "canvas":"#ffffff", "paper":"#ffffff", "overlay":"#ffffff", "ink":"#ffffff", "muted":"#ffffff", "line":"#ffffff", "accent":"#ffffff", "accentText":"#ffffff", "tint":"#ffffff", "selection":"#ffffff"}
+      }
+    },
+    { "id":"tokyo-night", "label":"Tokyo Night", "author":"pantharshit007", "likes":3,
+      "variants": {
+        "dark": {"wash":"#16161e", "canvas":"#1a1b26", "paper":"#16161e", "overlay":"#202330", "ink":"#c0caf5", "muted":"#787c99", "line":"#292e42", "accent":"#7aa2f7", "accentText":"#1a1b26", "tint":"#3d59a1", "selection":"#202330"},
+        "light": {"wash":"#d6d8df", "canvas":"#e6e7ed", "paper":"#d6d8df", "overlay":"#ffffff", "ink":"#343b59", "muted":"#707280", "line":"#c1c2c7", "accent":"#2959aa", "accentText":"#ffffff", "tint":"#c5d4f0", "selection":"#c5d4f0"}
+      }
+    },
+    { "id":"comic-pop", "label":"Comic Pop", "author":"abayxxx", "likes":2,
+      "variants": {
+        "dark": {"wash":"#0c0d1f", "canvas":"#11122a", "paper":"#181a38", "overlay":"#1b1d3d", "ink":"#fdf6e3", "muted":"#b3b0c8", "line":"#fdf6e3", "accent":"#ff4650", "accentText":"#ffffff", "tint":"#3d1530", "selection":"#1b1d3d"},
+        "light": {"wash":"#fdf6e3", "canvas":"#fdf6e3", "paper":"#ffffff", "overlay":"#ffffff", "ink":"#111111", "muted":"#4a4a4a", "line":"#111111", "accent":"#e3262f", "accentText":"#ffffff", "tint":"#ffe0e0", "selection":"#ffe9a8"}
+      }
+    },
+    { "id":"ice-chart", "label":"Ice Chart", "author":"tiliakoos", "likes":2,
+      "variants": {
+        "light": {"wash":"#95a8b6", "canvas":"#a8bbca", "paper":"#bbcad6", "overlay":"#c9d5de", "ink":"#0c1a26", "muted":"#2b3a47", "line":"#00a6ff", "accent":"#ffe600", "accentText":"#1a1600", "tint":"#6dffcf", "selection":"#6dffcf"}
+      }
+    }
+  ]
+}

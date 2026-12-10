@@ -19,7 +19,7 @@ import { associateKnowledge, knowledgeFormats, knowledgeList, readKnowledgeFile,
 import { makeSemanticSearch, semanticAvailable } from './semantic.mjs';
 import { approveClaimTeam, claimRoles, createClaimPlan, runClaimPlan } from './claim-team.mjs';
 import { BoardConnector, boardOrigin } from './board-connector.mjs';
-import { normalizeAppearance, resolveAppearance, validateAppearance } from './appearance.mjs';
+import { appearanceVariables, normalizeAppearance, resolveAppearance, validateAppearance } from './appearance.mjs';
 
 let window, store, semanticSearch, keysFile, boardConnector, account = '', claudeAccount = '', job = null, notice = null, lastExport = '';
 let tray;
@@ -391,7 +391,10 @@ async function dispatch(action, form, owner) {
   if (action === 'init') return projection();
   if (action === 'saveAppearance') {
     const appearance = validateAppearance(form);
-    return store.update(state => { state.settings.appearance = appearance; });
+    store.update(state => { state.settings.appearance = appearance; });
+    const palette = resolveAppearance(appearance);
+    for (const current of windows) if (!current.isDestroyed()) current.setBackgroundColor(palette.wash);
+    return;
   }
   if (action === 'windowControl') {
     switch (form.id) {
@@ -829,7 +832,10 @@ app.whenReady().then(() => {
     const asset = new URL('..' + location.pathname, import.meta.url);
     if (location.pathname === '/ui/index.html') {
       const nonce = randomBytes(18).toString('base64');
-      const html = (await fs.promises.readFile(asset, 'utf8')).replace('__STYLE_NONCE__', nonce);
+      const palette = resolveAppearance(store.state.settings.appearance);
+      const style = Object.entries(appearanceVariables(palette)).map(([name, value]) => name + ':' + value).join(';');
+      const html = (await fs.promises.readFile(asset, 'utf8')).replaceAll('__STYLE_NONCE__', nonce)
+        .replace('__INITIAL_SCHEME__', palette.scheme).replace('__INITIAL_THEME__', style);
       const policy = "default-src 'self'; script-src 'self'; style-src 'self' 'nonce-" + nonce +
         "'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'";
       return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': policy } });

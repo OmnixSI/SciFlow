@@ -164,6 +164,7 @@ function Navigation({ view, project, projects, job, version, caseCount }) {
 
 export function paintWorkspace(parent, { view, content, project, projects, job, version, caseCount, appearance }) {
   const complete = Object.keys(project?.selected ?? {}).length;
+  const themeChoice = appearanceThemes[appearance?.mode];
   const title = stages.find(stage => stage.id === view)?.title ??
     ({ overview: '项目路线', settings: '模型连接', modules: '模块库', knowledge: '本地知识库', team: '命题协作', webBoard: '网页设备连接' })[view] ?? '项目路线';
   paint(parent, <>
@@ -185,7 +186,7 @@ export function paintWorkspace(parent, { view, content, project, projects, job, 
         <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }} className="toolbar-actions">
           <Button data-do="appearance" variant="text" aria-label="外观设置" title="外观设置"
             startIcon={<LineIcon path="M4.2 11.2C2 7.9 5.5 3.5 10 3.5c4 0 7.2 2.8 7.2 6.1 0 2.3-1.3 3.2-3.4 3.2h-.9a1.2 1.2 0 0 0-1 1.9c.8 1.2.2 2.2-1.3 2.2-2.6 0-4.7-2.9-6.4-5.7ZM6.8 8.4h.01M10.2 6.8h.01m3.3 1.6h.01" />}>
-            {appearance?.mode === 'standard' ? '外观' : (appearanceThemes[appearance?.mode]?.label ?? '外观')}
+            {appearance?.mode === 'standard' || themeChoice?.communityId ? '外观' : (themeChoice?.label ?? '外观')}
           </Button>
           {project && <Chip size="small" variant="outlined" className="top-progress"
             label={complete + ' / ' + stages.length + ' 阶段'} />}

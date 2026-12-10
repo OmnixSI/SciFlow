@@ -967,9 +967,11 @@ document.addEventListener('keydown', event => {
     ui.query = event.target.value.trim(); ui.page = 0; render();
   }
 });
-window.addEventListener('resize', () => {
+function redrawTrace() {
   if (data?.project && ui.view === 'overview') traceCanvas(root, data.project);
-});
+}
+window.addEventListener('resize', redrawTrace);
+document.documentElement.addEventListener('sciflow:appearance', redrawTrace);
 
 function receive(state) {
   if (data && state.active !== data.active) {
