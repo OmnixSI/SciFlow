@@ -216,7 +216,8 @@ export function compatibility(from, to) {
 }
 
 export function saveDraft(project, draft, artifactId = '') {
-  if (project.draft) project.draftHistory.push(project.draft);
+  const previous = project.draft;
+  if (previous) project.draftHistory.push(previous);
   const id = newId('draft');
   project.draft = { id, at: now(), artifactId,
     title: clean(draft.title, 300), abstract: clean(draft.abstract, 3000), keywords: clean(draft.keywords, 400),
@@ -225,6 +226,16 @@ export function saveDraft(project, draft, artifactId = '') {
     const section = draft.sections?.find(part => part.key === key);
     return { key, text: clean(section?.text), refs: [...new Set((section?.refs ?? []).map(value => clean(value, 100)))] };
   }), stale: false };
+  // A citation on an edited statement must be checked again. Keep the old
+  // anchor alongside the new draft if the text is missing or ambiguous.
+  for (const link of (project.passageLinks ?? []).filter(x => previous && x.draftId === previous.id && !x.removedAt)) {
+    const text = project.draft.sections.find(part => part.key === link.section)?.text ?? '';
+    const first = text.indexOf(link.quote);
+    const unchanged = previous.sections.find(part => part.key === link.section)?.text === text;
+    const start = unchanged ? link.start : first >= 0 && text.lastIndexOf(link.quote) === first ? first : -1;
+    project.passageLinks.push({ ...link, id: newId('cite'), parent: link.id, draftId: id,
+      start, end: start < 0 ? -1 : start + link.quote.length });
+  }
 }
 
 export function inspectDraft(project, draft = project.draft) {

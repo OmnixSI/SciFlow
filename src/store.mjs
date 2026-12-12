@@ -18,14 +18,33 @@ export class Store {
     this.root = root;
     this.file = path.join(root, 'workspace.json');
     fs.mkdirSync(root, { recursive: true });
-    this.state = fs.existsSync(this.file) ? JSON.parse(fs.readFileSync(this.file, 'utf8')) : {
-      schema: 1, active: '', projects: [], settings: { model: 'deepseek-flash', codex: '', overrides: {}, skills: [] },
+    const original = fs.existsSync(this.file) ? fs.readFileSync(this.file) : null;
+    this.state = original ? JSON.parse(original.toString('utf8')) : {
+      schema: 1, workspaceVersion: 7, active: '', projects: [], settings: { model: 'deepseek-flash', codex: '', overrides: {}, skills: [] },
     };
-    if (this.state.schema !== 1) throw new Error('工作区版本不受支持。');
-    if (this.state.projects.some(p => p.sessions.some(s => s.status === 'running') ||
-      p.claimTeams?.some(team => team.status === 'running'))) {
+    if (this.state.schema !== 1 || this.state.workspaceVersion > 7) throw new Error('工作区版本不受支持。');
+    // Version 7 is additive. Back up the exact bytes before even recovering old jobs.
+    const upgrade = this.state.workspaceVersion !== 7;
+    if (upgrade) {
+      const digest = hash(original);
+      const backup = path.join(root, 'backups', 'pre-0.7-' + digest.slice(0, 16) + '.json');
+      if (!fs.existsSync(backup)) writeAtomic(backup, original);
+      if (hash(fs.readFileSync(backup)) !== digest) throw new Error('旧版工作区备份校验失败，原件未修改。');
+    }
+    if (upgrade || this.state.projects.some(p => p.sessions.some(s => s.status === 'running') ||
+      p.claimTeams?.some(team => team.status === 'running') ||
+      p.discussions?.some(d => d.status === 'running') || p.investigations?.some(d => d.status === 'running'))) {
       this.update(state => {
+        state.workspaceVersion = 7;
         for (const p of state.projects) {
+          for (const run of [...(p.discussions ?? []), ...(p.investigations ?? [])]) {
+            if (run.status !== 'running') continue;
+            run.status = 'interrupted';
+            for (const branch of run.branches ?? []) {
+              if (branch.status === 'running' || branch.status === 'queued') branch.status = 'interrupted';
+            }
+            addEvent(p, '上次交接已中断', '已保留完成项，可继续未完成部分。', run.stage || 'topic');
+          }
           for (const s of p.sessions.filter(item => item.status === 'running')) {
             s.status = 'interrupted';
             addEvent(p, '上次运行已中断', s.name + ' · 可以从断点继续', s.stage);
