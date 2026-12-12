@@ -6,6 +6,16 @@ SciFlow 是本地科研工作台，Windows 和 macOS 共用一份源码、数据
 
 第一次使用选择「打开桥梁样例」，进入「方法与实验」连接两张方法卡，然后点击「自动推进」。软件会保留每阶段候选、实际交接输入与采用路径。样例 CSV 为教学合成。
 
+## 研究演示 · 高铁列车过桥
+
+<a href="https://github.com/OmnixSI/SciFlow/raw/refs/tags/study-bridge-2026-12-12/SciFlow-Research.mp4"><img src="docs/bridge-study/SciFlow-Cover.png" width="640" alt="下载 64 秒 SciFlow 研路宣传片，高铁列车驶过简支梁桥"></a>
+
+**[下载宣传片 · 64 秒 MP4](https://github.com/OmnixSI/SciFlow/raw/refs/tags/study-bridge-2026-12-12/SciFlow-Research.mp4) · [阅读科研报告](docs/bridge-study/bridge-report.pdf) · [查看运行结果](docs/bridge-study/) · [下载整套资料](https://github.com/OmnixSI/SciFlow/archive/refs/tags/study-bridge-2026-12-12.zip)**
+
+车速越快，桥梁动力系数就越大吗？这次用 SciFlow 0.5.4-preview.3 跑完了从文献检索到归档的六个阶段。29 条题录生成 26 张可定位的证据卡，23 篇文献进入草稿。通过 [501 个速度点的仿真曲线](docs/bridge-study/speed.png)，可以看到动力系数随速度比有升有降。
+
+[下载桌面复测报告](https://github.com/OmnixSI/SciFlow/raw/refs/tags/study-bridge-2026-12-12/report.html) · [下载文献知识图谱](https://github.com/OmnixSI/SciFlow/raw/refs/tags/study-bridge-2026-12-12/atlas.html) · [研究资料发布页](https://github.com/OmnixSI/SciFlow/releases/tag/study-bridge-2026-12-12)。HTML 文件下载后在浏览器中打开。
+
 ## 真实项目
 
 1. 新建研究项目，选择 A 有题或 B 无题。填写题面或领域；B 路可检索、发起独立查新并将候选加载为题面。
