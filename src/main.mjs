@@ -1020,6 +1020,7 @@ function openWorkspaceWindow(view = 'conversation', separate = false) {
 }
 
 app.whenReady().then(() => {
+  if (process.platform==='win32') app.setAppUserModelId('org.omnixsi.sciflow');
   const root = app.getPath('userData');
   if (!app.requestSingleInstanceLock({ root })) { app.quit(); return; }
   store = new Store(path.join(root, 'research'));

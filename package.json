@@ -17,11 +17,15 @@
     "predist": "npm run prepare:semantic && npm run prepare:bridge && npm run build:ui",
     "dist": "node tools/build-desktop.mjs",
     "predist:win": "npm run prepare:semantic && npm run prepare:bridge && npm run build:ui",
-    "dist:win": "electron-builder --win portable --x64 --publish never",
+    "dist:win": "electron-builder --win nsis --x64 --publish never",
+    "predist:win:linux": "npm run prepare:semantic && npm run prepare:bridge && npm run build:ui",
+    "dist:win:linux": "node tools/build-win-linux.cjs",
     "predist:mac": "npm run prepare:semantic && npm run prepare:bridge && npm run build:ui",
     "dist:mac": "electron-builder --mac --arm64 --publish never",
     "start:board": "node web/server.mjs",
-    "mcp": "node web/mcp.mjs"
+    "mcp": "node web/mcp.mjs",
+    "prepare:icons": "node tools/app-icons.mjs",
+    "verify:bridge": "node tools/verify-reference.mjs"
   },
   "devDependencies": {
     "@emotion/cache": "11.14.0",
@@ -41,7 +45,7 @@
   "build": {
     "appId": "org.omnixsi.sciflow",
     "productName": "SciFlow",
-    "artifactName": "SciFlow-${version}-Windows-${arch}.${ext}",
+    "artifactName": "SciFlow-${version}.${ext}",
     "directories": {
       "output": "dist"
     },
@@ -69,12 +73,17 @@
     ],
     "win": {
       "target": [
-        "portable"
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
       ],
-      "signAndEditExecutable": false
+      "icon": "build/pigeon.ico",
+      "signExecutable": false
     },
     "mac": {
-      "artifactName": "SciFlow-${version}-macOS-${arch}.${ext}",
       "category": "public.app-category.productivity",
       "identity": "-",
       "hardenedRuntime": false,
@@ -85,17 +94,45 @@
           "arch": [
             "arm64"
           ]
-        },
-        {
-          "target": "zip",
-          "arch": [
-            "arm64"
-          ]
         }
+      ],
+      "icon": "build/pigeon.icns"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": false,
+      "allowToChangeInstallationDirectory": false,
+      "installerIcon": "build/pigeon.ico",
+      "uninstallerIcon": "build/pigeon.ico",
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "SciFlow",
+      "uninstallDisplayName": "SciFlow",
+      "deleteAppDataOnUninstall": false,
+      "runAfterFinish": true,
+      "installerLanguages": [
+        "en_US",
+        "zh_CN"
       ]
     },
-    "portable": {
-      "requestExecutionLevel": "user"
+    "dmg": {
+      "title": "SciFlow",
+      "icon": "build/pigeon.icns",
+      "iconSize": 105,
+      "contents": [
+        {
+          "x": 145,
+          "y": 182,
+          "type": "file"
+        },
+        {
+          "x": 422,
+          "y": 182,
+          "type": "link",
+          "path": "/Applications"
+        }
+      ]
     }
   },
   "dependencies": {

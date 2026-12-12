@@ -136,7 +136,8 @@ try {
   assert.equal((await invoke('knowledgeEntry', { id: adopted.value.knowledge })).value.origin, 'decision');
   assert.ok((await invoke('openWindow', { view: 'knowledge' })).ok);
   await waitFor(async () => {
-    const port = log.match(/DevTools listening on ws:\/\/127\.0\.0\.1:(\d+)/)?.[1];
+    // The bounded stderr log may have rotated since the first window opened.
+    const port = new URL(page.webSocketDebuggerUrl).port;
     const targets = await (await fetch('http://127.0.0.1:' + port + '/json/list', { signal: AbortSignal.timeout(1000) })).json();
     return targets.some(item => item.url === 'sciflow://workspace/ui/index.html?view=knowledge');
   });

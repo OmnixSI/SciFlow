@@ -18,7 +18,8 @@ import zipfile
 
 PROJECT = Path(__file__).resolve().parent.parent
 CONTENTS = "SciFlow.app/Contents/"
-ELECTRON = Path("Contents/MacOS/Electron")
+MAIN = Path("Contents/MacOS/SciFlow")
+GLASS_SHA256 = "c209d1d2bfe12e40b5547b3dfebff9e6d87b2e46bd673c97b019b28ebb4fa8e5"
 CPU = {"arm64": 0x0100000C, "x64": 0x01000007}
 NESTED = r"^(Frameworks|SharedFrameworks|PlugIns|Plug-ins|XPCServices|Helpers|MacOS|Library/(Automator|Spotlight|LoginItems))/"
 
@@ -65,13 +66,21 @@ def bundle_version(version):
     return core
 
 
-def stage_app(source, target, package, asar):
+def stage_app(source, target, package, asar, glass):
     modes, links = {}, {}
     for item in source.infolist():
         if not item.filename.startswith("Electron.app/"):
             continue
         relative = safe_path(item.filename).relative_to("Electron.app")
         if str(relative) == ".":
+            continue
+        # Chromium resolves helpers from CFBundleName. Rename both their
+        # executable and .app paths, preserving the Electron Framework identity.
+        if relative.as_posix() == "Contents/MacOS/Electron":
+            relative = PurePosixPath(MAIN.as_posix())
+        elif relative.as_posix().startswith("Contents/Frameworks/Electron Helper"):
+            relative = PurePosixPath(relative.as_posix().replace("Electron Helper", "SciFlow Helper"))
+        elif relative.as_posix() == "Contents/Resources/electron.icns":
             continue
         mode = item.external_attr >> 16
         modes[relative.as_posix()] = mode
@@ -94,12 +103,22 @@ def stage_app(source, target, package, asar):
 
     resources = target / "Contents/Resources"
     shutil.copyfile(asar, resources / "app.asar")
+    shutil.copyfile(PROJECT / package["build"]["mac"]["icon"], resources / "pigeon.icns")
+    if glass:
+        native = glass / "prebuilds/darwin-arm64/node.napi.armv8.node"
+        if file_digest(native) != GLASS_SHA256:
+            raise ValueError("Use the locked electron-liquid-glass 1.1.1 Apple Silicon prebuild")
+        shutil.copyfile(native, resources / "liquid-glass.node")
+        shutil.copyfile(glass / "LICENSE", resources / "LICENSE.liquid-glass.txt")
+        modes["Contents/Resources/liquid-glass.node"] = 0o100755
     for name, new_name in (("LICENSE", "LICENSE.electron.txt"), ("LICENSES.chromium.html", "LICENSES.chromium.html")):
         (resources / new_name).write_bytes(source.read(name))
     plist_file = target / "Contents/Info.plist"
     plist = plistlib.loads(plist_file.read_bytes())
     plist.update({
         "CFBundleIdentifier": package["build"]["appId"],
+        "CFBundleExecutable": MAIN.name,
+        "CFBundleIconFile": "pigeon.icns",
         "CFBundleName": package["build"]["productName"],
         "CFBundleDisplayName": package["build"]["productName"],
         "CFBundleShortVersionString": bundle_version(package["version"]),
@@ -111,13 +130,17 @@ def stage_app(source, target, package, asar):
     helpers = target / "Contents/Frameworks"
     roles = {"": "", " (Renderer)": ".renderer", " (GPU)": ".gpu", " (Plugin)": ".plugin"}
     for suffix, role in roles.items():
-        name = "Electron Helper" + suffix
+        name = "SciFlow Helper" + suffix
         helper = helpers / (name + ".app") / "Contents"
         helper_plist = helper / "Info.plist"
         if not (helper / "MacOS" / name).is_file():
             raise FileNotFoundError("Missing Electron helper: " + name)
         metadata = plistlib.loads(helper_plist.read_bytes())
         metadata["CFBundleExecutable"] = name
+        metadata["CFBundleDisplayName"] = name
+        metadata["CFBundleName"] = name
+        metadata["CFBundleVersion"] = bundle_version(package["version"])
+        metadata["CFBundleShortVersionString"] = metadata["CFBundleVersion"]
         metadata["CFBundleIdentifier"] = package["build"]["appId"] + ".helper" + role
         helper_plist.write_bytes(plistlib.dumps(metadata, sort_keys=False))
     return modes, links
@@ -310,6 +333,11 @@ def validate_archive(output, arch, package, asar, links):
         if plist["ElectronAsarIntegrity"]["Resources/app.asar"]["hash"] != asar_header_digest(asar):
             raise ValueError("The Electron ASAR integrity entry differs")
 
+        if (plist["CFBundleExecutable"] != MAIN.name or plist["CFBundleIconFile"] != "pigeon.icns" or
+                archive.read(CONTENTS + "Resources/pigeon.icns") != (PROJECT / "build/pigeon.icns").read_bytes()):
+            raise ValueError("Wrong executable or ICNS resource")
+        if CONTENTS + "Resources/liquid-glass.node" in archive.namelist():
+            verify_macho(archive.read(CONTENTS + "Resources/liquid-glass.node"), arch)
         _, nested = verify_bundle(archive, "SciFlow.app", arch)
         code_resources = plistlib.loads(archive.read(CONTENTS + "_CodeSignature/CodeResources"))
         if code_resources["files2"]["Resources/app.asar"]["hash2"].hex() != file_digest(asar):
@@ -325,7 +353,7 @@ def validate_archive(output, arch, package, asar, links):
               f"{len(links)} framework aliases, {file_digest(output)}")
 
 
-def build(runtime, asar, signer, output_dir):
+def build(runtime, asar, signer, output_dir, glass=None):
     package = json.loads((PROJECT / "package.json").read_text(encoding="utf-8"))
     checksums = json.loads((PROJECT / "node_modules/electron/checksums.json").read_text(encoding="utf-8"))
     match = re.fullmatch(r"electron-v([0-9.]+)-darwin-(arm64)\.zip", runtime.name)
@@ -344,9 +372,9 @@ def build(runtime, asar, signer, output_dir):
         config.touch()
         signed = staging / "SciFlow.app"
         with zipfile.ZipFile(runtime) as upstream:
-            modes, links = stage_app(upstream, signed, package, asar)
+            modes, links = stage_app(upstream, signed, package, asar, glass)
         sign_bundle(signed, signer, config, staging)
-        if not (signed / ELECTRON).is_file():
+        if not (signed / MAIN).is_file():
             raise FileNotFoundError("Signed app is missing the Electron executable")
         draft_zip = staging / name
         write_archive(signed, draft_zip, modes, links)
@@ -361,5 +389,6 @@ if __name__ == "__main__":
     parser.add_argument("--asar", required=True, type=Path)
     parser.add_argument("--signer", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--glass", type=Path, help="Verified electron-liquid-glass package directory")
     options = parser.parse_args()
-    build(options.runtime.resolve(), options.asar.resolve(), options.signer.resolve(), options.output.resolve())
+    build(options.runtime.resolve(), options.asar.resolve(), options.signer.resolve(), options.output.resolve(), options.glass)

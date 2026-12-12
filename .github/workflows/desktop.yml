@@ -12,7 +12,7 @@ permissions:
 jobs:
   package:
     name: ${{ matrix.label }}
-    timeout-minutes: 18
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
@@ -27,6 +27,7 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci --no-audit --no-fund
+      - run: npm run prepare:semantic
       - run: npm run verify
       - name: Build Windows package
         if: matrix.os == 'windows'
@@ -34,9 +35,13 @@ jobs:
       - name: Build macOS package
         if: matrix.os == 'macos'
         run: npm run dist:mac
+      - run: npm run verify:bridge
       - name: Test Windows GUI and store
         if: matrix.os == 'windows'
-        run: node tools/desktop-smoke.mjs dist/win-unpacked/SciFlow.exe
+        run: |
+          node tools/verify-windows.cjs
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node tools/desktop-smoke.mjs dist/win-unpacked/SciFlow.exe
       - name: Check macOS bundle and test GUI
         if: matrix.os == 'macos'
         shell: bash
@@ -52,8 +57,7 @@ jobs:
         with:
           name: SciFlow-${{ matrix.label }}
           path: |
-            dist/SciFlow-*-Windows-*.exe
-            dist/SciFlow-*-macOS-*.dmg
-            dist/SciFlow-*-macOS-*.zip
+            dist/SciFlow-*.exe
+            dist/SciFlow-*.dmg
           if-no-files-found: error
           retention-days: 7
