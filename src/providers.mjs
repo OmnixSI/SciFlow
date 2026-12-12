@@ -1,3 +1,4 @@
+import { localCompletion } from './local-model.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
@@ -158,6 +159,7 @@ export function asJson(text) {
 }
 
 export async function askProvider(provider, fetcher, config, key, prompt, signal) {
+  if (provider === 'loopback') return asJson(await localCompletion(config.inference, prompt, signal));
   if (provider === 'codex') return asJson(await codex(config, prompt, signal));
   if (provider === 'deepseek') return asJson(await deepseek(fetcher, config, key, prompt, signal));
   throw new Error('请先选择模型连接。');
@@ -168,5 +170,6 @@ export async function checkProvider(provider, fetcher, config, key, signal) {
   const result = await askProvider(provider, fetcher, config, key,
     '这是 SciFlow 连接测试，无研究资料。你只需输出有效 JSON 对象 {"sciflow":"ready"}。', signal);
   if (result.sciflow !== 'ready') throw new Error('已连接，响应未通过格式检查。');
+  if (provider === 'loopback') return '本机模型连接与结构化响应已验证。';
   return provider === 'codex' ? 'ChatGPT 连接与结构化响应已验证。' : 'DeepSeek 连接与结构化响应已验证。';
 }

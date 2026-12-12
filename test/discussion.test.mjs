@@ -115,3 +115,39 @@ test('an aborted delivery can be resumed from a durable checkpoint and stale rep
   renewed.project(p.id,x=>{x.provider='local';});
   await assert.rejects(runDiscussion(renewed,p.id,d.id,{}, {},new AbortController().signal),/模型|授权/);
 });
+
+test('local model changes invalidate pending expert approval even when provider stays the same',async t=>{
+  const {store,p,plan}=await setup(t,'loopback');
+  store.project(p.id,project=>{project.inference={port:9931,model:'qwen'};});
+  const d=plan();
+  assert.equal(d.model,'qwen · 127.0.0.1:9931');
+  const run=()=>runDiscussion(store,p.id,d.id,{approval:d.fingerprint},
+    {ask(){assert.fail('a substituted model must receive no prompt');}},new AbortController().signal);
+  store.project(p.id,project=>{project.inference.port=8080;});
+  await assert.rejects(run(),/模型已变化/);
+  store.project(p.id,project=>{project.inference.port=9931;project.discussions[0].inference.model='replacement';});
+  await assert.rejects(run(),/模型已变化/);
+});
+
+test('exact source quotes stay separate from model assertions and only the human summary need return to chat',async t=>{
+  const {store,p,plan}=await setup(t,'deepseek');
+  const d=plan({roles:['reader']});
+  const signal=new AbortController().signal;
+  const ask=async()=>({finding:'模型假设输入按线性过程变化',boundary:'待确认的额外条件',
+    quotes:[{id:'R1',quote:'两类误差'}, {id:'R1',quote:'两类误差'}, {id:'R1',quote:'虚构的实验结论'},
+      {id:'R10',quote:'两类误差'}, {id:'R1',quote:'两类'}]});
+  await runDiscussion(store,p.id,d.id,{approval:d.fingerprint},{ask},signal);
+  const project=store.active;
+  const reply=project.discussions[0].branches[0].messages[0];
+  assert.deepEqual(reply.quotes,[{id:'R1',quote:'两类误差'}]);
+  assert.deepEqual(reply.refs,['R1']);
+  assert.match(reply.text,/待核条件/);
+  const src=await readSource(store,project,{kind:'branch',id:d.id,branchId:d.branches[0].id,messageId:reply.id});
+  assert.throws(()=>addClip(project,src,{type:'evidence',quote:reply.finding}),/原文/);
+  decideDiscussion(project,{id:d.id,decision:'defer',messageIds:[reply.id],summaryOnly:'on',reason:'先回查误差定义'});
+  const main=project.sessions[0].messages.at(-1);
+  assert.match(main.response,/先回查误差定义/);
+  assert.doesNotMatch(main.response,/模型假设|线性过程|额外条件/);
+  assert.deepEqual(project.discussions[0].decision.selected,[reply.id]);
+  assert.equal(project.draft,null);
+});

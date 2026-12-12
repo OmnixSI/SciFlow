@@ -113,7 +113,7 @@ function rolePrompt(role, plan, packets) {
 }
 
 export async function runClaimPlan(plan, { provider, config, fetch, key, signal, commit }) {
-  if (!['local', 'codex', 'deepseek'].includes(provider)) throw new Error('请选择一种执行方式。');
+  if (!['local', 'codex', 'deepseek', 'loopback'].includes(provider)) throw new Error('请选择一种执行方式。');
   const work = structuredClone(plan);
   work.status = 'running';
   work.provider = provider;

@@ -24,4 +24,4 @@ export const sourceNames = {
   field: '实测', simulation: '仿真', teaching: '教学合成',
 };
 
-export const providerNames = { local: '本地基础自动化', codex: 'ChatGPT · Codex CLI', deepseek: 'DeepSeek API' };
+export const providerNames = { local: '本地基础自动化', codex: 'ChatGPT · Codex CLI', deepseek: 'DeepSeek API', loopback: '本机模型' };

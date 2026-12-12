@@ -4,6 +4,7 @@ import { stages, sectionNames, sourceNames } from './flow.mjs';
 import { addArtifact, addEvent, addSession, adopt, basis, clean, computeFigure, currentInputs, inputsMatch,
   newId, now, selectedArtifact, stageIndex } from './domain.mjs';
 import { instructions } from './modules.mjs';
+import { projectConfig } from './local-model.mjs';
 import { askProvider, asJson } from './providers.mjs';
 import { activeEvidenceDecision, activeReviewDecision, inspectResearchDraft, usableEvidence } from './research-decisions.mjs';
 import { comparePairedColumns, comparisonResultLines } from './group-comparison.mjs';
@@ -188,7 +189,7 @@ function modelInput(project, stage, inputs, session, request, module) {
 async function modelReview(store, project, stage, inputs, session, request, module, io, signal) {
   const { prompt, evidenceIds } = modelInput(project, stage, inputs, session, request, module);
   const key = project.provider === 'deepseek' ? await io.key() : '';
-  const raw = await askProvider(project.provider, io.fetch, store.state.settings, key, prompt, signal);
+  const raw = await askProvider(project.provider, io.fetch, projectConfig(project, store.state.settings), key, prompt, signal);
   return normalizeReply(raw, new Set([...evidenceIds, ...inputs.map(item => item.id)]));
 }
 

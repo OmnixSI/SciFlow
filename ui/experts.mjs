@@ -54,7 +54,7 @@ export function experts(ctx) {
       '<h3>'+e(d.question)+'</h3>'+(question?'<blockquote>'+e(question)+'</blockquote>':'')+
       row(tag(d.model)+tag(messages.length+' 位专家')+tag(d.references.length+' 项材料')+tag(d.minutes+' 分钟上限'))+
       note(d.criterion)+d.references.map(r=>'<blockquote>'+e(r.id)+' · '+e(r.text.slice(0,360))+(r.text.length>360?'…':'')+'</blockquote>').join('')+
-      note(local?'本机按规则核对读数并整理研究步骤，不会联网。':'本轮最多调用 '+messages.length+' 次，已累计 '+d.calls+' / '+d.maxCalls+' 次。费用以服务商记录为准。')+
+      note(local?'本机按规则核对读数并整理研究步骤，不会联网。':'本轮最多调用 '+messages.length+' 次，已累计 '+d.calls+' / '+d.maxCalls+' 次。'+(d.provider==='loopback'?'本次只请求已确认的本机端口。':'费用以服务商记录为准。'))+
       brief,async()=>{
         ui.chatStage=d.stage;
         if (d.sessionId) ui.agents[d.stage]=d.sessionId;
@@ -90,6 +90,13 @@ export function experts(ctx) {
     return drawerFrame('branch','专家讨论',list().length,rows || none('尚无专家讨论','点击下方按钮，自选专家与本轮资料。'),
       button('安排新讨论','labPlan','primary'));
   }
+  function sourceQuotes(d,m) {
+    if (d.provider==='local') return '';
+    const quotes=(m.quotes||[]).filter(q=>d.references.some(r=>r.id===q.id&&r.text.includes(q.quote)));
+    return (quotes.length ? quotes.map(q=>'<aside class="source-quote"><b>'+e(q.id)+' · 授权材料原句</b><p>'+
+      e(q.quote)+'</p></aside>').join('') : note('没有逐字匹配的摘录。核对材料后再使用。'))+
+      '<div class="inference-label">'+glyph('bulb',14)+' 模型推导 · 待本人核对</div>';
+  }
   function panel() {
     const d=find(ui.drawer.id);
     if (!d) return history();
@@ -100,7 +107,7 @@ export function experts(ctx) {
       const ref={kind:'branch',id:d.id,branchId:b.id,messageId:m.id};
       return (i?'<div class="branch-user">'+e(m.question)+'</div>':'')+
         '<article class="rail-card branch-reply"><header>'+glyph(expertRoles[b.role].icon,17)+'<b>'+e(b.name)+'</b><small>'+time(m.at)+'</small></header>'+
-        '<div class="message-body" data-source="'+e(JSON.stringify(ref))+'">'+messageBody(m.text)+'</div>'+
+        sourceQuotes(d,m)+'<div class="message-body" data-source="'+e(JSON.stringify(ref))+'">'+messageBody(m.text)+'</div>'+
         row(m.refs.map(id=>sourceLink(d,id)).join(''))+
         '<footer>'+small('保留原句','labExpertSource',d.id,'mark',false,m.id)+small('转交复核','labForward',d.id,'branch',false,m.id)+'</footer></article>';
     }).join('');
@@ -125,17 +132,18 @@ export function experts(ctx) {
   function compare(d,decide) {
     const body='<div class="branch-compare">'+d.branches.map(b=>'<article class="record"><h3>'+e(b.name)+'</h3>'+
       (b.messages.map(m=>'<section>'+(decide?check('turn-'+m.id,'纳入我的决定',false):'')+
-        '<div class="message-body">'+messageBody(m.text)+'</div>'+row(m.refs.map(id=>sourceLink(d,id)).join(''))+'</section>').join('') ||
+        sourceQuotes(d,m)+'<div class="message-body">'+messageBody(m.text)+'</div>'+row(m.refs.map(id=>sourceLink(d,id)).join(''))+'</section>').join('') ||
         note(states[b.status]))+'</article>').join('')+'</div>';
     if (!decide) return readDialog('判断、反例与适用边界',body,true);
     return formDialog('本人决定',body+field('decision','如何处理','defer',{choices:Object.entries(decisions)})+
+      (d.provider==='local'?'':check('summaryOnly','主会话只写我的判断，所选回答仍可在分支里回查。',true))+
       field('reason','我的判断、边界与下一步','',{area:true,required:true}),async form=>{
         await save('decide',{...form,id:d.id,messageIds:checked(form,'turn')});
         const updated=find(d.id);
         ui.chatStage=updated.stage;
         ui.agents[d.stage]=updated.sessionId;
         navigate('conversation');
-      },{wide:true,submit:'记录到主会话',text:'勾选返回主线的回答。其他意见和反例仍保留在原分支里。'});
+      },{wide:true,submit:'记录到主会话',text:'勾选这次决定参考的回答。其他意见和反例仍保留在原分支里。'});
   }
   function sessions() {
     const p=ctx.p;

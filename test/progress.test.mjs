@@ -23,3 +23,15 @@ test('only aggregate status appears in the detached window and lock mode hides e
   assert.equal(progressSnapshot(p,null).resume,'discussion');
   assert.equal(progressSnapshot(p,job,{locked:true}).lists,undefined);
 });
+
+test('local-only usage does not imply a paid provider or a remote search',()=>{
+  const p=newProject({name:'本机项目',question:'恒定密度'});
+  p.discussions=[{provider:'loopback',status:'done',calls:2,branches:[]}];
+  p.investigations=[{status:'done',calls:0,modelCalls:2,localModelCalls:2}];
+  const state=progressSnapshot(p,null,{mode:'usage'});
+  assert.equal(state.value[0],4);
+  assert.match(JSON.stringify(state),/本机服务/);
+  assert.doesNotMatch(JSON.stringify(state),/以服务商账单为准/);
+  p.investigations[0].modelCalls++;
+  assert.match(JSON.stringify(progressSnapshot(p,null,{mode:'usage'})),/以服务商账单为准/);
+});

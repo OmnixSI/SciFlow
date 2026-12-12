@@ -20,6 +20,7 @@ import { paperChecks } from './paper-plan.mjs';
 import { figureTools, figureHandoff } from './figure-handoff.mjs';
 import { sessionFiles, previewSessionFile, saveSessionFile } from './session-files.mjs';
 import { publishReview, reviewFiles } from './paper-export.mjs';
+import { localTarget, projectConfig, modelLabel } from './local-model.mjs';
 import { checkProvider, claudeStatus, codexStatus } from './providers.mjs';
 import { archiveCandidate, auditStage, checkClaims, readBatch, readFolder, trainProject, verifySources } from './auto-research.mjs';
 import { registerPapers, screenAutomatically } from './reading.mjs';
@@ -631,7 +632,7 @@ async function dispatch(action, form, owner) {
       if (!provider) throw new Error('请选择执行方式。');
       if (provider !== 'local' && form.allow !== 'on') throw new Error('请确认将题面和选定摘录发送给当前模型。');
       return start('S2 命题协作', 'topic', async signal => {
-        await runClaimPlan(plan, { provider, config: store.state.settings, fetch: io.fetch,
+        await runClaimPlan(plan, { provider, config: projectConfig(project,store.state.settings), fetch: io.fetch,
           key: provider === 'deepseek' ? await io.key() : '', signal,
           commit: updated => {
             store.project(project.id, p => { p.claimTeams[p.claimTeams.findIndex(item => item.id === plan.id)] = updated; });
@@ -816,7 +817,26 @@ async function dispatch(action, form, owner) {
           tell((options.adviceOnly ? '建议已保存' : '阶段产物已记录') + ' · ' + item.id, 'success');
         });
     }
+    case 'pairModel': {
+      const projectId = store.active?.id;
+      if (!projectId || form.projectId !== projectId || form.authorized !== 'on') {
+        throw new Error('请在当前项目确认要连接的本机服务。');
+      }
+      const inference = localTarget(form);
+      return start('用空白样例测试本机模型','',async signal => {
+        const notice = await checkProvider('loopback',io.fetch,{inference},'',signal);
+        signal.throwIfAborted();
+        if (projectId !== store.active?.id) throw new Error('项目已切换，请重新连接。');
+        change(p => {
+          p.provider = 'loopback';
+          p.inference = inference;
+          addEvent(p,'项目模型连接更新',modelLabel(p,store.state.settings));
+        });
+        tell(notice,'success');
+      });
+    }
     case 'provider':
+      if (form.provider === 'loopback') throw new Error('请先测试并确认本机模型。');
       return change(p => {
         if (!Object.hasOwn(providerNames, form.provider)) throw new Error('模型连接类型无效。');
         p.provider = form.provider;
@@ -855,7 +875,8 @@ async function dispatch(action, form, owner) {
     case 'checkProvider':
       if (!Object.hasOwn(providerNames, form.provider)) throw new Error('模型连接类型无效。');
       return start('用空白样例测试模型', '', async signal =>
-        tell(await checkProvider(form.provider, io.fetch, store.state.settings,
+        tell(await checkProvider(form.provider, io.fetch,
+          form.provider === 'loopback' ? {inference:localTarget(store.active?.inference)} : store.state.settings,
           form.provider === 'deepseek' ? await io.key() : '', signal), 'success'));
     case 'prepareClaude': {
       if (!store.active) throw new Error('请先选择研究项目。');

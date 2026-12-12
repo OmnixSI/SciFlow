@@ -1,3 +1,4 @@
+import { pilotTools } from './pilot.mjs';
 import { glyph } from './glyphs.mjs';
 import { providerNames } from '../src/flow.mjs';
 
@@ -54,16 +55,17 @@ export function innovation(ctx) {
         await save('investigate',{id:d.id,key,approval:d.fingerprint});
       },{text:desc,submit:key?'重试该来源':online?'授权并查新':'执行本机查新'});
   }
-  async function model(id,judge) {
+  const pilot=pilotTools(ctx,study,model);
+  async function model(id,judge,pilotDigest='') {
     if (ctx.p.provider==='local') {
       return formDialog('先选择研究模型',note('当前使用本机规则。可以继续本地检索、逐篇核对和梳理候选方向。连接后可让模型独立提出方向或分析可行性。'),
         ()=>ctx.handle('labModel'),{submit:'打开模型连接'});
     }
-    const {payload,digest,provider,model}=await read('materials',{id,judge});
+    const {payload,digest,provider,model}=await read('materials',{id,judge,pilotDigest});
     return formDialog(judge?'请 AI 分析差异与可行性':'与 AI 讨论候选方向',
-      row(tag(providerNames[provider])+tag(provider==='codex'?'Codex CLI':model)+tag('一次调用'))+
-      '<pre>'+e(payload)+'</pre>',()=>save(judge?'advice':'ideas',{id,digest,provider,model,authorized:true}),
-      {submit:'授权本次调用',wide:true,text:'本次发送以下研究条件'+(judge?'和最多 20 条对照记录':'')+'。模型建议单独保留，题目与核读结果由你决定。'});
+      row(tag(providerNames[provider])+tag(model)+tag('一次调用'))+
+      '<pre>'+e(payload)+'</pre>',()=>save(judge?'advice':'ideas',{id,digest,provider,model,pilotDigest,authorized:true}),
+      {submit:'授权本次调用',wide:true,text:'本次发送以下研究条件'+(judge?'和最多 20 条对照记录':'')+(pilotDigest?'，包括下方参数试算表和公式':'')+'。模型建议单独保留，题目与核读结果由你决定。'});
   }
   function searchPanel() {
     const d=study(ui.drawer.id),a=analysis(d);
@@ -114,7 +116,7 @@ export function innovation(ctx) {
   }
   function directions(d) {
     return card('可检验的候选方向','<div class="directions">'+d.directions.map((c,i)=>
-      '<article><div class="mini-title">'+glyph(['flag','flask','bulb','pen'][i]||'bulb',15)+e(providerNames[c.provider]||'本人提出')+'</div>'+
+      '<article><div class="mini-title" title="'+e(c.model||'')+'">'+glyph(['flag','flask','bulb','pen'][i]||'bulb',15)+e(providerNames[c.provider]||'本人提出')+(c.model?' · 待核对':'')+'</div>'+
       '<h3>'+e(c.title)+'</h3><p>'+e(c.gap)+'</p><b>最小验证</b><p>'+e(c.pilot)+'</p><b>可推翻条件</b><p>'+e(c.falsifier)+'</p>'+
       (c.keywords?note(c.keywords):'')+row(small('核对并选用','labDirection',d.id,'check',false,c.id)+
         small('据此查新','labNewQuery',d.id,'search',false,c.id)+small('保留','labIdeaSource',d.id,'mark',false,c.id))+'</article>').join('')+
@@ -132,19 +134,21 @@ export function innovation(ctx) {
     const top='<div class="surface-head">'+row(glyph('bulb')+'<b>创新研讨</b><span>/</span>'+
       '<select aria-label="切换查新计划" data-lab-change="study">'+all().map((s,i)=>option(s.id,'计划 '+(i+1)+' · '+time(s.at),d.id)).join('')+'</select>')+
       row(small('查新计划','labScope',d.id,'clock')+small('新计划','labStudy','','plus'))+'</div>';
-    const assessment=assessor?card('AI 评阅意见','<p>'+e(assessor.advice)+'</p><blockquote>'+e(assessor.counter)+'</blockquote>'+
-      note(assessor.next)+row(assessor.refs.map(k=>small(d.records.find(x=>x.id===k)?.title,'labNeighbour',d.id,'link',false,k)).join('')),
+    const assessment=assessor?card('AI 评阅意见 · 待核对','<p>'+e(assessor.advice)+'</p><blockquote>'+e(assessor.counter)+'</blockquote>'+
+      note(assessor.next)+(d.pilots?.length ? note(assessor.pilotDigest ?
+        '评阅依据包含试算第 '+(d.pilots.findIndex(trial=>trial.digest===assessor.pilotDigest)+1)+' 版。':'本次评阅没有附上试算表。'):'')+
+      row(assessor.refs.map(k=>small(d.records.find(x=>x.id===k)?.title,'labNeighbour',d.id,'link',false,k)).join('')),
       tag(a.modelStale?'材料已变更':providerNames[assessor.provider],a.modelStale?'amber':'')):'';
     const summary='<div class="research-summary">'+
       '<article><div class="mini-title">'+glyph('plot')+'可行性</div><h3>'+e(a.decision)+'</h3><p>'+e(missing||'研究条件已登记，需本人核对证据边界。')+'</p>'+
       small('查看资源和边界','labCriteria',d.id,'right')+'</article>'+
       '<article><div class="mini-title">'+glyph('flask')+'最小验证</div><h3>'+e(d.endpoint || '确定可量化的主要终点')+'</h3><p>'+
-      e(assessor&&!a.modelStale?assessor.next:d.directions[0]?.pilot)+'</p>'+small('与方法专家讨论','labPilot',d.id,'branch')+'</article></div>';
+      e(assessor&&!a.modelStale?assessor.next:d.directions[0]?.pilot)+'</p>'+row(small('参数试算','labTrial',d.id,'plot')+small('与方法专家讨论','labPilot',d.id,'branch'))+'</article></div>';
     return top+'<div class="research-pad"><div class="study-heading"><div><div class="mini-title">'+glyph('bulb')+
       e((d.online?'公开索引与本机':'本机范围')+' · '+runState[d.status])+'</div><h1>'+e(d.question)+'</h1>'+
       note('去重后 '+d.records.length+' 条 · 已核读 '+a.checked+' 篇 · 待核 '+a.pending+' 篇 · 未完成 '+a.failures.length+' 项')+
       '</div>'+button('AI 可行性建议','labAdvice','secondary',d.id,d.log.length?'':'disabled')+'</div>'+
-      matrix(d,a)+summary+assessment+directions(d)+'</div>';
+      matrix(d,a)+summary+pilot.panel(d)+assessment+directions(d)+'</div>';
   }
 
   function review(id,recordId) {
@@ -173,6 +177,7 @@ export function innovation(ctx) {
       evidenceIds:analysis(d).records.filter(r=>r.review).slice(0,3).map(r=>r.evidenceId)});
   }
   const actions={
+    ...pilot.actions,
     labStudy:()=>design(),labScope:id=>show('search',{id}),labCriteria:id=>show('criteria',{id}),
     labCloneStudy:id=>design(study(id)),labSearch:(id,key)=>confirm(study(id),key),labIdeas:id=>model(id,false),
     labAdvice:id=>model(id,true),labNeighbour:review,

@@ -2,6 +2,7 @@ import { addArtifact, addEvent, addSession, clean, hash, invalidate, newId, now,
 import { clipStatus, getClip } from './clips.mjs';
 import { sourceIdentity } from './sources.mjs';
 import { expertRoles } from './expert-roles.mjs';
+import { modelLabel as modelIdentity, localTarget } from './local-model.mjs';
 import { expertReply } from './expert-reply.mjs';
 
 const unique = items => [...new Set(Array.isArray(items) ? items : [])];
@@ -31,10 +32,6 @@ function references(p, form, originals=[]) {
   return selected.map((r,i)=>({...r,id:'R'+(i+1)}));
 }
 
-function modelIdentity(p,settings) {
-  return p.provider === 'deepseek' ? settings.model : p.provider === 'codex' ? 'Codex CLI' : '本机规则';
-}
-
 export function discussionPreview(d) {
   return { question:d.question, provider:d.provider, model:d.model, criterion:d.criterion, context:d.context,
     roles:d.branches.map(b=>b.role), references:d.references, maxCalls:d.maxCalls, minutes:d.minutes };
@@ -50,6 +47,7 @@ export function planDiscussion(p,form,settings,originals) {
   const refs = references(p,form,originals);
   const d = { id:newId('discussion'), sessionId:session?.id, stage:form.stage, question,
     actor:p.actor, at:now(), model:modelIdentity(p,settings), provider:p.provider, references:refs,
+    ...(p.provider === 'loopback' ? { inference:localTarget(p.inference) } : {}),
     maxCalls:bounded(form.calls, roles.length+4, 24), calls:0, minutes:bounded(form.minutes, 5, 60),
     criterion:clean(form.criterion,1200) || '给出可复核的判断、依据、适用条件、一个反例及下一步。',
     context:form.context === 'around' ? 'around' : 'quote', status:'planned',
@@ -69,7 +67,8 @@ function find(p,id) {
 
 function checkPermission(p,d,settings,approval) {
   if (d.decision) throw new Error('这次讨论已有决定，要更换判断请另开讨论。');
-  if (p.provider !== d.provider || d.model !== modelIdentity(p,settings)) throw new Error('模型已变化，请重新规划。');
+  if (p.provider !== d.provider || d.model !== modelIdentity(p,settings) ||
+      (d.provider === 'loopback' && d.model !== modelIdentity(d,settings))) throw new Error('模型已变化，请重新规划。');
   const snapshot = discussionPreview(d);
   snapshot.references = references(p,{context:d.context,clipIds:d.references.map(r=>r.clipId).filter(Boolean),
     evidenceIds:d.references.map(r=>r.evidenceId).filter(Boolean)},d.references.filter(r=>r.originalId));
@@ -184,8 +183,9 @@ export function decideDiscussion(p,form) {
   }
   const reason=requireText(form.reason,'本人的取舍和适用边界',2000);
   const label=({adopt:'采用',defer:'待验证',reject:'拒绝'})[status];
-  const body=items.map(m=>'**'+m.name+'**　'+m.text).join('\n\n');
-  d.decision={ status,actor:p.actor,at:now(),reason,selected };
+  const summaryOnly=form.summaryOnly===true || form.summaryOnly==='on';
+  const body=summaryOnly ? '' : items.map(m=>'**'+m.name+'**　'+m.text).join('\n\n');
+  d.decision={ status,actor:p.actor,at:now(),reason,selected,summaryOnly };
   d.decision.artifactId=post(p,d,'我的决定 · '+label,reason+(body?'\n\n'+body:''),'human',{decision:true});
   p.contributions.unshift({id:newId('note'),stage:d.stage,actor:p.actor,at:now(),text:label+' · '+reason});
   invalidate(p,'archive','本人更新专家讨论的决定');

@@ -58,9 +58,10 @@ export function progressSnapshot(p, job, options = {}) {
   ].filter(row=>row[1]) : [];
   const pending = waiting.reduce((n,row)=>n+row[1],0);
   const models = discussions.reduce((n,x)=>n+x.calls,0) + studies.reduce((n,x)=>n+x.modelCalls,0);
+  const localModels = discussions.reduce((n,d)=>n+(d.provider==='loopback'?d.calls:0),0) + studies.reduce((n,d)=>n+(d.localModelCalls||0),0);
   const requests = studies.reduce((n,x)=>n+x.calls,0);
-  const usage = [['专家与查新模型',models+' 次'],['检索请求', requests+' 次'],['本轮耗时',job?'计时中':'空闲'],
-    ['计费金额',models?'以服务商账单为准':'未使用模型']];
+  const usage = [['专家与查新模型',models+' 次'],['外部检索请求', requests+' 次'],['本轮耗时',job?'计时中':'空闲'],
+    ['计费金额',!models?'未使用模型':models===localModels?'本机服务':'以服务商账单为准']];
   const titles = { tasks:!p?'研路 · 工作台':search?'创新查新':d?.status==='running'?'专家研讨':
       job?stage.title:completed===stages.length?'交接完成':stage.title, stages:'研究阶段', waiting:'待确认', usage:'模型调用' };
   const values = { tasks:d?.status==='running'?[work.filter(x=>x[1]==='已返回').length,work.length]:[completed,stages.length],

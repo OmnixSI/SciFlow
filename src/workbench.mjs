@@ -1,10 +1,11 @@
 import { addEvent, hash, invalidate, now, requireText } from './domain.mjs';
 import { addClip, clipImpact, clipStatus, linkPassage, linkedPassages, markRevision, revisionImpact, relinkClip, reviewClip, unlinkPassage } from './clips.mjs';
+import { modelLabel } from './local-model.mjs';
 import { referenceSeries } from './bridge-reference.mjs';
 import { dataRows, readSource } from './sources.mjs';
 import { decideDiscussion, planDiscussion, runDiscussion } from './discussion.mjs';
 import { promptFor } from './expert-reply.mjs';
-import { acceptDirection, addDirection, analysisFor, designStudy, discussIdeas, getInvestigation, importNeighbour,
+import { acceptDirection, addPilot, addDirection, analysisFor, designStudy, discussIdeas, getInvestigation, importNeighbour,
   judgeNovelty, runInvestigation, scoreRecord, studyPayload } from './innovation.mjs';
 import { addLessonFeedback, learningSummary, recordLesson } from './learning.mjs';
 import { setExhibit, verifyHandoff } from './publication-links.mjs';
@@ -54,8 +55,8 @@ export async function readWork(store,form) {
       return { messages, digest:hash(JSON.stringify(messages)) };
     }
     case 'materials': {
-      const payload = studyPayload(p,getInvestigation(p,form.id),form.judge === true);
-      return { payload, digest:hash(payload), provider:p.provider, model:store.state.settings.model };
+      const payload = studyPayload(p,getInvestigation(p,form.id),form.judge === true,form.pilotDigest);
+      return { payload, digest:hash(payload), provider:p.provider, model:modelLabel(p,store.state.settings) };
     }
     default: throw new Error('不支持此项读取。');
   }
@@ -93,7 +94,7 @@ const changes = {
   reviewClip, linkPassage, unlinkPassage:(p,f) => unlinkPassage(p,f.id),
   revision:(p,f) => markRevision(p,f.id,f.next,f.reason,requireText(f.impact,'更新前的影响范围',100)),
   decide:decideDiscussion, plan:(p,f,store) => planDiscussion(p,f,store.state.settings),
-  study:designStudy, compare:scoreRecord, neighbour:importNeighbour, direction:acceptDirection, addDirection,
+  study:designStudy, pilot:addPilot, compare:scoreRecord, neighbour:importNeighbour, direction:acceptDirection, addDirection,
   lesson:recordLesson, feedback:addLessonFeedback, exhibit:setExhibit,
   verify:(p,f,store) => verifyHandoff(store,p,f), copy:(p,f,store) => keepCopy(store,p,f.id),
   checkResponse:reviewResponse, archiveSession:setSessionState, readBranch:recordRequest,
@@ -154,7 +155,7 @@ export async function performWork(store,form,host) {
     return start('核对近邻研究','topic',signal => runInvestigation(store,projectId,id,form,io,signal));
   }
   if (op === 'ideas' || op === 'advice') {
-    if (!form.digest || project.provider !== form.provider || form.model !== store.state.settings.model ||
+    if (!form.digest || project.provider !== form.provider || form.model !== modelLabel(project,store.state.settings) ||
       form.authorized !== true) throw new Error('请重新核对发送内容、研究模型和授权。');
     const run = op === 'ideas' ? discussIdeas : judgeNovelty;
     return start(op === 'ideas' ? '讨论候选方向' : '分析证据与可行性','topic',signal => run(store,projectId,id,form,io,signal));

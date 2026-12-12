@@ -573,6 +573,13 @@ function modelSettings() {
   return hero('项目设置', '模型连接', '切换当前项目的执行方式。连接测试只发送一条空白样例。') +
     '<div class="provider-grid">' +
     card('本地基础自动化', '<p>读取本地材料、记录交接、运行 CSV 出图并生成结构化候选稿。</p><div class="row">' + choose('local') + '</div>') +
+    card('本机模型', '<p>连接本机已经运行的模型服务。用它讨论方向、复核证据、分析可行性。</p>' +
+      (data.project?.inference ? '<p class="detail break">' + escape(data.project.inference.model) + ' · 127.0.0.1:' +
+        escape(String(data.project.inference.port)) + '</p>' : '') +
+      (data.project ? '<div class="row wrap">' + chosen('loopback',selected) +
+        button(selected === 'loopback' ? '更换模型' : '连接本机模型','pairModel','secondary') +
+        (selected === 'loopback' ? button('测试连接','checkProvider','ghost','loopback') : '') + '</div>' :
+        '<p class="detail">新建或打开项目后可连接。</p>')) +
     card('ChatGPT · Codex CLI', '<p>通过已登录本机的 Codex CLI 自动执行。可先在终端运行 codex login，再检测登录。</p>' +
       '<p class="detail">' + escape(data.settings.account || '可先检查 ChatGPT 登录状态。') + '</p><p class="detail break">' +
       escape(data.settings.codex || '自动检测本机安装') + '</p><div class="row wrap">' + button('检测登录', 'checkLogin', 'ghost') +
@@ -1156,6 +1163,13 @@ async function handle(name, id, fileId) {
         ui.agents[stage] = output(ui.focus)?.sessionId || ui.agents[stage];
         render();
       }, { wide: true, submit: '回填到会话', text: '任务 ' + id + '。成果将关联到准备任务时的输入版本。' });
+    case 'pairModel': return formDialog('连接本机模型',
+      field('port','本机服务 · 127.0.0.1',String(p.inference?.port || 11434),{choices:[
+        ['11434','Ollama · 11434'],['1234','LM Studio · 1234'],['9931','llama.cpp · 9931'],['8080','llama.cpp · 8080']]}) +
+      field('model','已加载的模型 ID',p.inference?.model || '',{placeholder:'与 /v1/models 列出的 ID 完全一致',required:true}) +
+      check('authorized','我确认该服务在本机运行，并了解服务自身的日志及联网设置。',false),
+      submitTo('pairModel',{projectId:p.id}),
+      {text:'请先启动可信的服务，加载支持 JSON 输出的对话模型。SciFlow 只请求本机端口，服务本身可能记录或转发数据。测试成功后仅为此项目启用。',submit:'测试并用于当前项目'});
     case 'model': return formDialog('DeepSeek 本机凭证', field('model', '模型名', data.settings.model) +
       field('key', 'API Key（保持现有 Key 时留空）', '', { type: 'password' }), submitTo('saveModel'),
     { text: 'Key 保存在本机系统密钥保护下。也可使用本机 DEEPSEEK_API_KEY 环境变量。' });

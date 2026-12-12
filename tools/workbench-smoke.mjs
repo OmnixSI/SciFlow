@@ -93,6 +93,22 @@ try {
     assert.equal(study.records.length,1);
     await calm(page);
     await capture('15-novelty');
+    await click(button('labTrial'));
+    for(const [key,value] of Object.entries({title:'风速翻倍时，密度变化是否影响动压比？',unit:'无量纲',
+      expected:'4',tolerance:'0.2',raw:'v1,v2,密度比\n10,20,0.9\n10,20,1\n10,20,1.1',formula:'[密度比] * ([v2] / [v1])^2'})){
+      await input(page,key,value);
+    }
+    await calm(page);
+    await capture('15-pilot-setup');
+    await click(submit);
+    await until('document.querySelector(".trial-values")');
+    await run('document.querySelector(".pilot-card").scrollIntoView({behavior:"instant",block:"center"})');
+    await calm(page);
+    await capture('15-pilot');
+    const tested=(await action('init')).project.investigations[0].pilots[0];
+    assert.deepEqual(tested.checks.map(r=>r.value),[3.6,4,4.4]);
+    assert.deepEqual(tested.checks.map(r=>r.outside),[true,false,true]);
+    await run('document.querySelector(".study-heading").scrollIntoView({behavior:"instant",block:"center"})');
     await click('.nearby [data-do=labNeighbour]');
     await input(page,'reason','原文给出常密度公式，未能确认这里的比较设计。');
     await click(submit);
@@ -178,6 +194,7 @@ try {
     assert.equal(state.project.clips.length,2);
     assert.equal(state.project.discussions[0].decision.status,'defer');
     assert.equal(state.project.investigations[0].reviews.length,1);
+    assert.equal(state.project.investigations[0].pilots[0].checks[2].value,4.4);
     assert.equal(state.settings.appearance.mode,'warm');
     assert.equal(state.settings.appearance.texture,'dots');
   });

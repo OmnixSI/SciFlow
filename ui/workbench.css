@@ -581,3 +581,16 @@ canvas.file-figure,#chart { cursor:crosshair; }
   .ref-legend small { margin:0; }
   .ref-grid text { font-size:17px; }
 }
+
+.source-quote { margin:10px 0; padding:10px 12px; border-radius:10px; background:var(--tint); overflow-wrap:anywhere; }
+.source-quote b { font-size:12px; color:var(--accent); }
+.source-quote p { margin:6px 0 0; font-size:14px; white-space:pre-wrap; }
+.inference-label { display:flex; align-items:center; gap:6px; margin:10px 0; font-size:12px; color:var(--muted); }
+
+.pilot-card .pilot-rule { display:flex; flex-wrap:wrap; gap:10px 18px; align-items:center; justify-content:space-between;
+  padding:12px 16px; border-radius:12px; background:var(--faint); font-size:14px; }
+.pilot-rule code { white-space:pre-wrap; overflow-wrap:anywhere; }
+.pilot-card .trial-values { font-variant-numeric:tabular-nums; }
+.pilot-card .trial-values td,.pilot-card .trial-values th { text-align:right; width:auto; white-space:nowrap; }
+.pilot-card .trial-values td:nth-last-child(3) { color:var(--accent-dark); font-weight:700; }
+.pilot-card details { margin-top:15px; }
