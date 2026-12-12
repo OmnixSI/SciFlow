@@ -95,7 +95,11 @@ function timeline(project, limit = 9) {
 
 function trainLauncher() {
   return card('列车过桥 · 自动研究', '<p>从真实文献出发，扫描车速、计算跨中挠度动力系数，核对引文和图件后生成本地候选稿。</p>',
-    button('设置工况', 'trainStudy', 'primary'));
+    '<div class="row wrap">'+referenceButton()+button('设置工况', 'trainStudy', 'primary')+'</div>');
+}
+
+function referenceButton() {
+  return data.hasReference?button('打开 84 组原题算例','openReference','secondary'):'';
 }
 
 function trainDialog() {
@@ -720,7 +724,7 @@ function changeNewProject() {
     field('hypothesis', '可证伪论断（可稍后填写）', '', { area: true, rows: 3 }) +
     check('learning', '启用学习路径，在选题、实验和归档时由本人作答', true) +
     check('guided', '在证据筛选和内审时确认关键判断', true) +
-    '<div class="row wrap">' + button('使用列车过桥自动研究', 'trainStudy','text') + '</div>', async form => {
+    '<div class="row wrap">' + referenceButton()+button('使用列车过桥自动研究', 'trainStudy','text') + '</div>', async form => {
       await call('newProject', form);
       navigate('topic');
     }, { submit: '创建项目' });
@@ -924,6 +928,14 @@ async function handle(name, id, fileId) {
           text: name === 'readOnline' ? '优先匹配本地文献，缺失时通过 DOI、公开索引与出版机构读取可用正文。' :
             name === 'readLibrary' ? '在本机匹配已导入且未归档的文件。' : '可多选 PDF 或文本资料。原件在本机保留。' });
     case 'new': changeNewProject(); return;
+    case 'openReference': {
+      if (modal.open) modal.close();
+      feedback({type:'info',text:'正在核对 20 份参考文件和仿真数据…'});
+      await call('reference');
+      feedback(null);
+      navigate('reference');
+      return;
+    }
     case 'demo': await call('demo'); navigate('overview'); return;
     case 'openWindow': return call(name, { view: id });
     case 'workspaceSettings': return formDialog('本地工作区与看板',

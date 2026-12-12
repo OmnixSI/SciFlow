@@ -11,6 +11,7 @@ import { indexExport } from './library.mjs';
 import { freezeStudy } from './learning.mjs';
 import { Store, writeAtomic } from './store.mjs';
 import { stages, providerNames, sectionNames, sourceNames } from './flow.mjs';
+import { bundledStudy, openReference } from './bridge-reference.mjs';
 import { currentCards, currentDatasets } from './revisions.mjs';
 import { addArtifact, addEvent, addSession, adopt, basis, clean, compatibility, currentInputs, hash, invalidate,
   newId, newProject, now, pythonScript, requireText, selectedArtifact } from './domain.mjs';
@@ -88,7 +89,7 @@ function projection() {
       board: store.state.settings.board || '', threshold: store.state.settings.threshold ?? 60,
       claimPrompts: store.state.settings.claimPrompts ?? {}, appearance: normalizeAppearance(store.state.settings.appearance),
       display: store.state.settings.display ?? { motion:true, transparent:true, private:false } },
-    knowledge: knowledgeList(store.state), semantic: semanticAvailable(),
+    hasReference:bundledStudy(), knowledge: knowledgeList(store.state), semantic: semanticAvailable(),
     skills: listSkills(store), job: job ? { text: job.text, stage: job.stage, since:job.since, stopping: job.controller.signal.aborted } : null,
     boardConnector: boardConnector?.view() ?? null,
     island:island?.snapshot(mainMaterial), notice, lastExport, version: app.getVersion(), caseCount: catalog.cases.length,
@@ -655,6 +656,18 @@ async function dispatch(action, form, owner) {
       writeAtomic(result.filePath, body);
       tell('已导出 claims.json · SHA-256 ' + hash(body).slice(0, 16), 'success');
       return;
+    }
+    case 'reference': {
+      const id=await openReference(store);
+      lastExport='';
+      return id;
+    }
+    case 'saveReference': {
+      const ref=store.active?.reference;
+      if (!ref || form.projectId!==store.active?.id) throw new Error('请先打开原题参考项目。');
+      const target=await dialog.showSaveDialog(owner,{defaultPath:'简支梁动力系数-参考与复算.zip',filters:[{name:'ZIP',extensions:['zip']}]});
+      if (!target.canceled) writeAtomic(target.filePath,store.getBlob(ref.digest));
+      return !target.canceled;
     }
     case 'trainStudy': {
       const project = trainProject(store, form);

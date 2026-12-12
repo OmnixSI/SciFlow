@@ -315,7 +315,7 @@ svg { flex-shrink:0; }
 .statement-link span:first-child { min-width:0; overflow-wrap:anywhere; }
 
 /* Research plans and traceable comparisons. */
-.workspace:is([data-view=innovation],[data-view=route],[data-view=library],[data-view=learning]) .main { padding:0; scrollbar-gutter:auto; }
+.workspace:is([data-view=reference],[data-view=innovation],[data-view=route],[data-view=library],[data-view=learning]) .main { padding:0; scrollbar-gutter:auto; }
 .surface-head { padding:8px clamp(16px,2.6cqi,30px); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px;
   background:var(--glass); backdrop-filter:var(--glass-blur); border-bottom:1px solid var(--line); font-size:13px; }
 .surface-head .lab-row { margin:0; gap:10px; }
@@ -531,3 +531,53 @@ canvas.file-figure,#chart { cursor:crosshair; }
   .theme-modes { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
 .sidebar-bottom .owner-symbol { font-family:"HarmonyOS Sans SC Black",var(--font); font-weight:900; }
+
+/* Reproducible reference study. Values come from the selected source row. */
+.ref-pad { gap:15px; }
+.ref-pad .study-heading h1 { margin:4px 0; }
+.ref-picker,.ref-legend,.ref-actions { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+.ref-picker>div { display:flex; flex-wrap:wrap; gap:3px; }
+.ref-picker .sf-tool { padding:7px 11px; font-size:13px; }
+.ref-picker select { max-width:165px; min-height:35px; padding:6px 10px; font-size:13px; }
+.ref-legend { justify-content:flex-start; color:var(--muted); font-size:13px; margin:14px 0; gap:15px; }
+.ref-legend small { font-size:12px; margin-left:auto; font-variant-numeric:tabular-nums; }
+.ref-legend span::before { display:inline-block; content:""; width:20px; vertical-align:middle; margin-right:6px; border-top:3px dashed var(--muted); }
+.ref-legend span:nth-child(2)::before { border-top:3px solid var(--accent); }
+.ref-panel { display:grid; grid-template-columns:minmax(0,1fr) 173px; gap:20px; align-items:center; }
+.ref-data { display:grid; gap:4px; width:100%; min-height:136px; }
+.ref-data input { width:calc(100% - 9%); margin:0 auto; border:0; padding:0; accent-color:var(--accent); min-height:22px; cursor:ew-resize; }
+.ref-side { display:grid; align-content:center; justify-items:stretch; gap:9px; background:var(--faint); padding:16px; border-radius:16px; }
+.ref-side h3 { font-size:14px; }
+.ref-side button { font-size:13px; justify-content:center; }
+.ref-readout { font-variant-numeric:tabular-nums; }
+.ref-readout strong { color:var(--accent-dark); font-size:26px; display:block; line-height:1.2; }
+.ref-readout span { display:block; margin:2px 0 10px; font-size:12px; color:var(--muted); }
+.ref-readout p { margin:2px 0; font-size:14px; }
+.reference-chart { display:block; width:100%; cursor:crosshair; overflow:visible; }
+.ref-grid path { stroke:var(--line); stroke-width:1; }
+.ref-grid text { fill:var(--muted); font:14px system-ui,sans-serif; }
+.ref-line { fill:none; stroke-width:2.5; stroke-linejoin:round; }
+.ref-base { stroke:var(--muted); stroke-dasharray:5 4; }
+.ref-current { stroke:var(--accent); }
+.ref-point path { stroke:var(--accent); opacity:.5; stroke-dasharray:3 4; }
+.ref-point circle { fill:var(--accent); stroke:var(--paper); stroke-width:2.5; }
+.ref-cards { grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr)); }
+.ref-cards article { gap:6px; padding:18px; }
+.ref-cards .lab-row { margin-top:auto; gap:6px; }
+.ref-cards p { font-size:13px; line-height:1.65; }
+.ref-cards h3 { font-size:16px; }
+.swap-values { width:100%; }
+.swap-read { display:flex; align-items:center; justify-content:space-between; text-align:left; gap:5px; width:100%; border:0;
+  margin:2px 0; padding:7px 8px; border-radius:9px; background:var(--faint); color:var(--ink); cursor:pointer; font-size:13px; font-variant-numeric:tabular-nums; }
+.swap-read:hover { background:var(--tint); }
+.swap-read span { color:var(--accent-dark); }
+@container (max-width:810px) {
+  .ref-panel { grid-template-columns:minmax(0,1fr); gap:8px; }
+  .ref-side,.ref-readout { display:flex; align-items:center; justify-content:space-between; gap:6px 12px; flex-wrap:wrap; }
+  .ref-side { padding:10px 14px; }
+  .ref-side h3 { display:none; }
+  .ref-readout strong { font-size:21px; }
+  .ref-readout span { margin:0; }
+  .ref-legend small { margin:0; }
+  .ref-grid text { font-size:17px; }
+}

@@ -1,5 +1,6 @@
 import { addEvent, hash, invalidate, now, requireText } from './domain.mjs';
 import { addClip, clipImpact, clipStatus, linkPassage, linkedPassages, markRevision, revisionImpact, relinkClip, reviewClip, unlinkPassage } from './clips.mjs';
+import { referenceSeries } from './bridge-reference.mjs';
 import { dataRows, readSource } from './sources.mjs';
 import { decideDiscussion, planDiscussion, runDiscussion } from './discussion.mjs';
 import { promptFor } from './expert-reply.mjs';
@@ -42,6 +43,7 @@ export async function readWork(store,form) {
   const p = current(store,form);
   switch (form.op) {
     case 'source': return readSource(store,p,form.ref);
+    case 'referenceSeries': return referenceSeries(store,p,form.index);
     case 'rows': return dataRows(store,p,form.id,form.from,form.limit);
     case 'preview': return previewLibrary(store,p,form);
     case 'impact': return clipImpact(p,form.id);

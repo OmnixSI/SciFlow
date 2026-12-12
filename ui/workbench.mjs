@@ -1,5 +1,6 @@
 import { glyph } from './glyphs.mjs';
 import { learning } from './learning.mjs';
+import { reference } from './reference.mjs';
 import { route } from './route.mjs';
 import { library } from './library.mjs';
 import { innovation } from './innovation.mjs';
@@ -34,10 +35,11 @@ export function workbench(ctx) {
   const ideas=ctx.innovation=innovation(ctx);
   const assets=ctx.assets=library(ctx);
   const roadmap=route(ctx);
+  const sample=reference(ctx);
   const lessons=learning(ctx);
-  const pages={learning:lessons.page,route:roadmap.page,innovation:ideas.page,library:assets.page};
+  const pages={reference:sample.page,learning:lessons.page,route:roadmap.page,innovation:ideas.page,library:assets.page};
   const drawers={clips:clips.list,experts:expert.panel,discussions:expert.history,search:ideas.searchPanel,criteria:ideas.criteria,file:assets.info,node:roadmap.node};
-  const actions={ ...clips.actions,...expert.actions,...ideas.actions,...assets.actions,...roadmap.actions,...lessons.actions };
+  const actions={ ...sample.actions,...clips.actions,...expert.actions,...ideas.actions,...assets.actions,...roadmap.actions,...lessons.actions };
   document.addEventListener('click',event=>{
     for(const details of root.querySelectorAll('details.sf-menu[open]')) {
       if (!details.querySelector('summary').contains(event.target)) details.open=false;
@@ -56,10 +58,11 @@ export function workbench(ctx) {
     if (!ctx.p) return;
     assets.attach();
     roadmap.attach();
+    sample.attach();
   }
   function reset() {
     clips.reset();
-    for (const key of ['drawer','study','clipsFilter','branchId','fileGroup','fileId','routeNode','fileQuery','routeLock','fileFrom']) delete ui[key];
+    for (const key of ['drawer','study','clipsFilter','branchId','fileGroup','fileId','routeNode','fileQuery','refGroup','refFamily','routeLock','fileFrom']) delete ui[key];
   }
   return {
     reset, attach,connectPlot:assets.connectPlot,

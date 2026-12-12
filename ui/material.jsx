@@ -171,6 +171,7 @@ function Navigation({ view, project:p, projects, job, version, ui }) {
         {p && <>
           {navigate('clips','保留夹',count?<span className="nav-count">{count}</span>:null,'clip','labClips')}
           {navigate('innovation','查新与可行性')}
+          {p.reference && navigate('reference','算例复现',null,'plot')}
           {navigate('learning','我的学习')}
         </>}
         <details className="more-tools" open={['knowledge','modules','webBoard','team','overview'].includes(view)}>
