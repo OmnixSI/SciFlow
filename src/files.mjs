@@ -69,7 +69,8 @@ export function demoProject(store) {
   const data = datasetFromBytes(store, '桥梁合成监测.csv', Buffer.from(rows.join('\n') + '\n'), 'teaching',
     '21 个教学温度工况，基线与修正误差均为合成数值。');
   project.datasets.push(data);
-  project.plot = { dataId: data.id, x: 'temperature_c', y: 'corrected_error_mm', mark: 'line', xUnit: '°C', yUnit: 'mm' };
+  project.plot = { dataId: data.id, x: 'temperature_c', y: 'corrected_error_mm', compareY: 'baseline_error_mm',
+    mark: 'bar', xUnit: '°C', yUnit: 'mm' };
   project.journal = '组会示例格式';
   project.journalGuide = '四节内部研究稿。结果写明数据来源，证据保留定位和版本。';
   return project;
@@ -78,20 +79,32 @@ export function demoProject(store) {
 const esc = value => String(value ?? '').replace(/[&<>"']/g, char =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 
+function manuscriptDetails(draft) {
+  const fields = pairs => ({
+    md: pairs.filter(([, value]) => value).flatMap(([name, value]) => ['## ' + name, mdText(value)]),
+    html: pairs.filter(([, value]) => value).map(([name, value]) =>
+      '<h2>' + name + '</h2><p>' + esc(value) + '</p>'),
+  });
+  return { lead: fields([['摘要', draft?.abstract], ['关键词', draft?.keywords]]),
+    end: fields([['结论', draft?.conclusion]]) };
+}
+
 function manuscript(project) {
   const sections = project.draft?.sections ?? [];
-  const heading = project.question || project.name;
+  const heading = project.draft?.title || project.question || project.name;
+  const { lead, end } = manuscriptDetails(project.draft);
   const refs = usableEvidence(project).map(item =>
     `- [${item.id}] ${item.title} · ${item.locator}${item.doi ? ' · DOI ' + item.doi : ''}${item.url ? ' · ' + item.url : ''}`);
   const md = ['# ' + heading, '候选稿 ' + (project.draft?.id ?? '') + ' · ' + (project.journal || '期刊待定'),
-    ...sections.flatMap(item => ['## ' + sectionNames[item.key], item.text, item.refs.map(id => '[' + id + ']').join(' ')]),
+    ...lead.md, ...sections.flatMap(item => ['## ' + sectionNames[item.key], item.text, item.refs.map(id => '[' + id + ']').join(' ')]),
+    ...end.md,
     '## 证据索引', ...refs].join('\n\n');
   const html = '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>' + esc(heading) +
     '</title><style>body{max-width:850px;margin:48px auto;padding:0 24px;font:16px/1.75 system-ui;color:#162a2c}p{white-space:pre-wrap}img{max-width:100%}</style>' +
     '<h1>' + esc(heading) + '</h1><p>' + esc('候选稿 · ' + (project.journal || '期刊待定')) + '</p>' +
-    sections.map(item => '<h2>' + esc(sectionNames[item.key]) + '</h2><p>' + esc(item.text) + '</p><small>' +
+    lead.html.join('') + sections.map(item => '<h2>' + esc(sectionNames[item.key]) + '</h2><p>' + esc(item.text) + '</p><small>' +
       esc(item.refs.join(' · ')) + '</small>').join('') +
-    '<h2>证据索引</h2>' + refs.map(ref => '<p>' + esc(ref) + '</p>').join('') + '</html>';
+    end.html.join('') + '<h2>证据索引</h2>' + refs.map(ref => '<p>' + esc(ref) + '</p>').join('') + '</html>';
   return { md, html };
 }
 
@@ -140,7 +153,8 @@ function reference(project, card, n) {
 }
 
 function indexedManuscript(p, withImage) {
-  const title = p.question || p.name;
+  const title = p.draft.title || p.question || p.name;
+  const { lead, end } = manuscriptDetails(p.draft);
   const evidence = activeEvidenceDecision(p), review = activeReviewDecision(p);
   const decision = (item, automatic) => item?.auto ? automatic : item ? '人工确认 · ' + item.actor : '未记录';
   const status = '证据筛选 · ' + decision(evidence, '自动初筛') + '　内审 · ' + decision(review, '自动核验');
@@ -148,7 +162,7 @@ function indexedManuscript(p, withImage) {
   const indexes = new Map(cards.map((c, i) => [c.id, i + 1]));
   const references = cards.map((card, i) => reference(p, card, i + 1));
   const figure = selectedArtifact(p, 'figure')?.body.figure;
-  const caption = figure && ['图 1', figure.source, figure.y + ' 随 ' + figure.x + ' 的变化', figure.datasetName]
+  const caption = figure && ['图 1', figure.source, [figure.y, figure.compareY].filter(Boolean).join('与') + ' 随 ' + figure.x + ' 的变化', figure.datasetName]
     .filter(Boolean).join(' · ');
   const subtitle = ['本地候选稿', p.journal, p.draft.id].filter(Boolean).join(' · ');
   const note = '自动提取和规则核验仅供辅助。请回查原文、计算假设及适用范围。';
@@ -163,7 +177,8 @@ function indexedManuscript(p, withImage) {
     'article{padding:1em 0;border-bottom:1px solid #d6e0e5}article:target{background:#fff5cd}article,figure{break-inside:avoid}',
     '</style><body id="top"><header><p class="meta">' + esc(subtitle) + '</p><h1>' + esc(title) +
       '</h1><p>' + esc(status) + '</p><small>' + note + '</small></header>'];
-  const md = ['# ' + mdText(title), mdText(subtitle), mdText(status), note];
+  const md = ['# ' + mdText(title), mdText(subtitle), mdText(status), note, ...lead.md];
+  html.push(...lead.html);
   for (const section of p.draft.sections) {
     const numbers = section.refs.map(id => indexes.get(id)).filter(Boolean);
     const sources = section.refs.filter(id => !indexes.has(id));
@@ -183,7 +198,8 @@ function indexedManuscript(p, withImage) {
       md.push('![' + mdText(caption) + '](图件.png)', mdText(caption));
     }
   }
-  html.push('<h2>参考文献与证据索引</h2>', ...references.map(r => r.html), '<p><a href="#top">回到题目 ↑</a></p></body></html>');
+  html.push(...end.html, '<h2>参考文献与证据索引</h2>', ...references.map(r => r.html), '<p><a href="#top">回到题目 ↑</a></p></body></html>');
+  md.push(...end.md);
   md.push('## 参考文献与证据索引', ...references.map(r => r.md));
   return { html: html.join('\n'), md: md.join('\n\n') };
 }

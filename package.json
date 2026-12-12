@@ -1,6 +1,6 @@
 {
   "name": "sciflow-desktop",
-  "version": "0.5.4",
+  "version": "0.6.0",
   "private": true,
   "description": "SciFlow local research workspace",
   "author": "OmnixSI",
@@ -12,6 +12,7 @@
     "prestart": "npm run build:ui",
     "start": "electron .",
     "verify": "node --test",
+    "study:bridge": "node tools/bridge-report.mjs",
     "predist": "npm run prepare:semantic && npm run build:ui",
     "dist": "node tools/build-desktop.mjs",
     "predist:win": "npm run prepare:semantic && npm run build:ui",
@@ -24,10 +25,15 @@
     "@emotion/cache": "11.14.0",
     "@emotion/react": "11.14.0",
     "@emotion/styled": "11.14.1",
+    "@mdit/plugin-tex": "1.3.0",
     "@mui/material": "9.6.0",
+    "@napi-rs/canvas": "1.2.1",
     "electron": "45.6.1",
     "electron-builder": "26.18.0",
     "esbuild": "0.28.2",
+    "jszip": "3.10.2",
+    "katex": "0.19.1",
+    "markdown-it": "15.0.3",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
@@ -86,8 +92,10 @@
   },
   "dependencies": {
     "@thednp/dommatrix": "3.1.7",
+    "docx": "9.16.2",
     "onnxruntime-web": "1.31.1",
     "parse5": "8.0.0",
-    "pdfjs-dist": "6.5.438"
+    "pdfjs-dist": "6.5.438",
+    "pptxgenjs": "4.0.1"
   }
 }

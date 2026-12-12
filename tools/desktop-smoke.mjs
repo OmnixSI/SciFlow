@@ -100,6 +100,12 @@ try {
   const items = completed.project.artifacts;
   assert.ok(items.some(item => item.provider === 'claude-handoff'));
   assert.equal(Object.keys(completed.project.selected).length, 6);
+  assert.ok(completed.skills.some(skill => skill.id === 'academic-anti-defensive-writing' && skill.supporting));
+  assert.equal(completed.paperChecks.length, 9);
+  assert.match(completed.project.draft.abstract, /21 个配对工况/);
+  const chart = await invoke('figureHandoff', { id: 'scientific-figure-making' });
+  assert.ok(chart.ok);
+  assert.match(chart.value, /baseline_error_mm/);
   console.log('Packaged desktop smoke passed: ' + process.platform + '/' + process.arch + ', 6 stages and Claude Code handoff.');
   if (gallery) await checkGallery({ command, evaluate, invoke, waitFor }, root, gallery, fixture);
   const record = await invoke('saveKnowledge', {

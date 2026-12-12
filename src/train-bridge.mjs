@@ -106,15 +106,26 @@ function mode(n, r, damping, times) {
   };
 }
 
-function dynamicPeak(p, events, speed, count = 5, samples = 180) {
+function modalResponse(p, events, speed, count) {
+  // Interpolation of a validated speed grid can overshoot the final point by a few ulps.
+  const upper = limits.maxSpeed[2] * (1 + 4 * Number.EPSILON);
+  if (!Number.isFinite(speed) || speed < limits.minSpeed[1] || speed > upper ||
+      !Number.isInteger(count) || count < 1 || count > 25) throw new Error('车速或模态数超出范围。');
   const r = speed / (3.6 * p.frequency * p.span);
   const times = events.map(x => x / r);
   const modes = Array.from({ length: count }, (_, i) => mode(2 * i + 1, r, p.damping, times));
-  const response = t => {
+  function signed(t) {
     let i = times.length - 1;
     while (i > 0 && times[i] > t) i--;
-    return Math.abs(modes.reduce((sum, m) => sum + m.value(i, t - times[i]), 0));
-  };
+    return modes.reduce((sum, m) => sum + m.value(i, t - times[i]), 0);
+  }
+  return { r, times, modes, signed };
+}
+
+function dynamicPeak(p, events, speed, count = 5, samples = 180) {
+  if (!Number.isInteger(samples) || samples < 1 || samples > 2000) throw new Error('模态采样参数超出范围。');
+  const { r, times, modes, signed } = modalResponse(p, events, speed, count);
+  const response = t => Math.abs(signed(t));
   for (let tail = 4; tail <= 256; tail *= 2) {
     const end = times.at(-1) + tail;
     const steps = Math.ceil(end * Math.max(samples, 4 * r * (2 * count - 1)));
@@ -139,31 +150,56 @@ function dynamicPeak(p, events, speed, count = 5, samples = 180) {
   throw new Error('离桥后响应上界校验未通过。请检查阻尼或延长计算窗口。');
 }
 
-export function trainSimulation(store, form = {}) {
-  const p = parameters(form);
-  const { span, frequency, car, bogie, axle, cars, minSpeed, maxSpeed, points } = p;
-  const offsets = Array.from({ length: cars }, (_, i) =>
+function geometry(form, singleAxle = false) {
+  const params = parameters(form);
+  const { span, frequency, car, bogie, axle, cars } = params;
+  const offsets = singleAxle ? [0] : Array.from({ length: cars }, (_, i) =>
     [0, axle, bogie, bogie + axle].map(d => (i * car + d) / span)).flat();
   const events = offsets.flatMap(d => [d, d + 1]).sort((a, b) => a - b);
+  const mm = 2e6 * params.load / (params.mass * span * (2 * Math.PI * frequency) ** 2);
+  return { params, offsets, events, mm };
+}
+
+// Signed midspan deflections in mm, including the free-vibration tail.
+export function trainHistory(form, speed, seconds, count = 5, singleAxle = false) {
+  const { params, events, mm } = geometry(form, singleAxle);
+  const { signed } = modalResponse(params, events, speed, count);
+  return Array.from(seconds, time => {
+    if (!Number.isFinite(time) || time < 0) throw new Error('时间需要为非负有限值。');
+    return signed(time * params.frequency) * mm;
+  });
+}
+
+// Reuse one axle geometry and the same static datum for all speeds and refinements.
+export function trainResponse(form = {}) {
+  const { params, offsets, events, mm } = geometry(form);
+  const stat = staticPeak(offsets, events);
+  function atSpeed(speed, count = 5, samples = 180) {
+    return dynamicPeak(params, events, speed, count, samples);
+  }
+  return { params, stat, mm, atSpeed, lastEvent: events.at(-1) };
+}
+
+export function trainSimulation(store, form = {}) {
+  const { params: p, stat, mm, atSpeed, lastEvent } = trainResponse(form);
+  const { span, frequency, car, bogie, axle, cars, minSpeed, maxSpeed, points } = p;
   const speedAt = i => minSpeed + (maxSpeed - minSpeed) * i / (points - 1);
   let samples = 0;
-  for (let i = 0; i < points; i++) samples += 180 * (4 + events.at(-1) * span * frequency * 3.6 / speedAt(i));
+  for (let i = 0; i < points; i++) samples += 180 * (4 + lastEvent * span * frequency * 3.6 / speedAt(i));
   if (samples > 3e7) throw new Error('本轮计算量过大，请减少速度点数或提高起始速度。');
 
-  const stat = staticPeak(offsets, events);
-  const mm = 2e6 * p.load / (p.mass * span * (2 * Math.PI * frequency) ** 2);
   const rows = ['speed_ratio,DAF,speed_kmh,impact_ratio,dynamic_mm,static_mm,span_m,frequency_hz,car_m,bogie_m,axle_m,cars,damping,axle_kN,mass_kg_m,v_over_2fL,D_over_L,B_over_L,a_over_L,peak_time_s,exit_time_s,tail_bound_over_peak'];
   let peak;
   for (let i = 0; i < points; i++) {
     const speed = speedAt(i), ratio = speed / (3.6 * frequency * car);
-    const dyn = dynamicPeak(p, events, speed);
+    const dyn = atSpeed(speed);
     const daf = dyn.magnitude / stat;
     rows.push([ratio, daf, speed, daf - 1, dyn.magnitude * mm, stat * mm, span, frequency, car, bogie, axle,
       cars, p.damping, p.load, p.mass, speed / (7.2 * frequency * span), car / span, bogie / span, axle / span,
       dyn.time, dyn.exit, dyn.bound].map(x => Number(x.toPrecision(12))).join(','));
     if (!peak || daf > peak.daf) peak = { speed, ratio, daf };
   }
-  const refined = dynamicPeak(p, events, peak.speed, 9, 360).magnitude / stat;
+  const refined = atSpeed(peak.speed, 9, 360).magnitude / stat;
   const error = Math.abs(refined / peak.daf - 1);
   if (!(error < 0.005)) throw new Error('峰值工况的模态与时间加密复算偏差达到 0.5%，请重新检查工况。');
   const title = '等轴重列车过简支梁 · 模态叠加';

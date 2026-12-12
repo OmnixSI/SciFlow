@@ -128,11 +128,16 @@ export async function checkGallery({ command, evaluate, invoke, waitFor }, root,
     ['review', '内审与修订', '08-review'],
     ['archive', '返修与归档', '09-archive'],
     ['modules', '模块库', '10-modules'],
-    ['settings', '模型连接', '12-models'],
+    ['settings', '设置', '12-models'],
   ];
   let image;
   for (const [page, title, name] of screens) {
     await go(page, title);
+    if (page === 'settings') {
+      await capture('11-appearance');
+      await click('settingsTab', 'models');
+      await waitFor(() => evaluate('Boolean(document.querySelector(".provider-grid"))'));
+    }
     await capture(name);
     if (page === 'figure') {
       image = await evaluate('document.querySelector("#chart").toDataURL("image/png")');
@@ -148,5 +153,5 @@ export async function checkGallery({ command, evaluate, invoke, waitFor }, root,
   assert.deepEqual(fs.readFileSync(path.join(exportDir, 'data', fixture.datasets[0].id + '.csv')), rawWind);
   assert.match(fs.readFileSync(path.join(exportDir, '稿件.md'), 'utf8'), /第二个工况与第一个工况的纵值之比为 4/);
   console.log(JSON.stringify({ stages: Object.keys(project.selected), valuesPa,
-    ratio: 4, filesVerified: fileCount, inputHash, screenshotCount: screens.length + 3, exportDir }));
+    ratio: 4, filesVerified: fileCount, inputHash, screenshotCount: screens.length + 4, exportDir }));
 }

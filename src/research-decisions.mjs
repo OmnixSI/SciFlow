@@ -133,7 +133,8 @@ export function inspectResearchDraft(project) {
       issues.push({ severity: '冲突', section: 'results', text: '结果段的样本数、组统计或倍率与当前锁定计算记录不一致。请恢复经核验的结果。' });
     }
   }
-  const scope = activeEvidenceDecision(project)?.coverage;
+  const decision = activeEvidenceDecision(project);
+  const scope = decision?.auto ? '' : decision?.coverage;
   const discussion = project.draft.sections.find(item => item.key === 'discussion');
   if (scope && !discussion?.text.includes(scope)) {
     issues.push({ severity: '待核', section: 'discussion', text: '已确认的证据边界与当前讨论不同。请检查结论适用范围。' });

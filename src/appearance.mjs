@@ -7,6 +7,8 @@ export const builtInThemes = {
     ink: '#25362d', muted: '#4c6355', line: '#cedfd0', accent: '#36644d' },
   draft: { label: '草稿', description: '米黄底色', wash: '#f2e9d8', paper: '#fcf6e9',
     ink: '#372e24', muted: '#685b4a', line: '#e4d7c0', accent: '#845a32' },
+  warm: { label: '暖纸点阵', description: '暖米色 · 点阵', wash: '#f6ebdc', canvas: '#fff7ed', paper: '#fffdf9',
+    ink: '#29221d', muted: '#695b50', line: '#e5d5c3', accent: '#b75c00' },
 };
 
 export const t3Themes = catalog.themes;
@@ -27,10 +29,19 @@ function isHex(value) {
   return typeof value === 'string' && /^#[\da-f]{6}$/i.test(value);
 }
 
+export function defaultTexture(mode) {
+  return mode === 'warm' ? 'dots' : 'solid';
+}
+
+function isTexture(value) {
+  return value === 'dots' || value === 'solid';
+}
+
 export function normalizeAppearance(value) {
   const mode = typeof value?.mode === 'string' && Object.hasOwn(appearanceThemes, value.mode)
     ? value.mode : 'standard';
-  return { mode, accent: isHex(value?.accent) ? value.accent.toLowerCase() : null };
+  const texture = isTexture(value?.texture) ? value.texture : defaultTexture(mode);
+  return { mode, accent: isHex(value?.accent) ? value.accent.toLowerCase() : null, texture };
 }
 
 export function validateAppearance(value) {
@@ -38,6 +49,7 @@ export function validateAppearance(value) {
     throw new Error('请选择可用的界面模式。');
   }
   if (value.accent !== null && !isHex(value.accent)) throw new Error('主题色须为六位 HEX 颜色。');
+  if (value.texture !== undefined && !isTexture(value.texture)) throw new Error('背景纹理请选择点阵或纯色。');
   return normalizeAppearance(value);
 }
 
@@ -77,7 +89,7 @@ function readable(color, backgrounds, target, minimum = 4.65) {
 }
 
 export function resolveAppearance(value) {
-  const { mode, accent } = normalizeAppearance(value);
+  const { mode, accent, texture } = normalizeAppearance(value);
   const surface = appearanceThemes[mode];
   const scheme = surface.scheme ?? 'light';
   const pole = scheme === 'dark' ? '#ffffff' : '#000000';
@@ -87,6 +99,9 @@ export function resolveAppearance(value) {
   const canvas = surface.canvas ?? mix(surface.wash, surface.paper, 0.58);
   const overlay = readable(surface.overlay ?? surface.paper, [pole], surface.paper, 4.8);
   const backgrounds = [surface.wash, canvas, surface.paper, overlay];
+  // A glyph can land on a dot. Check that background too, including on dark canvases.
+  const dot = readable(mix(canvas, pole, 0.12), [pole], canvas, 4.8);
+  if (texture === 'dots') backgrounds.push(dot);
   const action = readable(chosen, backgrounds, pole);
   const actionHover = mix(action, pole, 0.14);
   const tintBase = accent ? null : surface.tint;
@@ -95,7 +110,7 @@ export function resolveAppearance(value) {
   const selection = readable(selectionBase ?? tint, [action], surface.wash);
   const readableSurfaces = [...backgrounds, tint, selection];
   return {
-    ...surface, mode, scheme, chosen, canvas, overlay, tint, selection,
+    ...surface, mode, scheme, chosen, canvas, overlay, tint, selection, texture, dot,
     ink: readable(surface.ink, readableSurfaces, pole),
     muted: readable(surface.muted, readableSurfaces, pole),
     action, actionHover,
@@ -114,6 +129,7 @@ export function appearanceVariables(palette) {
     '--mui-palette-primary-dark': palette.actionHover,
     '--mui-palette-primary-contrastText': palette.actionInk,
     '--canvas': palette.canvas,
+    '--texture-dot': palette.dot,
     '--overlay': palette.overlay,
     '--tint': palette.tint,
     '--selection': palette.selection,

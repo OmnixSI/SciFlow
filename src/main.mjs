@@ -9,13 +9,17 @@ import { Store, writeAtomic } from './store.mjs';
 import { stages, providerNames, sectionNames, sourceNames } from './flow.mjs';
 import { addArtifact, addEvent, addSession, adopt, basis, clean, compatibility, currentInputs, hash, invalidate,
   newId, newProject, now, pythonScript, requireText, selectedArtifact } from './domain.mjs';
-import { catalog, installSkill, listSkills, skillSource, activeSkill } from './modules.mjs';
+import { catalog, chooseSkill, installSkill, listSkills, skillSource } from './modules.mjs';
+import { paperChecks } from './paper-plan.mjs';
+import { figureTools, figureHandoff } from './figure-handoff.mjs';
+import { sessionFiles, previewSessionFile, saveSessionFile } from './session-files.mjs';
+import { publishReview, reviewFiles } from './paper-export.mjs';
 import { checkProvider, claudeStatus, codexStatus } from './providers.mjs';
 import { archiveCandidate, auditStage, checkClaims, readBatch, readFolder, trainProject, verifySources } from './auto-research.mjs';
 import { registerPapers, screenAutomatically } from './reading.mjs';
 import { searchOpenAlex } from './open-literature.mjs';
 import { nextQuery, normalizeSearch, searchCrossref, evidenceCard } from './research.mjs';
-import { claudeHandoffPrompt, importClaudeHandoff, prepareClaudeHandoff, runStage, stageWait } from './workflow.mjs';
+import { adoptCandidate, claudeHandoffPrompt, importClaudeHandoff, prepareClaudeHandoff, runStage, stageWait } from './workflow.mjs';
 import { beamSimulation, datasetFromBytes, demoProject, exportProject, fileBytes, verifyBundle, verifyCalculation } from './files.mjs';
 import { calculateColumn } from './csv-calculation.mjs';
 import { activeEvidenceDecision, activeReviewDecision, confirmEvidence, recordReviewDecision, recordScreening } from './research-decisions.mjs';
@@ -32,7 +36,7 @@ let tray;
 const libraryFolders = new Map();
 const windows = new Set();
 const hiddenWindows = new Set();
-const windowViews = new Set(['overview', 'knowledge', 'team', 'settings', 'modules', 'webBoard', ...stages.map(stage => stage.id)]);
+const windowViews = new Set(['overview', 'conversation', 'knowledge', 'team', 'settings', 'modules', 'webBoard', ...stages.map(stage => stage.id)]);
 const mac = process.platform === 'darwin';
 const mascotPath = fileURLToPath(new URL('../web/public/sciflow-pigeon.png', import.meta.url));
 const views = new Map([
@@ -83,6 +87,7 @@ function projection() {
     checks: store.active?.guidedReview ? {
       evidence: activeEvidenceDecision(store.active), review: activeReviewDecision(store.active),
     } : null,
+    paperChecks: store.active?.draft ? paperChecks(store.active) : [],
   };
 }
 
@@ -364,7 +369,12 @@ const projectActions = {
     if (!data || !data.numeric.includes(form.x) || !data.numeric.includes(form.y) || form.x === form.y) {
       throw new Error('请选择两个不同的数值列。');
     }
-    p.plot = { dataId: form.dataId, x: form.x, y: form.y, mark: form.mark === 'scatter' ? 'scatter' : 'line',
+    const mark = ['scatter', 'bar'].includes(form.mark) ? form.mark : 'line';
+    const compareY = mark === 'bar' ? form.compareY : '';
+    if (compareY && (!data.numeric.includes(compareY) || [form.x, form.y].includes(compareY) || !clean(form.yUnit))) {
+      throw new Error('对照列须与横纵轴不同，请确认两组数据同量纲并填写纵轴单位。');
+    }
+    p.plot = { dataId: form.dataId, x: form.x, y: form.y, mark, ...(compareY ? { compareY } : {}),
       xUnit: clean(form.xUnit, 40), yUnit: clean(form.yUnit, 40) };
     invalidate(p, 'figure', '绘图配置修改');
   },
@@ -388,8 +398,10 @@ const projectActions = {
       refs: clean(form[key + 'Refs'], 1000).split(/[,，\s]+/).filter(Boolean),
     }));
     const session = addSession(p, 'writing', '研究者稿件修订');
-    const artifact = addArtifact(p, session, { body: { title: '研究者修订稿', summary: '研究者更新稿件陈述与引用。',
-      product: true, draft: { sections }, refs: inputs.map(item => item.id) }, module: null, inputs, provider: 'human', request: '保存作者稿' });
+    const draft = { sections, title: clean(form.title, 300), abstract: clean(form.abstract, 3000),
+      keywords: clean(form.keywords, 400), conclusion: clean(form.conclusion, 3000), purpose: clean(form.purpose, 1200) };
+    const artifact = addArtifact(p, session, { body: { title: '研究者修订稿', summary: draft.abstract || '研究者更新稿件陈述与引用。',
+      product: true, draft, refs: inputs.map(item => item.id) }, module: null, inputs, provider: 'human', request: '保存作者稿' });
     artifact.basis = basis(p, 'writing');
     adopt(p, artifact.id);
     contribution(p, 'writing', '修订稿件 ' + p.draft.id);
@@ -418,7 +430,7 @@ const projectActions = {
   session(p, form) {
     return addSession(p, form.stage, form.name, form.parentId, form.inherit).id;
   },
-  adopt(p, form) { adopt(p, form.id); },
+  adopt(p, form) { adoptCandidate(store, p, form.id); },
   applyAdvice(p, form) {
     const advice = p.artifacts.find(item => item.id === form.id && !item.body.product);
     if (!advice) throw new Error('找不到候选建议。');
@@ -449,6 +461,21 @@ async function chooseDirectory(owner = window) {
 
 async function dispatch(action, form, owner) {
   if (action === 'init') return projection();
+  if (['run', 'session', 'prepareClaude', 'importClaude'].includes(action) &&
+      form.projectId && form.projectId !== store.active?.id) {
+    throw new Error('当前项目已切换，请回到原项目再提交任务。');
+  }
+  if (action === 'listSessionFiles') {
+    const p = store.active;
+    if (!p?.sessions.some(s => s.id === form.sessionId)) return [];
+    return p.artifacts.filter(a => a.sessionId === form.sessionId).map(a => [a.id, sessionFiles(p, a)]);
+  }
+  if (action === 'previewSessionFile') return previewSessionFile(store, form.artifactId, form.fileId);
+  if (action === 'downloadSessionFile') return saveSessionFile(store, form.artifactId, form.fileId, async file => {
+    const target = await dialog.showSaveDialog(owner, { title: '保存附件', defaultPath: file.name,
+      filters: [{ name: file.label || '附件', extensions: [file.extension.slice(1)] }] });
+    return target.canceled ? null : target.filePath;
+  });
   if (action === 'saveAppearance') {
     const appearance = validateAppearance(form);
     store.update(state => { state.settings.appearance = appearance; });
@@ -464,7 +491,13 @@ async function dispatch(action, form, owner) {
       default: throw new Error('找不到这个窗口操作。');
     }
   }
-  if (action === 'catalog') return catalog;
+  if (action === 'catalog') return { ...catalog, figureTools };
+  if (action === 'figureHandoff') {
+    if (!store.active) throw new Error('先选择研究项目。');
+    const text = figureHandoff(store.active, form.id);
+    if (form.copy) clipboard.writeText(text);
+    return text;
+  }
   if (action === 'skillSource') return skillSource(store, form.id);
   if (action === 'checkCalculation') {
     const dataset = store.active?.datasets.find(item => item.id === form.id && item.calculation);
@@ -804,14 +837,21 @@ async function dispatch(action, form, owner) {
       if (!file) return false;
       return installSkill(store, file, form.stage, form.name, form.repo).id;
     }
-    case 'activateSkill': {
-      const chosen = listSkills(store).find(item => item.id === form.id);
-      if (!chosen) throw new Error('找不到已装配的 Skill。');
-      store.update(state => {
-        state.settings.overrides[chosen.stage] = chosen.id;
-        for (const p of state.projects) invalidate(p, chosen.stage, '切换阶段 Skill');
-      });
-      return activeSkill(store, chosen.stage).id;
+    case 'activateSkill': return chooseSkill(store, form.id, 'primary');
+    case 'supplementSkill': return chooseSkill(store, form.id, 'supplement');
+    case 'exportReview': {
+      const p = store.active;
+      if (!p?.draft || p.draft.id !== form.draftId) throw new Error('稿件已更新，请核对当前版本。');
+      const dir = await chooseDirectory(owner);
+      if (!dir) return false;
+      verifySources(store, p);
+      const files = await reviewFiles(store, p, form.image);
+      if (store.active?.draft?.id !== p.draft.id || store.active.draft.stale) {
+        throw new Error('稿件或上游版本已变化，请重新导出。');
+      }
+      lastExport = publishReview(dir, files);
+      tell('已生成 Word 审阅稿、汇报幻灯片和复核材料。', 'success');
+      return true;
     }
     case 'export': {
       const p = store.active;
@@ -959,7 +999,8 @@ app.whenReady().then(() => {
       const palette = resolveAppearance(store.state.settings.appearance);
       const style = Object.entries(appearanceVariables(palette)).map(([name, value]) => name + ':' + value).join(';');
       const html = (await fs.promises.readFile(asset, 'utf8')).replaceAll('__STYLE_NONCE__', nonce)
-        .replace('__INITIAL_SCHEME__', palette.scheme).replace('__INITIAL_THEME__', style);
+        .replace('__INITIAL_SCHEME__', palette.scheme).replace('__INITIAL_TEXTURE__', palette.texture)
+        .replace('__INITIAL_MODE__', palette.mode).replace('__INITIAL_THEME__', style);
       const policy = "default-src 'self'; script-src 'self'; style-src 'self' 'nonce-" + nonce +
         "'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'";
       return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': policy } });
@@ -974,7 +1015,7 @@ app.whenReady().then(() => {
     if (!windows.has(owner) || event.senderFrame !== event.sender.mainFrame) return { ok: false };
     try {
       const value = await dispatch(action, form, owner);
-      refresh();
+      if (!['listSessionFiles', 'previewSessionFile', 'downloadSessionFile'].includes(action)) refresh();
       return { ok: true, value };
     } catch (error) {
       return { ok: false, error: clean(error.message || '操作失败', 600) };

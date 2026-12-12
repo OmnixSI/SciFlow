@@ -20,7 +20,6 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { createTheme, ThemeProvider } from '@mui/material/styles';
 import { stages } from '../src/flow.mjs';
-import { appearanceThemes } from '../src/appearance.mjs';
 
 const font = '"HarmonyOS Sans SC Black", "PingFang SC", "Microsoft YaHei", sans-serif';
 const theme = createTheme({
@@ -93,6 +92,13 @@ function paint(parent, children) {
 }
 
 const navigationIcons = {
+  conversation: 'M5 3.5h10a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H9L4.2 17v-2.6A2 2 0 0 1 3 12.5v-7a2 2 0 0 1 2-2Zm2 4h6m-6 3h4',
+  topic: 'M14 8.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 1 1 11 0Zm-1.5 4 4.5 4.5',
+  method: 'M7 3h6m-5 0v5l-5 7.5Q2 17 5 17h10q3 0 2-1.5L12 8V3M6 12h8',
+  figure: 'M3 3v14h14M6 12l3-4 3 2 4-6M14 4h2v2',
+  writing: 'M4 16.5l4-.8 9-9-3-3-9 9-.8 4Zm8-11 3 3M10 17h7',
+  review: 'M5 3h10v14H5zM8 6h4m-4 5 1.5 1.5L13 9',
+  archive: 'M3 3h14v4H3zM4 7v10h12V7m-8 3h4',
   overview: 'M3.5 4.5h5v5h-5zm8 0h5v5h-5zm-8 8h5v5h-5zm8 0h5v5h-5z',
   team: 'M10 2.8a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.4ZM4.5 13.1a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.4Zm11 0a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.4ZM5.5 13.3l3.3-6.1m2.4 0 3.3 6.1m-7.8 2h6.6',
   knowledge: 'M10 5.4C8.2 3.8 5.8 3.7 2.8 4.2v11.4c2.7-.5 5.2-.4 7.2 1.2 2-1.6 4.5-1.7 7.2-1.2V4.2c-3-.5-5.4-.4-7.2 1.2Zm0 0v11.4',
@@ -142,6 +148,7 @@ function Navigation({ view, project, projects, job, version, caseCount }) {
       </div>}
       <Box component="nav" className="side-nav" aria-label="科研工作流">
         {navigate('overview', '项目路线')}
+        {project && navigate('conversation', '研究会话')}
         {navigate('team', '命题协作')}
         {navigate('knowledge', '本地知识库')}
         <div className="nav-label">研究阶段</div>
@@ -155,18 +162,17 @@ function Navigation({ view, project, projects, job, version, caseCount }) {
         <div className="side-rule" />
         {navigate('webBoard', '网页设备连接')}
         {navigate('modules', '模块库', caseCount > 0 ? <span className="nav-count">{caseCount}</span> : null)}
-        {navigate('settings', '模型连接')}
+        {navigate('settings', '设置')}
       </Box>
       <div className="sidebar-bottom"><span className="dot done" aria-hidden="true" />本地工作区<span>{version}</span></div>
     </Box>
   );
 }
 
-export function paintWorkspace(parent, { view, content, project, projects, job, version, caseCount, appearance }) {
+export function paintWorkspace(parent, { view, content, project, projects, job, version, caseCount }) {
   const complete = Object.keys(project?.selected ?? {}).length;
-  const themeChoice = appearanceThemes[appearance?.mode];
   const title = stages.find(stage => stage.id === view)?.title ??
-    ({ overview: '项目路线', settings: '模型连接', modules: '模块库', knowledge: '本地知识库', team: '命题协作', webBoard: '网页设备连接' })[view] ?? '项目路线';
+    ({ overview: '项目路线', conversation: '研究会话', settings: '设置', modules: '模块库', knowledge: '本地知识库', team: '命题协作', webBoard: '网页设备连接' })[view] ?? '项目路线';
   paint(parent, <>
     <CssBaseline />
     <AppBar component="header" color="inherit" elevation={0} position="static" className="topbar">
@@ -184,10 +190,6 @@ export function paintWorkspace(parent, { view, content, project, projects, job, 
           <Typography component="span" variant="body2">{title}</Typography>
         </Stack>
         <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }} className="toolbar-actions">
-          <Button data-do="appearance" variant="text" aria-label="外观设置" title="外观设置"
-            startIcon={<LineIcon path="M4.2 11.2C2 7.9 5.5 3.5 10 3.5c4 0 7.2 2.8 7.2 6.1 0 2.3-1.3 3.2-3.4 3.2h-.9a1.2 1.2 0 0 0-1 1.9c.8 1.2.2 2.2-1.3 2.2-2.6 0-4.7-2.9-6.4-5.7ZM6.8 8.4h.01M10.2 6.8h.01m3.3 1.6h.01" />}>
-            {appearance?.mode === 'standard' || themeChoice?.communityId ? '外观' : (themeChoice?.label ?? '外观')}
-          </Button>
           {project && <Chip size="small" variant="outlined" className="top-progress"
             label={complete + ' / ' + stages.length + ' 阶段'} />}
           <Button data-do="openWindow" data-id={view} variant="text">在新窗口打开</Button>
@@ -202,7 +204,7 @@ export function paintWorkspace(parent, { view, content, project, projects, job, 
       </div>
     </AppBar>
     <Navigation {...{ view, project, projects, job, version, caseCount }} />
-    <div className="workspace">
+    <div className="workspace" data-view={view}>
       {job && <Paper square elevation={0} role="status" className="jobbar">
         <LinearProgress aria-label="正在执行" />
         <div><strong>{job.text}</strong><span>{stages.find(stage => stage.id === job.stage)?.title || '本地控制台'}</span></div>

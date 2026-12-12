@@ -67,6 +67,12 @@ export function currentInputs(project, stage) {
     title: item.body.title, summary: item.body.summary, refs: item.body.refs ?? [] }));
 }
 
+export function inputsMatch(project, stage, inputs) {
+  const selected = currentInputs(project, stage);
+  return inputs.length === selected.length && inputs.every((item, index) =>
+    item.id === selected[index].id && item.checksum === selected[index].checksum);
+}
+
 export function addArtifact(project, session, { body, inputs, provider, module, request, evidenceIds = [] }) {
   const item = {
     id: newId('out'), sessionId: session.id, stage: session.stage, at: now(), provider, module,
@@ -83,8 +89,7 @@ export function addArtifact(project, session, { body, inputs, provider, module, 
 export function adopt(project, id) {
   const artifact = project.artifacts.find(item => item.id === id);
   if (!artifact || !artifact.body.product) throw new Error('此会话输出是建议。先在当前阶段应用建议，再生成阶段成果。');
-  const dependencies = currentInputs(project, artifact.stage);
-  if (artifact.inputs.map(item => item.id).join(',') !== dependencies.map(item => item.id).join(',')) {
+  if (!inputsMatch(project, artifact.stage, artifact.inputs)) {
     throw new Error('输入版本已变化。请按当前输入重新运行这个会话。');
   }
   if (artifact.basis !== basis(project, artifact.stage)) throw new Error('材料已有更新，请生成当前版本的阶段成果。');
@@ -165,13 +170,35 @@ export function computeFigure(raw, dataset, plot) {
   const xIndex = columns.indexOf(plot.x);
   const yIndex = columns.indexOf(plot.y);
   if (xIndex < 0 || yIndex < 0 || xIndex === yIndex) throw new Error('请从同一 CSV 选两个不同的数值列。');
-  const points = rows.map((row, index) => ({ row: index + 1, x: numericCsvValue(row[xIndex]), y: numericCsvValue(row[yIndex]) }))
-    .filter(point => Number.isFinite(point.x) && Number.isFinite(point.y));
+  const compareIndex = plot.compareY ? columns.indexOf(plot.compareY) : -1;
+  if (plot.compareY && (plot.mark !== 'bar' || compareIndex < 0 || compareIndex === xIndex || compareIndex === yIndex)) {
+    throw new Error('并列柱状图需另选一个与纵轴同单位的对照列。');
+  }
+  const points = [];
+  for (const [index, row] of rows.entries()) {
+    const x = numericCsvValue(row[xIndex]), y = numericCsvValue(row[yIndex]);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+    const point = { row: index + 1, x, y };
+    if (compareIndex >= 0) {
+      point.compare = numericCsvValue(row[compareIndex]);
+      if (!Number.isFinite(point.compare)) continue;
+    }
+    points.push(point);
+    if (plot.mark === 'bar' && points.length > 40) {
+      throw new Error('柱状图最多显示 40 组有效值。可改用折线或散点图。');
+    }
+  }
   if (points.length < 2) throw new Error('所选列至少需要两行有效数值。');
   const stats = points.reduce((acc, point, index) => ({
     min: Math.min(acc.min, point.y), max: Math.max(acc.max, point.y),
     mean: (index / (index + 1)) * acc.mean + point.y / (index + 1),
   }), { min: Infinity, max: -Infinity, mean: 0 });
+  if (compareIndex >= 0) {
+    const values = points.map(point => point.compare);
+    stats.compareMin = Math.min(...values);
+    stats.compareMax = Math.max(...values);
+    stats.compareMean = values.reduce((mean, value, i) => i / (i + 1) * mean + value / (i + 1), 0);
+  }
   const stride = Math.max(1, Math.ceil(points.length / 2500));
   const preview = points.filter((_, i) => i % stride === 0 || i === points.length - 1);
   const source = sourceNames[dataset.kind];
@@ -191,7 +218,10 @@ export function compatibility(from, to) {
 export function saveDraft(project, draft, artifactId = '') {
   if (project.draft) project.draftHistory.push(project.draft);
   const id = newId('draft');
-  project.draft = { id, at: now(), artifactId, sections: Object.keys(sectionNames).map(key => {
+  project.draft = { id, at: now(), artifactId,
+    title: clean(draft.title, 300), abstract: clean(draft.abstract, 3000), keywords: clean(draft.keywords, 400),
+    conclusion: clean(draft.conclusion, 3000), purpose: clean(draft.purpose, 1200),
+    sections: Object.keys(sectionNames).map(key => {
     const section = draft.sections?.find(part => part.key === key);
     return { key, text: clean(section?.text), refs: [...new Set((section?.refs ?? []).map(value => clean(value, 100)))] };
   }), stale: false };
@@ -215,8 +245,14 @@ export function inspectDraft(project, draft = project.draft) {
     });
   }
   const figureData = figure?.body.figure;
-  if (figureData && figureData.source !== '实测' && /实测显示|实测结果表明|实测数据表明/.test(result?.text ?? '')) {
-    issues.push({ severity: '冲突', section: 'results', text: '正文把仿真或教学材料写成了实测。' });
+  if (figureData && figureData.source !== sourceNames.field) {
+    const claims = [['abstract', '摘要', draft.abstract], ['results', '结果', result?.text],
+      ['conclusion', '结论', draft.conclusion]];
+    for (const [section, label, text] of claims) {
+      if (/实测(?:结果|数据)?(?:显示|表明|证明|证实)|本文(?:采用|基于)(?:现场)?实测数据/.test(text ?? '')) {
+        issues.push({ severity: '冲突', section, text: label + '把' + figureData.source + '结果写成了实测。' });
+      }
+    }
   }
   if (figureData && (!figureData.xUnit || !figureData.yUnit)) {
     issues.push({ severity: project.guidedReview ? '待补' : '待核', section: 'results',
@@ -228,35 +264,4 @@ export function inspectDraft(project, draft = project.draft) {
   return issues;
 }
 
-export function pythonScript(figure, basename) {
-  const input = JSON.stringify(basename);
-  const x = JSON.stringify(figure.x), y = JSON.stringify(figure.y);
-  const xLabel = JSON.stringify(figure.x + (figure.xUnit ? ' (' + figure.xUnit + ')' : ''));
-  const yLabel = JSON.stringify(figure.y + (figure.yUnit ? ' (' + figure.yUnit + ')' : ''));
-  return [
-    '# SciFlow | ' + figure.source + ' | SHA-256 ' + figure.dataHash,
-    'import csv, hashlib, math, re', 'from pathlib import Path', 'import matplotlib.pyplot as plt',
-    'from matplotlib import font_manager',
-    'available = {f.name for f in font_manager.fontManager.ttflist}',
-    'preferred = ["PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans CJK JP", "SimHei"]',
-    'plt.rcParams["font.family"] = [name for name in preferred if name in available] + ["DejaVu Sans"]',
-    'root = Path(__file__).resolve().parent', 'path = root / "data" / ' + input,
-    'if hashlib.sha256(path.read_bytes()).hexdigest() != "' + figure.dataHash + '":',
-    '    raise ValueError("CSV checksum mismatch")',
-    'def numeric(value):',
-    '    value = value.strip()',
-    '    if re.fullmatch(r"[+-]?(?:[0-9]+[.]?[0-9]*|[.][0-9]+)(?:[eE][+-]?[0-9]+)?", value):',
-    '        return float(value)',
-    '    return float("nan")',
-    'with path.open(encoding="utf-8-sig", newline="") as handle:',
-    '    reader = csv.reader(handle)',
-    '    columns = [column.strip() for column in next(reader)]',
-    '    xi, yi = columns.index(' + x + '), columns.index(' + y + ')',
-    '    pairs = [(numeric(row[xi]), numeric(row[yi])) for row in reader if row]',
-    'pairs = [(x, y) for x, y in pairs if math.isfinite(x) and math.isfinite(y)]',
-    'x, y = zip(*pairs)', 'fig, ax = plt.subplots(figsize=(8, 4.5), layout="constrained")',
-    figure.mark === 'scatter' ? 'ax.scatter(x, y, color="#168169", s=22)' : 'ax.plot(x, y, color="#168169", marker="o", markersize=3)',
-    'ax.set(xlabel=' + xLabel + ', ylabel=' + yLabel + ')', 'ax.grid(alpha=0.2)',
-    'fig.savefig(root / "figure-reproduced.png", dpi=200)', '',
-  ].join('\n');
-}
+export { pythonScript } from './series.mjs';

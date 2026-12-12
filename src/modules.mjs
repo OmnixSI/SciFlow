@@ -1,21 +1,52 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { clean, hash, newId } from './domain.mjs';
+import { clean, hash, invalidate, newId } from './domain.mjs';
 import { stages } from './flow.mjs';
 
 const root = fileURLToPath(new URL('../modules/', import.meta.url));
 export const catalog = JSON.parse(fs.readFileSync(path.join(root, 'catalog.json'), 'utf8'));
+const academic = JSON.parse(fs.readFileSync(path.join(root, 'academic/index.json'), 'utf8'));
+const defaults = new Map(catalog.installed.map(skill => [skill.stage, skill]));
+catalog.installed.push(...academic);
+
+function selectedSkills(store, stage) {
+  const { settings } = store.state;
+  const available = [...catalog.installed, ...settings.skills].filter(skill => skill.stage === stage);
+  const primary = available.find(skill => skill.id === settings.overrides[stage]) ?? defaults.get(stage);
+  const extra = settings.supplements?.[stage] ?? (stage === 'writing' ? ['academic-anti-defensive-writing'] : []);
+  return [primary, ...available.filter(skill => skill !== primary && extra.includes(skill.id))];
+}
 
 export function listSkills(store) {
   const skills = [...catalog.installed, ...store.state.settings.skills];
-  return skills.map(skill => ({ ...skill, active: activeSkill(store, skill.stage).id === skill.id }));
+  const selected = new Map(stages.map(stage => [stage.id, selectedSkills(store, stage.id)]));
+  return skills.map(skill => {
+    const [primary, ...extra] = selected.get(skill.stage);
+    return { ...skill, active: primary.id === skill.id, supporting: extra.includes(skill) };
+  });
 }
 
 export function activeSkill(store, stage) {
-  const override = store.state.settings.overrides[stage];
-  return store.state.settings.skills.find(skill => skill.id === override && skill.stage === stage) ??
-    catalog.installed.find(skill => skill.stage === stage);
+  return selectedSkills(store, stage)[0];
+}
+
+export function chooseSkill(store, id, mode) {
+  const chosen = listSkills(store).find(item => item.id === id);
+  if (!chosen) throw new Error('找不到已装配的 Skill。');
+  const stage = chosen.stage;
+  const [primary, ...extra] = selectedSkills(store, stage);
+  if (primary.id === id) return id;
+  const remaining = extra.filter(skill => skill.id !== id).map(skill => skill.id);
+  if (mode === 'supplement' && !chosen.supporting) remaining.push(id);
+  if (remaining.length > 2) throw new Error('每阶段最多使用两个辅助 Skill，请先移除其中一个。');
+  store.update(state => {
+    if (mode === 'primary') state.settings.overrides[stage] = id;
+    state.settings.supplements ??= {};
+    state.settings.supplements[stage] = remaining;
+    for (const project of state.projects) invalidate(project, stage, '阶段 Skill 已更新');
+  });
+  return activeSkill(store, stage).id;
 }
 
 function readSkill(store, skill) {
@@ -25,10 +56,11 @@ function readSkill(store, skill) {
 }
 
 export function instructions(store, stage) {
-  const skill = activeSkill(store, stage);
-  const content = readSkill(store, skill);
-  return { id: skill.id, name: skill.name, revision: skill.revision, digest: skill.digest,
-    text: content.replace(/```[\s\S]*?```/g, '').slice(0, 12500) };
+  const [skill, ...extra] = selectedSkills(store, stage);
+  const excerpt = (item, limit) => readSkill(store, item).replace(/```[\s\S]*?```/g, '').slice(0, limit);
+  const metadata = ({ id, name, revision, digest }) => ({ id, name, revision, digest });
+  return { ...metadata(skill), supplements: extra.map(metadata),
+    text: [excerpt(skill, 12500), ...extra.map(item => '辅助参考 · ' + item.name + '\n' + excerpt(item, 5000))].join('\n\n') };
 }
 
 export function skillSource(store, id) {
