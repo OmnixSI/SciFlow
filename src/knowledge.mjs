@@ -46,11 +46,24 @@ export function knowledgeList(state) {
 
 // A figure can embed a full draft page, even when the displayed region is
 // cropped. Prefer text fonts used outside such XObjects on ordinary article pages.
-async function pageText(page, OPS) {
+async function pageText(page, OPS, layout) {
   const { items } = await page.getTextContent();
   const combine = words => words.map(item => (item.str || '') + (item.hasEOL ? '\n' : ' ')).join('').trim();
   const full = combine(items);
-  if (!/\d+\s+of\s+\d+\b|FOR PEER REVIEW/i.test(full)) return full;
+  function complete(words, text) {
+    if (!layout) return text;
+    const raw = words.map(item => (item.str || '') + (item.hasEOL ? '\n' : ' ')).join('');
+    let start = raw.trimStart().length - raw.length;
+    for (const item of words) {
+      if (item.str?.trim() && item.transform) {
+        const [a,b,,,x,y] = item.transform;
+        layout.push({ start, end: start + item.str.length, x, y, width:item.width, height:item.height, angle:Math.atan2(b,a) });
+      }
+      start += (item.str || '').length + 1;
+    }
+    return text;
+  }
+  if (!/\d+\s+of\s+\d+\b|FOR PEER REVIEW/i.test(full)) return complete(items, full);
   const { fnArray, argsArray } = await page.getOperatorList();
   const inside = new Set(), outside = new Set();
   let depth = 0;
@@ -59,11 +72,12 @@ async function pageText(page, OPS) {
     if (op === OPS.paintFormXObjectEnd) depth--;
     if (op === OPS.setFont) (depth > 0 ? inside : outside).add(argsArray[index][0]);
   }
-  const body = combine(items.filter(item => !inside.has(item.fontName) || outside.has(item.fontName)));
-  return body.length >= 200 ? body : full;
+  const visible = items.filter(item => !inside.has(item.fontName) || outside.has(item.fontName));
+  const body = combine(visible);
+  return body.length >= 200 ? complete(visible, body) : complete(items, full);
 }
 
-export async function readKnowledgeFile(relativeName, bytes, identity = null) {
+export async function readKnowledgeFile(relativeName, bytes, identity = null, layout = null) {
   const format = path.extname(relativeName).slice(1).toLowerCase();
   if (!knowledgeFormats.includes(format)) throw new Error('请选择 PDF、文本、CSV、JSON、TeX 或 BibTeX 文件。');
   if (format !== 'pdf') {
@@ -98,8 +112,10 @@ export async function readKnowledgeFile(relativeName, bytes, identity = null) {
     let size = 0;
     for (let index = 1; index <= Math.min(doc.numPages, 300) && size < limit; index++) {
       const page = await doc.getPage(index);
-      const text = await pageText(page, OPS);
+      const boxes = layout ? [] : null;
+      const text = await pageText(page, OPS, boxes);
       if (text) {
+        if (layout) layout.push({ page:index, view:page.view, rotate:page.rotate, boxes });
         parts.push('第 ' + index + ' 页\n' + text);
         size += text.length;
       }

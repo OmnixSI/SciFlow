@@ -97,7 +97,7 @@ export function recordReviewDecision(project, form) {
   if (approved && issues.some(issue => ['冲突', '待补', '待复验'].includes(issue.severity))) {
     throw new Error('先修复数据或证据冲突，补齐材料，再重新运行内审。');
   }
-  if (approved && project.comments.some(comment => !comment.response)) {
+  if (approved && project.comments.some(comment => !comment.response || (comment.requiresCheck && !comment.closedAt))) {
     throw new Error('先处理尚未回复的审阅意见。');
   }
   if (approved && form.checked !== 'on') throw new Error('请核对计算记录、方法假设和结论适用范围。');

@@ -13,8 +13,8 @@ export function requireText(value, label, max = 12000) {
   return result;
 }
 
-export function addEvent(project, title, detail = '', stage = '') {
-  project.events.unshift({ id: newId('evt'), at: now(), title, detail, stage });
+export function addEvent(project, title, detail = '', stage = '', privateEvent = false) {
+  project.events.unshift({ id: newId('evt'), at: now(), title, detail, stage, ...(privateEvent ? {private:true} : {}) });
 }
 
 export function newProject({ name, route, question, scope, hypothesis, actor, demo = false, guided, learning }) {
@@ -227,6 +227,14 @@ export function saveDraft(project, draft, artifactId = '') {
     const section = draft.sections?.find(part => part.key === key);
     return { key, text: clean(section?.text), refs: [...new Set((section?.refs ?? []).map(value => clean(value, 100)))] };
   }), stale: false };
+  for (const comment of project.comments ?? []) {
+    if (!comment.requiresCheck || !comment.closedAt) continue;
+    const text = draft => draft?.sections.find(section => section.key === comment.section)?.text;
+    if (text(previous) !== text(project.draft)) {
+      delete comment.closedAt;
+      addEvent(project,'修订过的章节需复核',comment.id,'review');
+    }
+  }
   // A citation on an edited statement must be checked again. Keep the old
   // anchor alongside the new draft if the text is missing or ambiguous.
   for (const link of (project.passageLinks ?? []).filter(x => previous && x.draftId === previous.id && !x.removedAt)) {

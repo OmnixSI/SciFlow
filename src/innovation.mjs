@@ -48,7 +48,7 @@ export function designStudy(p,form) {
     directions:directionsFor(question,comparison,endpoint),reviews:[],modelCalls:0};
   d.fingerprint=hash(JSON.stringify(scopeOf(d)));
   (p.investigations??=[]).push(d);
-  addEvent(p,'建立查新计划',d.question,'topic');
+  addEvent(p,'建立查新计划',d.question,'topic',true);
   return d;
 }
 
@@ -153,7 +153,7 @@ export function scoreRecord(p,form) {
     result:form.result,reason:requireText(form.reason,'对照依据与适用范围',1800),at:now(),actor:p.actor,
     evidenceId:ev.id,version:evidenceDigest(ev) };
   d.reviews.push(entry);
-  addEvent(p,'记录查新对照',r.title,'topic');
+  addEvent(p,'记录查新对照',r.title,'topic',true);
   return entry;
 }
 
@@ -269,7 +269,7 @@ async function modelTask(store,projectId,id,form,io,signal,judge) {
         at:now(),provider:p.provider,version:analysisFor(project,study).fingerprint};
     }
     study.modelCalls++;
-    addEvent(project,judge?'AI 已提出可行性建议':'AI 已生成候选方向',d.question,'topic');
+    addEvent(project,judge?'AI 已提出可行性建议':'AI 已生成候选方向',d.question,'topic',true);
   });
 }
 

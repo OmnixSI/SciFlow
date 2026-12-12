@@ -107,11 +107,13 @@ export function sourceIdentity(p, ref) {
   return { ...item, version, nextId, excluded };
 }
 
-export async function readSource(store, p, ref) {
+export async function readSource(store, p, ref, withLayout = false) {
   const source = sourceIdentity(p, ref);
   if (ref.kind === 'original') {
     const c = byId(p.evidence, ref.id);
-    source.text = await readKnowledgeFile(c.attachment?.name || '原文.txt', store.getBlob(source.digest));
+    const layout = withLayout ? [] : null;
+    source.text = await readKnowledgeFile(c.attachment?.name || '原文.txt', store.getBlob(source.digest), null, layout);
+    if (layout?.length) Object.defineProperty(source,'layout',{ value:layout });
   }
   if (source.datasetId) {
     const { columns, rows } = dataRows(store, p, source.datasetId, ref.row, 1);

@@ -33,7 +33,10 @@ function anchor(p, source, form) {
   if (source.ref.kind === 'original') {
     const { page, start } = sourcePage(text, range.start);
     if (sourcePage(text, range.end - 1).page !== page) throw new Error('请将跨页内容分别保留。');
-    return { ...identity, ...range, page, pageOffset: range.start - start };
+    const geometry = source.layout?.find(x => x.page === page);
+    const boxes = geometry?.boxes.filter(x => x.end > range.start - start && x.start < range.end - start);
+    return { ...identity, ...range, page, pageOffset: range.start - start,
+      ...(boxes?.length ? { pdf: { view:geometry.view, rotation:geometry.rotate, boxes } } : {}) };
   }
   return { ...identity, ...range };
 }
@@ -54,7 +57,7 @@ export function addClip(p, source, form) {
   const clip = { ...item, id: newId('clip'), revision: newId('anchor'), status: 'saved', type, note,
     actor: p.actor, at: now(), history: [], decisions: [] };
   p.clips.push(clip);
-  addEvent(p, '保留高亮', clip.title + ' · ' + clip.locator, clip.stage);
+  addEvent(p, '保留高亮', clip.title + ' · ' + clip.locator, clip.stage,true);
   return clip;
 }
 
@@ -109,7 +112,7 @@ export function reviewClip(p, form) {
   item.status = status;
   item.decisions.push(record);
   flagPassages(p, item.id);
-  addEvent(p, ({ verified:'核过原文', adopted:'采用高亮', withdrawn:'撤回采用' })[status], item.locator, item.stage);
+  addEvent(p, ({ verified:'核过原文', adopted:'采用高亮', withdrawn:'撤回采用' })[status], item.locator, item.stage,true);
   return record;
 }
 
@@ -124,8 +127,9 @@ export function relinkClip(p, clipId, source, form = {}) {
   }
   const updated = anchor(p, source, { quote: form.quote ?? item.quote, start: form.start, version: form.version });
   item.history.push({ version: item.version, revision: item.revision, ref: item.ref, digest: item.digest, locator: item.locator,
-    title: item.title, quote: item.quote, page: item.page, start: item.start, end: item.end,
+    title: item.title, quote: item.quote, page: item.page, pdf:item.pdf, start: item.start, end: item.end,
     before: item.before, after: item.after, status: item.status, at: now() });
+  delete item.pdf;
   Object.assign(item, updated, { status:'saved', revision: newId('anchor') });
   flagPassages(p, clipId);
   addEvent(p, '高亮已重新定位', item.locator + ' · 请重新确认采用', item.stage);

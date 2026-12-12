@@ -5,6 +5,8 @@ import path from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
+import { performWork, readWork, researchView } from './workbench.mjs';
+import { indexExport } from './library.mjs';
 import { freezeStudy } from './learning.mjs';
 import { Store, writeAtomic } from './store.mjs';
 import { stages, providerNames, sectionNames, sourceNames } from './flow.mjs';
@@ -37,7 +39,7 @@ let tray;
 const libraryFolders = new Map();
 const windows = new Set();
 const hiddenWindows = new Set();
-const windowViews = new Set(['overview', 'conversation', 'knowledge', 'team', 'settings', 'modules', 'webBoard', ...stages.map(stage => stage.id)]);
+const windowViews = new Set(['overview', 'route', 'library', 'learning', 'innovation', 'conversation', 'knowledge', 'team', 'settings', 'modules', 'webBoard', ...stages.map(stage => stage.id)]);
 const mac = process.platform === 'darwin';
 const mascotPath = fileURLToPath(new URL('../web/public/sciflow-pigeon.png', import.meta.url));
 const views = new Map([
@@ -71,6 +73,7 @@ const io = {
 
 function projection() {
   const link = libraryFolders.get(store.active?.id);
+  const waits = store.active ? Object.fromEntries(stages.map(stage => [stage.id, stageWait(store.active, stage.id)])) : {};
   return {
     libraryFolder: link ? { name: path.basename(link.root), matchedOnly: link.matchedOnly, report: link.report,
       error: link.error } : null,
@@ -79,12 +82,13 @@ function projection() {
     settings: { model: store.state.settings.model, codex: store.state.settings.codex, account, claudeAccount,
       deepseek: fs.existsSync(keysFile) || !!process.env.DEEPSEEK_API_KEY, researchPath: store.root,
       board: store.state.settings.board || '', threshold: store.state.settings.threshold ?? 60,
-      claimPrompts: store.state.settings.claimPrompts ?? {}, appearance: normalizeAppearance(store.state.settings.appearance) },
+      claimPrompts: store.state.settings.claimPrompts ?? {}, appearance: normalizeAppearance(store.state.settings.appearance),
+      display: store.state.settings.display ?? { motion:true, transparent:true, private:false } },
     knowledge: knowledgeList(store.state), semantic: semanticAvailable(),
-    skills: listSkills(store), job: job ? { text: job.text, stage: job.stage, stopping: job.controller.signal.aborted } : null,
+    skills: listSkills(store), job: job ? { text: job.text, stage: job.stage, since:job.since, stopping: job.controller.signal.aborted } : null,
     boardConnector: boardConnector?.view() ?? null,
     notice, lastExport, version: app.getVersion(), caseCount: catalog.cases.length,
-    waits: store.active ? Object.fromEntries(stages.map(stage => [stage.id, stageWait(store.active, stage.id)])) : {},
+    waits, research:store.active ? researchView(store.active,waits) : null,
     checks: store.active?.guidedReview ? {
       evidence: activeEvidenceDecision(store.active), review: activeReviewDecision(store.active),
     } : null,
@@ -106,7 +110,7 @@ function tell(text, type = 'info') {
 
 function start(text, stage, run) {
   const controller = new AbortController();
-  job = { text, stage, controller };
+  job = { text, stage, controller, since:Date.now() };
   refresh();
   setImmediate(async () => {
     try { await run(controller.signal); }
@@ -400,12 +404,15 @@ const projectActions = {
   comment(p, form) {
     if (!p.draft) throw new Error('先生成稿件。');
     p.comments.push({ id: newId('review'), section: Object.hasOwn(sectionNames, form.section) ? form.section : 'discussion',
-      text: requireText(form.text, '导师或审阅意见', 4500), response: '', draftId: p.draft.id, at: now() });
+      text: requireText(form.text, '导师或审阅意见', 4500), response: '', requiresCheck:true, draftId: p.draft.id, at: now() });
     invalidate(p, 'review', '收到新的内审意见');
   },
   reply(p, form) {
     const item = p.comments.find(comment => comment.id === form.id);
     if (!item) throw new Error('找不到这条意见。');
+    if (item.response) (item.history ??= []).push({ at:now(), actor:p.actor, response:item.response, draftId:item.revisedDraftId });
+    delete item.closedAt;
+    item.requiresCheck = true;
     item.response = requireText(form.response, '处理内容和依据', 4500);
     item.revisedDraftId = p.draft?.id;
     item.responseAt = now();
@@ -456,6 +463,7 @@ async function dispatch(action, form, owner) {
       form.projectId && form.projectId !== store.active?.id) {
     throw new Error('当前项目已切换，请回到原项目再提交任务。');
   }
+  if (action === 'researchRead') return readWork(store,form);
   if (action === 'listSessionFiles') {
     const p = store.active;
     if (!p?.sessions.some(s => s.id === form.sessionId)) return [];
@@ -469,7 +477,11 @@ async function dispatch(action, form, owner) {
   });
   if (action === 'saveAppearance') {
     const appearance = validateAppearance(form);
-    store.update(state => { state.settings.appearance = appearance; });
+    store.update(state => {
+      state.settings.appearance = appearance;
+      if (form.display) state.settings.display = { motion:form.display.motion !== false,
+        transparent:form.display.transparent !== false, private:form.display.private === true };
+    });
     const palette = resolveAppearance(appearance);
     for (const current of windows) if (!current.isDestroyed()) current.setBackgroundColor(palette.wash);
     return;
@@ -543,6 +555,21 @@ async function dispatch(action, form, owner) {
       });
   }
   if (job) throw new Error('当前有任务正在运行。可查看进度或停止后再修改材料。');
+  if (action === 'research') return performWork(store,form,{
+    busy:() => !!job, start, io,
+    async choose(extensions,multiple) {
+      const choice = await dialog.showOpenDialog(owner, { properties:multiple ? ['openFile','multiSelections'] : ['openFile'],
+        filters:[{name:'项目成果',extensions}] });
+      return choice.canceled ? [] : choice.filePaths;
+    },
+    async save(file,guard) {
+      const choice = await dialog.showSaveDialog(owner, { title:'另存为',defaultPath:path.basename(file.name) });
+      if (choice.canceled) return false;
+      guard();
+      writeAtomic(choice.filePath,file.bytes);
+      return true;
+    },
+  });
   if (Object.hasOwn(projectActions, action)) {
     const result = change((p, state) => projectActions[action](p, form, state));
     notice = null;
@@ -841,6 +868,7 @@ async function dispatch(action, form, owner) {
         throw new Error('稿件或上游版本已变化，请重新导出。');
       }
       lastExport = publishReview(dir, files);
+      indexExport(store,p.id,lastExport,files);
       tell('已生成 Word 审阅稿、汇报幻灯片和复核材料。', 'success');
       return true;
     }
@@ -850,7 +878,9 @@ async function dispatch(action, form, owner) {
       const dir = await chooseDirectory(owner);
       if (!dir) return false;
       verifySources(store, p);
+      if (p !== store.active || job) throw new Error('项目已变化，请重新核对研究包。');
       lastExport = exportProject(store, p, dir, form.image);
+      indexExport(store,p.id,lastExport);
       tell('研究包已导出，清单与文件通过 SHA-256 核验。', 'success');
       return true;
     }
@@ -1006,7 +1036,7 @@ app.whenReady().then(() => {
     if (!windows.has(owner) || event.senderFrame !== event.sender.mainFrame) return { ok: false };
     try {
       const value = await dispatch(action, form, owner);
-      if (!['listSessionFiles', 'previewSessionFile', 'downloadSessionFile'].includes(action)) refresh();
+      if (!['researchRead', 'listSessionFiles', 'previewSessionFile', 'downloadSessionFile'].includes(action)) refresh();
       return { ok: true, value };
     } catch (error) {
       return { ok: false, error: clean(error.message || '操作失败', 600) };

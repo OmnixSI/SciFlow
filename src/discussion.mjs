@@ -51,7 +51,7 @@ export function planDiscussion(p,form,settings) {
   if (p.provider !== 'local' && d.maxCalls < roles.length) throw new Error('调用上限不足，请减少专家或提高上限。');
   d.fingerprint = hash(JSON.stringify(discussionPreview(d)));
   (p.discussions ??= []).push(d);
-  addEvent(p,'准备专家讨论',roles.map(r=>expertRoles[r].name).join(' · '),d.stage);
+  addEvent(p,'准备专家讨论',roles.map(r=>expertRoles[r].name).join(' · '),d.stage,true);
   return d;
 }
 

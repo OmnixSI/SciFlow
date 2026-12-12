@@ -20,7 +20,7 @@ export class Store {
     fs.mkdirSync(root, { recursive: true });
     const original = fs.existsSync(this.file) ? fs.readFileSync(this.file) : null;
     this.state = original ? JSON.parse(original.toString('utf8')) : {
-      schema: 1, workspaceVersion: 7, active: '', projects: [], settings: { model: 'deepseek-flash', codex: '', overrides: {}, skills: [] },
+      schema: 1, workspaceVersion: 7, active: '', projects: [], settings: { appearance:{mode:'warm',texture:'dots',accent:null}, model: 'deepseek-flash', codex: '', overrides: {}, skills: [] },
     };
     if (this.state.schema !== 1 || this.state.workspaceVersion > 7) throw new Error('工作区版本不受支持。');
     // Version 7 is additive. Back up the exact bytes before even recovering old jobs.

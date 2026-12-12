@@ -45,6 +45,7 @@ export function archiveSnapshot(p) {
   delete copy.investigations;
   delete copy.lessons;
   delete copy.assets;
+  copy.events = copy.events.filter(event => !event.private);
   if (copy.clips) {
     const linked=new Set(linkedPassages(p).filter(x=>x.state==='current').map(x=>x.clipId));
     copy.clips=copy.clips.filter(c=>linked.has(c.id)).map(c=>({

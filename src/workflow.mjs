@@ -21,6 +21,7 @@ export function stageWait(project, stage) {
   if (stage === 'method' && !project.datasets.length) return '登记至少一份实测、仿真或教学 CSV。';
   if (stage === 'figure' && !project.plot) return '在分析与出图明确选择研究结果列，或从输入生成计算列。';
   if (stage === 'review' && !project.draft) return '先生成可编辑稿件。';
+  if (stage === 'archive' && project.comments.some(x => x.requiresCheck && !x.closedAt)) return '请先复核关闭待处理的返修意见。';
   if (stage === 'archive' && project.guidedReview && !activeReviewDecision(project)?.approved) return '研究者需确认当前稿件的内审结论和适用范围。';
   return learningBlocker(project, stage);
 }
