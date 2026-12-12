@@ -234,6 +234,16 @@ export async function startBoard(options = {}) {
       changed();
       return json(res, 200, { ok: true, runId: result });
     }
+    const access = /^\/api\/tasks\/([a-z0-9-]+)\/(grant|revoke-grant|proposal)$/.exec(route);
+    if (access && write) {
+      const data = await body(req);
+      let result;
+      if (access[2] === 'grant') result = db.grantAgent(access[1],data.mode);
+      else if (access[2] === 'revoke-grant') db.revokeAgent(access[1]);
+      else db.decideProposal(access[1],data.id,data.accept);
+      changed();
+      return json(res,200,result ?? { ok:true });
+    }
     const task = /^\/api\/tasks\/([a-z0-9-]+)(?:\/(dispatch|cancel|archive))?$/.exec(route);
     if (task && !write && !task[2]) return json(res, 200, db.task(task[1]));
     if (task && write && task[2]) {
@@ -259,6 +269,15 @@ export async function startBoard(options = {}) {
       if (req.method === 'GET' && route === '/healthz') {
         db.get('SELECT 1');
         return json(res, 200, { ok: true });
+      }
+      if (route === '/api/task-tool') {
+        if (req.method !== 'POST') throw new BoardError(405,'工具接口仅支持 POST。');
+        rate('agent:'+req.socket.remoteAddress,120);
+        const token = deviceToken(req);
+        const { name, args } = await body(req);
+        const result = db.agentTool(token,name,args);
+        if (name === 'task_suggest') changed();
+        return json(res,200,result);
       }
       if (route.startsWith('/api/device/')) {
         if (req.method !== 'POST') throw new BoardError(405, '设备接口仅支持 POST。');

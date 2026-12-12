@@ -307,8 +307,8 @@ function openForm(title, content, submitLabel, submit) {
     if (b.disabled) return;
     b.disabled = true;
     try {
-      await submit(Object.fromEntries(new FormData(form)));
-      modal.close();
+      const close = await submit(Object.fromEntries(new FormData(form)));
+      if (close !== false) modal.close();
     } catch (error) {
       form.querySelector('.form-error').textContent = error.message;
     } finally { b.disabled = false; }
@@ -376,6 +376,36 @@ async function loadTask(id, show = false) {
   if (show && !drawer.open) drawer.showModal();
 }
 
+function taskAccess(t) {
+  const grant = t.grant;
+  const draft = t.proposal;
+  const access = grant && grant.expires > Date.now()
+    ? '<p>'+ (grant.mode==='suggest'?'读取与一次建议':'只读')+' · '+ok(textTime(grant.expires))+' 到期</p>'+
+      button('立即撤销','revoke-grant','danger small','',t.id)
+    : button('授权一个任务','grant','small','link',t.id);
+  const suggestion = draft ? '<article class="surface"><h3>待复核的修改建议</h3><p><strong>'+ok(draft.title)+
+    '</strong></p><p>'+ok(draft.proposition)+'</p><p>'+ok(draft.scope)+'</p><div class="controls">'+
+    button('采用草稿','accept-proposal','primary','',draft.id)+button('保留原文','reject-proposal','','',draft.id)+'</div></article>' : '';
+  return suggestion+'<section class="surface"><h3>MCP · 单任务连接</h3><p class="kicker">授权助手读取本题与回执，不共享设备、模型输出或其他课题。</p>'+
+    access+'</section>';
+}
+
+function issueAccess(t) {
+  const canEdit=t.status==='draft' && t.provider==='local' && !t.proposal;
+  const intro='<p>仅限「'+ok(t.title)+'」的标题、题面、范围、任务状态和回执时间。30 分钟后到期，可随时撤销。</p>';
+  const form=openForm('单任务授权',intro+(canEdit?check('suggest','允许提交一次改写建议，等我核对后再采用'):''),
+    '生成临时令牌',async opts=>{
+      const grant=await api('/api/tasks/'+t.id+'/grant',{mode:opts.suggest?'suggest':'read'});
+      if (!modal.open || !form.isConnected) return;
+      form.innerHTML='<p class="kicker">将下列值放入受信任的 MCP 客户端环境变量，运行 node web/mcp.mjs。令牌只显示一次，请勿贴到对话中。</p>'+
+        formField('SCIFLOW_BOARD_URL','<input readonly value="'+ok(location.origin)+'">')+
+        formField('SCIFLOW_TASK_TOKEN','<input readonly type="password" autocomplete="off" name="grant" value="'+ok(grant.token)+'">')+
+        '<div class="form-footer">'+button('复制令牌','copy-grant')+button('完成','close-form','primary')+'</div>';
+      modal.addEventListener('close',()=>form.replaceChildren(),{once:true});
+      return false;
+    });
+}
+
 function paintTask() {
   const t = ui.task;
   const r = t.attempts.find(a => a.id === ui.attempt) || t.attempts[0];
@@ -391,7 +421,7 @@ function paintTask() {
     <dl class="meta"><dt>适用范围</dt><dd>${ok(t.scope || '由本轮角色列出待核条件')}</dd>
     <dt>执行方式</dt><dd>${ok(caption(t.provider))} · ${shareName(t.share)}</dd>
     <dt>交付物</dt><dd>候选命题、反证条件、角色摘要及交接回执</dd></dl>
-    ${t.review ? `<p class="kicker">复核记录　${ok(t.review)}</p>` : ''}<div class="controls">${controls}</div></section>`;
+    ${t.review ? `<p class="kicker">复核记录　${ok(t.review)}</p>` : ''}<div class="controls">${t.proposal?'请先处理修改建议':controls}</div></section>`;
   const attempts = r ? `<section class="surface"><div class="row between"><h3>子智能体交接</h3>
     <label><span class="visually-hidden">运行尝试</span><select id="attempt-select">${t.attempts.map(a =>
       `<option value="${ok(a.id)}"${a.id === r.id ? ' selected' : ''}>第 ${a.attempt} 次 · ${caption(a.status)}</option>`).join('')}</select></label></div>
@@ -399,7 +429,7 @@ function paintTask() {
     ${renderResult(r)}
     <section class="surface"><h3>运行与交付时间线</h3><ol class="events">${r.events.map(e =>
       `<li><time>${textTime(e.at)}</time>${ok(e.label)}</li>`).join('')}</ol></section>` : '';
-  setMarkup(body, frame + attempts);
+  setMarkup(body, frame + attempts + taskAccess(t));
 }
 
 function renderRoles(run, expanded) {
@@ -457,6 +487,22 @@ async function act(action, id) {
   if (action === 'lane') { ui.lane = id; return paintLanes(); }
   if (action === 'logout') { await api('/api/logout', {}); return signOutView(); }
   if (action === 'task') return loadTask(id, true);
+  if (action === 'grant' && id === ui.task?.id) return issueAccess(ui.task);
+  if (action === 'copy-grant') {
+    await navigator.clipboard.writeText(modal.querySelector('[name=grant]').value);
+    return flash('令牌已复制，请妥善保管。');
+  }
+  if (action === 'revoke-grant') {
+    await api('/api/tasks/'+id+'/revoke-grant',{});
+    await loadTask(id,true);
+    return flash('已撤销该任务的 MCP 授权。');
+  }
+  if (['accept-proposal','reject-proposal'].includes(action) && ui.task?.proposal?.id===id) {
+    const taskId=ui.task.id;
+    await api('/api/tasks/'+taskId+'/proposal',{id,accept:action==='accept-proposal'});
+    await refresh();
+    return loadTask(taskId,true);
+  }
   if (action === 'copy-pair') {
     await navigator.clipboard.writeText(ui.ticket.code);
     return flash('配对码已复制。');

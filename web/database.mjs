@@ -124,6 +124,14 @@ const schema = `
     id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id), kind TEXT NOT NULL,
     input TEXT NOT NULL, status TEXT NOT NULL, run_id TEXT, review TEXT, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS mcp_grants (
+    task_id TEXT PRIMARY KEY REFERENCES tasks(id), token_hash TEXT NOT NULL UNIQUE, mode TEXT NOT NULL, expires INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS mcp_proposals (
+    id TEXT PRIMARY KEY, task_id TEXT NOT NULL REFERENCES tasks(id), version TEXT NOT NULL, draft TEXT NOT NULL,
+    created_at INTEGER NOT NULL, decision TEXT, decided_at INTEGER
+  );
+  CREATE UNIQUE INDEX IF NOT EXISTS mcp_pending ON mcp_proposals(task_id) WHERE decision IS NULL;
   CREATE TABLE IF NOT EXISTS runs (
     id TEXT PRIMARY KEY, task_id TEXT NOT NULL REFERENCES tasks(id), attempt INTEGER NOT NULL,
     request_id TEXT NOT NULL, input TEXT NOT NULL, status TEXT NOT NULL, target_id TEXT,
@@ -363,9 +371,80 @@ export class BoardStore {
     return t;
   }
 
+  // A local stdio client receives one short-lived capability. It never gets a
+  // workspace cookie, a device lease, an execution tool or arbitrary file access.
+  grantAgent(id, mode) {
+    const t = this.taskRow(id);
+    need(t.kind === 'research', 404, '请选择研究任务。');
+    choose(mode, ['read','suggest'], '授权范围');
+    need(mode === 'read' || (t.status === 'draft' && decode(t.input).provider === 'local'), 409,
+      '仅本机规则的待派发草稿可申请改写。');
+    const token = secret(), expires = this.now() + 30 * minute;
+    this.run('DELETE FROM mcp_grants WHERE expires<=?',this.now());
+    this.run('INSERT OR REPLACE INTO mcp_grants VALUES (?,?,?,?)', id, digest(token), mode, expires);
+    return { token, mode, expires };
+  }
+
+  revokeAgent(id) {
+    this.run('DELETE FROM mcp_grants WHERE task_id=?', id);
+  }
+
+  taskGrant(id) {
+    return this.get('SELECT mode,expires FROM mcp_grants WHERE task_id=? AND expires>?',id,this.now());
+  }
+
+  proposal(id) {
+    const row = this.get('SELECT id,draft,created_at FROM mcp_proposals WHERE task_id=? AND decision IS NULL',id);
+    return row && { id:row.id, ...decode(row.draft), createdAt:row.created_at };
+  }
+
+  agentTool(token, name, args) {
+    return this.transaction(() => {
+      const grant = this.get('SELECT * FROM mcp_grants WHERE token_hash=? AND expires>?',digest(token),this.now());
+      need(grant,401,'单任务授权已到期或被撤销。');
+      const task = this.taskRow(grant.task_id);
+      const { title, proposition, scope, provider } = decode(task.input);
+      const version = digest(task.input);
+      const canSuggest = grant.mode === 'suggest' && task.status === 'draft' && provider === 'local' && !this.proposal(task.id);
+      need(args && typeof args === 'object' && !Array.isArray(args),400,'工具参数无效。');
+      if (name === 'task_suggest') {
+        need(canSuggest,403,'当前授权不能提交改写。');
+        need(Object.keys(args).every(k => ['version','title','proposition','scope'].includes(k)),400,'只允许修改题面、标题和适用范围。');
+        need(args.version === version,409,'题面版本已变化。');
+        const draft = {
+          title:field(args.title,'任务标题',120),proposition:field(args.proposition,'题面',1200),
+          scope:field(args.scope,'适用范围',1600,false),
+        };
+        this.run('INSERT INTO mcp_proposals VALUES (?,?,?,?,?,NULL,NULL)',uid(),task.id,version,JSON.stringify(draft),this.now());
+        this.run("UPDATE mcp_grants SET mode='read' WHERE task_id=?",task.id);
+        return { pending:true, message:'已保存一份改写建议，等待研究者复核。' };
+      }
+      need(!Object.keys(args).length,400,'此工具无需指定任务或其他参数。');
+      if (name === 'task_access') return { canSuggest, expires:grant.expires };
+      if (name === 'task_read') return { title, proposition, scope, version, status:task.status, canSuggest };
+      need(name === 'task_receipts',404,'仅允许单任务工具。');
+      const rows = this.all('SELECT r.attempt,e.kind,e.at FROM events e JOIN runs r ON r.id=e.run_id WHERE r.task_id=? ORDER BY e.seq DESC LIMIT 51',task.id);
+      return { status:task.status, receipts:rows.slice(0,50).reverse(), earlier:rows.length>50 };
+    });
+  }
+
+  decideProposal(id, proposalId, accept) {
+    this.transaction(() => {
+      const task = this.taskRow(id);
+      const row = this.get('SELECT * FROM mcp_proposals WHERE id=? AND task_id=? AND decision IS NULL',proposalId,id);
+      need(row && task.status === 'draft' && row.version === digest(task.input),409,'建议或任务版本已变化，请重新查看。');
+      need(typeof accept === 'boolean',400,'请本人决定采用或拒绝。');
+      if (accept) {
+        const draft = readTask({ ...decode(task.input), ...decode(row.draft) });
+        this.run('UPDATE tasks SET input=?,updated_at=? WHERE id=?',JSON.stringify(draft),this.now(),id);
+      }
+      this.run('UPDATE mcp_proposals SET decision=?,decided_at=? WHERE id=?',accept?'accepted':'declined',this.now(),proposalId);
+    });
+  }
+
   task(id) {
     const t = this.taskRow(id);
-    return { ...taskView(t), attempts: this.all('SELECT * FROM runs WHERE task_id=? ORDER BY attempt DESC', id)
+    return { ...taskView(t), grant:this.taskGrant(id), proposal:this.proposal(id), attempts: this.all('SELECT * FROM runs WHERE task_id=? ORDER BY attempt DESC', id)
       .map(r => ({ ...runView(r, true), events: this.all('SELECT seq,kind,label,at FROM events WHERE run_id=? ORDER BY seq', r.id) })) };
   }
 
@@ -376,6 +455,7 @@ export class BoardStore {
       const prior = this.get('SELECT * FROM runs WHERE task_id=? AND request_id=?', t.id, requestId);
       if (prior) return runView(prior);
       if (activeRun.includes(t.status)) return runView(this.runRow(t.run_id));
+      need(!this.proposal(id),409,'请先在任务详情中处理待复核的改写建议。');
       need(t.status === 'draft' || failedRun.includes(t.status), 409, '当前任务已交付或归档。');
       const input = decode(t.input);
       if (input.device) this.checkedDevice(input, t.project_id);

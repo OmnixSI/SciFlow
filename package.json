@@ -19,7 +19,8 @@
     "dist:win": "electron-builder --win portable --x64 --publish never",
     "predist:mac": "npm run prepare:semantic && npm run build:ui",
     "dist:mac": "electron-builder --mac --arm64 --publish never",
-    "start:board": "node web/server.mjs"
+    "start:board": "node web/server.mjs",
+    "mcp": "node web/mcp.mjs"
   },
   "devDependencies": {
     "@emotion/cache": "11.14.0",
