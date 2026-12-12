@@ -503,3 +503,7 @@ export async function readOpenPaper(fetcher, paper, parent = new AbortController
   failure.attempts = attempts;
   throw failure;
 }
+
+// The discovery matrix also needs records without a downloadable full text.
+// Share source parsers and bounded byte reads without treating metadata as evidence.
+export { alexPaper, scholarPaper, crossrefPaper, doiOf, receive };
