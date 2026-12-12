@@ -1,0 +1,917 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-O5sPJPpzEzUFzdwCeq6M/1dL9VI88i6jDu9/eX7D6LY='; base-uri 'none'; form-action 'none'"><title>高速铁路简支梁的动力系数 · SciFlow</title><style>/* Publication order is ordinal. The left axis stays in place as a long library scrolls. */
+.sf-atlas, .sf-journey { container-type: inline-size; font-variant-numeric: tabular-nums; }
+.sf-atlas [hidden] { display: none; }
+.atlas-help { margin: -4px 0 10px; }
+.atlas-dim { opacity: .18; }
+.sf-atlas :is(.atlas-scroll, .atlas-index):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sf-atlas :is(.atlas-column, .atlas-line):focus-visible { outline-offset: -2px; }
+.atlas-scroll, .atlas-index { scrollbar-width: thin; scrollbar-color: var(--line-control) transparent; }
+.atlas-scroll {
+  display: flex; overflow-x: auto; overscroll-behavior-x: contain;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--faint);
+  --lane: 32px; --space: 0px;
+}
+.atlas-scroll:has(.atlas-arcs) { --space: 43px; }
+.atlas-key {
+  position: sticky; left: 0; z-index: 2; flex: 0 0 136px; min-width: 0;
+  background: var(--paper); border-right: 1px solid var(--line); box-shadow: 2px 0 7px #00000007;
+}
+.atlas-key > strong, .atlas-key > span, .atlas-key > div { display: block; text-align: left; padding-inline: 12px; }
+.atlas-key > strong { padding-top: 10px; height: 32px; font-size: 13px; }
+.atlas-key > span, .atlas-key > div { height: 20px; line-height: 20px; font-size: 12px; color: var(--muted); }
+.atlas-key > div { margin-top: var(--space); color: var(--accent-dark); }
+.hue-0 { --strand: var(--edge-adopted); }
+.hue-1 { --strand: var(--accent); }
+.hue-2 { --strand: var(--warning-ink); }
+.hue-3 { --strand: var(--danger-ink); }
+.hue-4 { --strand: var(--edge-inherited); }
+.atlas-line, .atlas-column {
+  margin: 0; padding: 0; border: none; color: var(--ink); background: transparent;
+  font-size: 12px; line-height: 1.45;
+}
+.atlas-line {
+  width: 100%; height: var(--lane); padding: 0 11px 0 12px;
+  display: flex; align-items: center; gap: 7px; text-align: left;
+}
+.atlas-line i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--strand); }
+.atlas-line b { margin-left: auto; color: var(--muted); }
+.atlas-line span, .atlas-author { text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
+.atlas-columns {
+  position: relative; flex: 1; display: grid; grid-auto-flow: column;
+  grid-auto-columns: minmax(100px, 1fr); padding-bottom: 8px;
+}
+.atlas-column { display: flex; flex-direction: column; align-items: stretch; min-width: 0; border-radius: 7px; }
+.sf-atlas :is(.atlas-column, .atlas-line):hover { background: var(--tint); }
+.sf-atlas :is(.atlas-column, .atlas-line)[aria-pressed="true"] { background: var(--tint-hover); color: var(--accent-dark); }
+.atlas-year { display: block; height: 32px; padding-top: 9px; font-size: 15px; }
+.atlas-author { display: block; line-height: 20px; height: 20px; margin: 0 6px var(--space); color: var(--muted); font-size: 11px; }
+.atlas-arcs { position: absolute; top: 55px; width: 100%; height: 46px; pointer-events: none; }
+.atlas-arcs path { fill: none; stroke: var(--accent); stroke-width: 1.6px; vector-effect: non-scaling-stroke; }
+.atlas-arcs polygon { fill: var(--accent); }
+.atlas-station, .atlas-cell { display: flex; align-items: center; justify-content: center; position: relative; }
+.atlas-station { height: 20px; }
+.atlas-station::before { content: ''; width: 100%; border-bottom: 2px solid var(--line-control); }
+.atlas-station i, .atlas-legend i {
+  width: 11px; height: 11px; border: 2px solid var(--muted); background: var(--paper); border-radius: 50%;
+}
+.atlas-station i { position: absolute; }
+.atlas-station.has-cards i, .atlas-legend span:first-child i { background: var(--accent); border-color: var(--accent); }
+.atlas-column[aria-pressed="true"] .atlas-station i { outline: 2px solid var(--accent); outline-offset: 2px; }
+.atlas-cell {
+  height: var(--lane);
+  background: linear-gradient(var(--line), var(--line)) center center / 1px 100% no-repeat;
+}
+.atlas-cell i { width: 10px; height: 10px; border-radius: 50%; background: var(--strand); box-shadow: 0 0 0 2px var(--paper); z-index: 1; }
+.atlas-cell.before::before, .atlas-cell.after::after {
+  content: ''; position: absolute; width: 50%; border-bottom: 2px dashed var(--strand);
+}
+.atlas-cell.before::before { left: 0; }
+.atlas-cell.after::after { right: 0; }
+.atlas-legend { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 16px; color: var(--muted); font-size: 11px; margin-top: 8px; }
+.atlas-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.atlas-legend b { width: 18px; border-bottom: 2px dashed var(--edge-adopted); }
+.atlas-filter { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin: 16px 0 8px; }
+.atlas-filter h3 { font-size: 15px; }
+.atlas-filter select { margin-left: auto; width: min(48%, 300px); font-size: 12px; min-height: 32px; padding-block: 5px; }
+.atlas-index { max-height: 300px; overflow: auto; border-top: 1px solid var(--line); }
+.atlas-entry { display: grid; grid-template-columns: 44px minmax(0, 1fr); padding: 13px 9px 13px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.atlas-entry h3 { font-size: 14px; }
+.atlas-number { color: var(--accent-dark); font-size: 13px; }
+.atlas-meta, .atlas-proof, .atlas-uses {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px;
+  color: var(--muted); font-size: 12px; margin-top: 4px;
+}
+.sf-atlas .btn.text { padding: 1px 2px; min-width: 0; overflow-wrap: anywhere; }
+.atlas-evidence { margin-top: 6px; padding: 2px 12px 7px; background: var(--faint); border-left: 2px solid var(--line-accent); }
+.atlas-evidence p { margin-block: 4px; font-size: 13px; }
+.atlas-uses { justify-content: space-between; font-size: 11px; }
+@container (max-width: 560px) {
+  .atlas-key { flex-basis: 110px; }
+  .atlas-line { padding-inline: 8px; }
+  .atlas-filter select { order: 1; width: 100%; }
+  .atlas-filter .btn { margin-left: auto; }
+  .atlas-entry { grid-template-columns: minmax(0, 1fr); }
+  .atlas-number { margin-bottom: 3px; }
+}
+
+/* Only verified input receipts close the gaps between accepted steps. */
+.journey-steps { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.journey-step {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 8px 5px; min-width: 0; border: none; border-radius: 10px;
+  background: transparent; color: var(--ink); overflow-wrap: anywhere; font-size: 14px;
+}
+.journey-step + .journey-step::before {
+  content: ''; position: absolute; left: calc(-50% + 20px); width: calc(100% - 40px); top: 23px;
+  border-bottom: 2px dashed var(--line-control);
+}
+.journey-step.linked::before { border-bottom: 2px solid var(--edge-adopted); }
+.journey-step:hover { background: var(--tint); }
+.journey-stop {
+  width: 32px; height: 32px; line-height: 30px; margin-bottom: 3px; border-radius: 50%;
+  color: var(--muted); background: var(--faint); border: 1px solid var(--line-control); font-size: 12px;
+}
+.journey-step.next .journey-stop { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); }
+.journey-step.completed .journey-stop { color: var(--positive-ink); border-color: var(--positive-line); background: var(--positive-surface); font-size: 17px; }
+.journey-step small { margin-top: auto; color: var(--muted); font-size: 11px; }
+.journey-step.next small { color: var(--accent-dark); }
+.journey-step.completed small { color: var(--positive-ink); }
+.journey-next { margin-top: 10px; display: flex; gap: 10px; align-items: baseline; padding: 7px 10px; border-radius: 8px; background: var(--tint); color: var(--ink); font-size: 12px; }
+@container (max-width: 740px) {
+  .journey-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .journey-step:nth-child(4)::before { display: none; }
+}
+@container (max-width: 380px) {
+  .journey-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .journey-step:nth-child(4)::before { display: block; }
+  .journey-step:nth-child(odd)::before { display: none; }
+  .journey-next { flex-wrap: wrap; }
+}
+
+:root{--ink:#173142;--muted:#526978;--accent:#145b9c;--accent-dark:#164c84;--line:#dfe7ed;--paper:#fff;--faint:#f7fafc;--tint:#eef6fb;--tint-hover:#d7ecff;--line-accent:#9bc4db;--line-control:#bccdd6;--edge-adopted:#108274;--edge-inherited:#9962b5;--warning-ink:#bf731c;--danger-ink:#bd4860;--positive-ink:#006556;--positive-line:#ace1d9;--positive-surface:#e4f8f3}
+*{box-sizing:border-box}body{font:14px/1.6 system-ui,'PingFang SC','Microsoft Yahei',sans-serif;margin:0 auto;width:min(1200px,95%);background:#edf3f6;color:var(--ink)}h1,h2,h3,p{margin:0}button,input,select{font:inherit;color:inherit}select{border:1px solid var(--line-control);border-radius:8px;padding:6px;background:white}button{cursor:pointer}button:focus-visible,a:focus-visible{outline:3px solid #e39436}button,a{transition:background .15s}a,.btn.text{color:var(--accent);text-decoration:none}.btn.text{font-size:12px;font-weight:600;background:none;border:0}a:hover,button:hover{text-decoration:underline;text-underline-offset:4px}.detail{font-size:12px;color:var(--muted)}header,nav,.metric,.plot-title,.card-title{display:flex;align-items:center;gap:16px;justify-content:space-between;flex-wrap:wrap}header{padding:20px 0}header b{font-size:17px;display:flex;align-items:center;gap:12px}header i{display:inline-block;width:24px;height:24px;transform:rotate(-18deg);background:repeating-linear-gradient(90deg,#067c72 0 4px,transparent 4px 8px);border-radius:40%}nav{font-size:13px;font-weight:550}nav a{color:var(--ink)}main{display:grid;gap:17px;grid-template-columns:minmax(0,1fr)}
+#curve{background:linear-gradient(115deg,#112f46,#173e56);color:#fff;border-radius:18px;display:grid;grid-template-columns:46% 54%;align-items:center;padding:26px 32px}.cap{font-size:12px;letter-spacing:.12em;font-weight:700;color:#077668}.lead .cap{color:#8be0d0}h1{font-size:clamp(23px,2.6vw,33px);line-height:1.35;letter-spacing:-.02em;margin:10px 0}.lead p{max-width:415px;color:#d1e5ef}.lead{padding-right:24px}.metric{justify-content:start;gap:16px;margin:10px 0}.metric strong{font:550 42px/1.35 system-ui;color:#88edd6;letter-spacing:-.03em}.metric span{font-size:12px;color:#d1e5ef}.under,#resetPlot{border:0;background:none;color:#c9f4ed;padding:0;font-size:13px}.plot{border-left:1px solid #58839a;padding-left:32px;font-variant-numeric:tabular-nums}.plot-title{font-size:14px}#resetPlot{border:1px solid #58839a;padding:3px 10px;border-radius:8px}#profile{display:block;width:100%;cursor:crosshair}.grid line{stroke:#426579;stroke-width:.8}.grid text{font-size:13px;text-anchor:middle;fill:#d4e6ef}#ratio{display:block;width:90%;margin:5px 4% 7px 6%;accent-color:#81e5d0;cursor:pointer}#readout{display:block;text-align:center;font-size:13px;color:#def1f6}
+.card{padding:22px 24px;border:1px solid var(--line);border-radius:16px;background:white}.card-title{margin-bottom:13px}.card-title h2{font-size:19px}.atlas-year{font-weight:750}.atlas-line{font-weight:550}.atlas-index{max-height:460px}.atlas-evidence p{line-height:1.7}.tag{background:var(--positive-surface);color:var(--positive-ink);padding:2px 8px;border-radius:4px}.atlas-filter select{width:min(55%,400px)}.journey-step{text-decoration:none!important}footer{text-align:center;font-size:12px;padding:20px;color:var(--muted)}
+dialog{color:var(--ink);width:min(620px,94vw);max-height:82vh;border:0;border-radius:20px;padding:24px 30px;overflow:auto;overflow-wrap:anywhere}dialog::backdrop{background:#0d3148a8;backdrop-filter:blur(3px)}dialog form{text-align:right;position:sticky;top:0}#close{border:1px solid var(--line-control);background:white;border-radius:9px;padding:4px 12px}dialog h2{font-size:21px;margin-top:10px}dialog p{white-space:pre-line;margin:11px 0}blockquote,.pass{margin:15px 0;background:#eff8f9;border-left:3px solid #179583;padding:16px}.pass{font-size:13px}
+@media(max-width:850px){#curve{grid-template-columns:100%;padding:24px;gap:18px}.plot{padding:14px 0 0;border-left:none;border-top:1px solid #58839a}.lead{padding:0}.lead p{max-width:none}.card{padding:14px}.card-title{gap:4px}.metric strong{font-size:34px}header{gap:8px;padding:13px 0}.grid text{font-size:18px}#readout{font-size:11px}.atlas-filter select{width:100%}}
+</style></head><body><header><b><i></i> SciFlow　研路</b><nav><a href="#curve">动力响应</a><a href="#atlas">文献图谱</a><a href="#stages">研究流程</a></nav></header><main><section id="curve"><div class="lead"><div class="cap">列车过桥分析　 /　 数值仿真</div><h1>高速铁路简支梁的动力系数</h1><p>跨度 32 m，一阶频率 4 Hz，8 辆等轴重列车。车速从 72 增至 432 km/h 时，动力系数呈非单调变化。</p><div class="metric"><strong>2.5514</strong><span>网格峰值 DAF<br>361.44 km/h · η = 1.004</span></div><button class="under" data-do="navigate" data-id="figure">查看计算结果与适用范围 →</button></div><div class="plot"><div class="plot-title"><b>挠度动力系数 DAF</b><button id="resetPlot">定位峰值</button></div><svg viewBox="0 0 640 192" id="profile" role="img" aria-label="速度比与动力系数响应曲线"><g class="grid"><line x1="44" x2="612" y1="166" y2="166"/><text x="28" y="170">1.0</text><line x1="44" x2="612" y1="123" y2="123"/><text x="28" y="127">1.5</text><line x1="44" x2="612" y1="80" y2="80"/><text x="28" y="84">2.0</text><line x1="44" x2="612" y1="37" y2="37"/><text x="28" y="41">2.5</text><text x="44" y="186">0.2</text><text x="157.60000000000002" y="186">0.4</text><text x="271.20000000000005" y="186">0.6</text><text x="384.8" y="186">0.8</text><text x="498.40000000000003" y="186">1.0</text><text x="612" y="186">1.2</text></g><defs><linearGradient id="area" x2="0" y2="1"><stop stop-color="#74e3ce" stop-opacity=".38"/><stop offset="1" stop-color="#74e3ce" stop-opacity=".02"/></linearGradient></defs><path d="M44.00 165.43 L45.14 165.44 L46.27 165.43 L47.41 165.40 L48.54 165.38 L49.68 165.32 L50.82 165.26 L51.95 165.19 L53.09 165.14 L54.22 165.11 L55.36 165.11 L56.50 165.15 L57.63 165.23 L58.77 165.33 L59.90 165.46 L61.04 165.53 L62.18 165.45 L63.31 165.27 L64.45 164.93 L65.58 164.45 L66.72 163.84 L67.86 163.03 L68.99 161.99 L70.13 160.58 L71.26 158.88 L72.40 157.55 L73.54 157.05 L74.67 157.37 L75.81 157.92 L76.94 158.41 L78.08 158.81 L79.22 159.22 L80.35 159.65 L81.49 159.83 L82.62 160.02 L83.76 160.20 L84.90 160.36 L86.03 160.46 L87.17 160.52 L88.30 160.53 L89.44 160.51 L90.58 160.45 L91.71 160.36 L92.85 160.25 L93.98 160.10 L95.12 159.91 L96.26 159.66 L97.39 159.34 L98.53 158.94 L99.66 158.44 L100.80 157.86 L101.94 157.20 L103.07 156.48 L104.21 155.72 L105.34 154.94 L106.48 154.17 L107.62 153.41 L108.75 152.35 L109.89 150.97 L111.02 149.67 L112.16 148.36 L113.30 146.55 L114.43 144.69 L115.57 142.54 L116.70 140.16 L117.84 138.35 L118.98 137.60 L120.11 138.03 L121.25 139.58 L122.38 142.07 L123.52 145.08 L124.66 147.76 L125.79 150.06 L126.93 152.12 L128.06 153.80 L129.20 155.28 L130.34 156.71 L131.47 158.06 L132.61 159.11 L133.74 159.97 L134.88 160.76 L136.02 161.46 L137.15 162.06 L138.29 162.53 L139.42 162.88 L140.56 163.11 L141.70 163.24 L142.83 163.28 L143.97 163.27 L145.10 163.22 L146.24 163.16 L147.38 163.11 L148.51 163.09 L149.65 163.10 L150.78 163.16 L151.92 163.27 L153.06 163.44 L154.19 163.66 L155.33 163.94 L156.46 163.79 L157.60 163.56 L158.74 163.35 L159.87 163.15 L161.01 162.98 L162.14 162.83 L163.28 162.70 L164.42 162.59 L165.55 162.51 L166.69 162.44 L167.82 162.39 L168.96 162.36 L170.10 162.35 L171.23 162.35 L172.37 162.38 L173.50 162.43 L174.64 162.50 L175.78 162.58 L176.91 162.69 L178.05 162.81 L179.18 162.94 L180.32 163.10 L181.46 163.27 L182.59 163.45 L183.73 163.64 L184.86 163.84 L186.00 164.04 L187.14 164.25 L188.27 164.46 L189.41 164.66 L190.54 164.86 L191.68 165.06 L192.82 165.23 L193.95 165.38 L195.09 165.49 L196.22 165.40 L197.36 165.26 L198.50 165.08 L199.63 164.87 L200.77 164.62 L201.90 164.34 L203.04 164.06 L204.18 163.76 L205.31 163.44 L206.45 163.08 L207.58 162.71 L208.72 162.31 L209.86 161.85 L210.99 161.35 L212.13 160.94 L213.26 160.63 L214.40 160.43 L215.54 160.33 L216.67 160.34 L217.81 160.40 L218.94 160.38 L220.08 160.09 L221.22 159.80 L222.35 159.51 L223.49 159.23 L224.62 158.96 L225.76 158.70 L226.90 158.44 L228.03 158.18 L229.17 157.94 L230.30 157.70 L231.44 157.47 L232.58 157.24 L233.71 157.03 L234.85 156.82 L235.98 156.62 L237.12 156.43 L238.26 156.25 L239.39 156.07 L240.53 155.90 L241.66 155.74 L242.80 155.59 L243.94 155.45 L245.07 155.32 L246.21 155.20 L247.34 155.08 L248.48 154.98 L249.62 154.88 L250.75 154.80 L251.89 154.73 L253.02 154.66 L254.16 154.61 L255.30 154.57 L256.43 154.54 L257.57 154.52 L258.70 154.51 L259.84 154.52 L260.98 154.09 L262.11 153.65 L263.25 153.25 L264.38 152.87 L265.52 152.52 L266.66 152.21 L267.79 151.93 L268.93 151.69 L270.06 151.48 L271.20 151.31 L272.34 151.18 L273.47 151.08 L274.61 151.01 L275.74 150.99 L276.88 151.00 L278.02 151.06 L279.15 151.15 L280.29 151.28 L281.42 151.26 L282.56 150.77 L283.70 150.30 L284.83 149.85 L285.97 149.41 L287.10 148.99 L288.24 148.58 L289.38 148.18 L290.51 147.80 L291.65 147.44 L292.78 147.09 L293.92 146.76 L295.06 146.44 L296.19 146.13 L297.33 145.83 L298.46 145.55 L299.60 145.28 L300.74 145.03 L301.87 144.79 L303.01 144.57 L304.14 144.37 L305.28 144.19 L306.42 144.02 L307.55 143.87 L308.69 143.74 L309.82 143.63 L310.96 143.54 L312.10 143.47 L313.23 143.41 L314.37 143.37 L315.50 143.35 L316.64 143.35 L317.78 143.36 L318.91 143.39 L320.05 143.44 L321.18 143.50 L322.32 143.57 L323.46 143.67 L324.59 143.77 L325.73 143.90 L326.86 144.04 L328.00 144.19 L329.14 144.36 L330.27 144.55 L331.41 144.75 L332.54 144.97 L333.68 145.21 L334.82 145.46 L335.95 145.72 L337.09 146.00 L338.22 146.30 L339.36 146.60 L340.50 146.84 L341.63 146.41 L342.77 146.00 L343.90 145.61 L345.04 145.26 L346.18 144.93 L347.31 144.62 L348.45 144.33 L349.58 144.07 L350.72 143.84 L351.86 143.63 L352.99 143.44 L354.13 143.27 L355.26 143.13 L356.40 143.02 L357.54 142.93 L358.67 142.86 L359.81 142.82 L360.94 142.80 L362.08 142.80 L363.22 142.83 L364.35 142.88 L365.49 142.95 L366.62 143.04 L367.76 143.14 L368.90 143.26 L370.03 143.40 L371.17 143.56 L372.30 143.72 L373.44 143.90 L374.58 144.09 L375.71 144.28 L376.85 144.48 L377.98 144.67 L379.12 144.34 L380.26 144.04 L381.39 143.77 L382.53 143.53 L383.66 143.31 L384.80 143.11 L385.94 142.94 L387.07 142.79 L388.21 142.65 L389.34 142.54 L390.48 142.44 L391.62 142.35 L392.75 142.28 L393.89 142.21 L395.02 142.15 L396.16 142.09 L397.30 142.03 L398.43 141.97 L399.57 141.90 L400.70 141.82 L401.84 141.72 L402.98 141.61 L404.11 141.47 L405.25 141.31 L406.38 141.12 L407.52 140.90 L408.66 140.64 L409.79 140.35 L410.93 140.01 L412.06 139.64 L413.20 139.22 L414.34 138.77 L415.47 138.26 L416.61 137.72 L417.74 137.13 L418.88 136.49 L420.02 135.82 L421.15 135.10 L422.29 134.34 L423.42 133.54 L424.56 132.70 L425.70 131.83 L426.83 130.92 L427.97 129.99 L429.10 129.02 L430.24 128.02 L431.38 127.00 L432.51 125.96 L433.65 124.89 L434.78 123.81 L435.92 122.71 L437.06 121.60 L438.19 120.47 L439.33 119.33 L440.46 118.09 L441.60 116.64 L442.74 115.16 L443.87 113.66 L445.01 112.15 L446.14 110.61 L447.28 109.06 L448.42 107.49 L449.55 105.92 L450.69 104.35 L451.82 102.77 L452.96 100.85 L454.10 98.84 L455.23 96.81 L456.37 94.78 L457.50 92.75 L458.64 90.72 L459.78 88.70 L460.91 86.26 L462.05 83.74 L463.18 81.22 L464.32 78.73 L465.46 76.25 L466.59 73.80 L467.73 71.38 L468.86 69.01 L470.00 66.67 L471.14 64.39 L472.27 62.15 L473.41 59.98 L474.54 57.87 L475.68 55.82 L476.82 53.85 L477.95 51.94 L479.09 50.10 L480.22 48.35 L481.36 46.67 L482.50 45.07 L483.63 43.55 L484.77 42.13 L485.90 40.79 L487.04 39.54 L488.18 38.39 L489.31 37.35 L490.45 36.41 L491.58 35.57 L492.72 34.84 L493.86 34.21 L494.99 33.68 L496.13 33.26 L497.26 32.94 L498.40 32.72 L499.54 32.60 L500.67 32.58 L501.81 32.66 L502.94 32.83 L504.08 33.11 L505.22 33.48 L506.35 33.96 L507.49 34.54 L508.62 35.22 L509.76 36.00 L510.90 36.88 L512.03 37.86 L513.17 38.93 L514.30 40.08 L515.44 41.32 L516.58 42.65 L517.71 44.05 L518.85 45.52 L519.98 47.06 L521.12 48.67 L522.26 50.34 L523.39 52.08 L524.53 53.89 L525.66 55.76 L526.80 57.69 L527.94 59.68 L529.07 61.74 L530.21 63.84 L531.34 66.01 L532.48 68.23 L533.62 70.50 L534.75 72.82 L535.89 74.66 L537.02 76.39 L538.16 78.15 L539.30 79.95 L540.43 81.78 L541.57 83.64 L542.70 85.52 L543.84 86.83 L544.98 88.15 L546.11 89.48 L547.25 90.84 L548.38 92.21 L549.52 93.61 L550.66 95.02 L551.79 96.44 L552.93 97.88 L554.06 99.33 L555.20 100.28 L556.34 101.22 L557.47 102.16 L558.61 103.11 L559.74 104.08 L560.88 105.05 L562.02 106.04 L563.15 107.03 L564.29 108.03 L565.42 109.04 L566.56 110.05 L567.70 111.07 L568.83 112.10 L569.97 113.14 L571.10 114.18 L572.24 115.23 L573.38 115.97 L574.51 116.58 L575.65 117.20 L576.78 117.82 L577.92 118.44 L579.06 119.07 L580.19 119.70 L581.33 120.34 L582.46 120.98 L583.60 121.62 L584.74 122.26 L585.87 122.91 L587.01 123.56 L588.14 124.21 L589.28 124.87 L590.42 125.52 L591.55 126.18 L592.69 126.84 L593.82 127.51 L594.96 128.17 L596.10 128.84 L597.23 129.50 L598.37 130.17 L599.50 130.84 L600.64 131.51 L601.78 132.18 L602.91 132.85 L604.05 133.51 L605.18 134.18 L606.32 134.84 L607.46 135.33 L608.59 135.69 L609.73 136.05 L610.86 136.42 L612.00 136.78 L612 166 H44Z" fill="url(#area)"/><path d="M44.00 165.43 L45.14 165.44 L46.27 165.43 L47.41 165.40 L48.54 165.38 L49.68 165.32 L50.82 165.26 L51.95 165.19 L53.09 165.14 L54.22 165.11 L55.36 165.11 L56.50 165.15 L57.63 165.23 L58.77 165.33 L59.90 165.46 L61.04 165.53 L62.18 165.45 L63.31 165.27 L64.45 164.93 L65.58 164.45 L66.72 163.84 L67.86 163.03 L68.99 161.99 L70.13 160.58 L71.26 158.88 L72.40 157.55 L73.54 157.05 L74.67 157.37 L75.81 157.92 L76.94 158.41 L78.08 158.81 L79.22 159.22 L80.35 159.65 L81.49 159.83 L82.62 160.02 L83.76 160.20 L84.90 160.36 L86.03 160.46 L87.17 160.52 L88.30 160.53 L89.44 160.51 L90.58 160.45 L91.71 160.36 L92.85 160.25 L93.98 160.10 L95.12 159.91 L96.26 159.66 L97.39 159.34 L98.53 158.94 L99.66 158.44 L100.80 157.86 L101.94 157.20 L103.07 156.48 L104.21 155.72 L105.34 154.94 L106.48 154.17 L107.62 153.41 L108.75 152.35 L109.89 150.97 L111.02 149.67 L112.16 148.36 L113.30 146.55 L114.43 144.69 L115.57 142.54 L116.70 140.16 L117.84 138.35 L118.98 137.60 L120.11 138.03 L121.25 139.58 L122.38 142.07 L123.52 145.08 L124.66 147.76 L125.79 150.06 L126.93 152.12 L128.06 153.80 L129.20 155.28 L130.34 156.71 L131.47 158.06 L132.61 159.11 L133.74 159.97 L134.88 160.76 L136.02 161.46 L137.15 162.06 L138.29 162.53 L139.42 162.88 L140.56 163.11 L141.70 163.24 L142.83 163.28 L143.97 163.27 L145.10 163.22 L146.24 163.16 L147.38 163.11 L148.51 163.09 L149.65 163.10 L150.78 163.16 L151.92 163.27 L153.06 163.44 L154.19 163.66 L155.33 163.94 L156.46 163.79 L157.60 163.56 L158.74 163.35 L159.87 163.15 L161.01 162.98 L162.14 162.83 L163.28 162.70 L164.42 162.59 L165.55 162.51 L166.69 162.44 L167.82 162.39 L168.96 162.36 L170.10 162.35 L171.23 162.35 L172.37 162.38 L173.50 162.43 L174.64 162.50 L175.78 162.58 L176.91 162.69 L178.05 162.81 L179.18 162.94 L180.32 163.10 L181.46 163.27 L182.59 163.45 L183.73 163.64 L184.86 163.84 L186.00 164.04 L187.14 164.25 L188.27 164.46 L189.41 164.66 L190.54 164.86 L191.68 165.06 L192.82 165.23 L193.95 165.38 L195.09 165.49 L196.22 165.40 L197.36 165.26 L198.50 165.08 L199.63 164.87 L200.77 164.62 L201.90 164.34 L203.04 164.06 L204.18 163.76 L205.31 163.44 L206.45 163.08 L207.58 162.71 L208.72 162.31 L209.86 161.85 L210.99 161.35 L212.13 160.94 L213.26 160.63 L214.40 160.43 L215.54 160.33 L216.67 160.34 L217.81 160.40 L218.94 160.38 L220.08 160.09 L221.22 159.80 L222.35 159.51 L223.49 159.23 L224.62 158.96 L225.76 158.70 L226.90 158.44 L228.03 158.18 L229.17 157.94 L230.30 157.70 L231.44 157.47 L232.58 157.24 L233.71 157.03 L234.85 156.82 L235.98 156.62 L237.12 156.43 L238.26 156.25 L239.39 156.07 L240.53 155.90 L241.66 155.74 L242.80 155.59 L243.94 155.45 L245.07 155.32 L246.21 155.20 L247.34 155.08 L248.48 154.98 L249.62 154.88 L250.75 154.80 L251.89 154.73 L253.02 154.66 L254.16 154.61 L255.30 154.57 L256.43 154.54 L257.57 154.52 L258.70 154.51 L259.84 154.52 L260.98 154.09 L262.11 153.65 L263.25 153.25 L264.38 152.87 L265.52 152.52 L266.66 152.21 L267.79 151.93 L268.93 151.69 L270.06 151.48 L271.20 151.31 L272.34 151.18 L273.47 151.08 L274.61 151.01 L275.74 150.99 L276.88 151.00 L278.02 151.06 L279.15 151.15 L280.29 151.28 L281.42 151.26 L282.56 150.77 L283.70 150.30 L284.83 149.85 L285.97 149.41 L287.10 148.99 L288.24 148.58 L289.38 148.18 L290.51 147.80 L291.65 147.44 L292.78 147.09 L293.92 146.76 L295.06 146.44 L296.19 146.13 L297.33 145.83 L298.46 145.55 L299.60 145.28 L300.74 145.03 L301.87 144.79 L303.01 144.57 L304.14 144.37 L305.28 144.19 L306.42 144.02 L307.55 143.87 L308.69 143.74 L309.82 143.63 L310.96 143.54 L312.10 143.47 L313.23 143.41 L314.37 143.37 L315.50 143.35 L316.64 143.35 L317.78 143.36 L318.91 143.39 L320.05 143.44 L321.18 143.50 L322.32 143.57 L323.46 143.67 L324.59 143.77 L325.73 143.90 L326.86 144.04 L328.00 144.19 L329.14 144.36 L330.27 144.55 L331.41 144.75 L332.54 144.97 L333.68 145.21 L334.82 145.46 L335.95 145.72 L337.09 146.00 L338.22 146.30 L339.36 146.60 L340.50 146.84 L341.63 146.41 L342.77 146.00 L343.90 145.61 L345.04 145.26 L346.18 144.93 L347.31 144.62 L348.45 144.33 L349.58 144.07 L350.72 143.84 L351.86 143.63 L352.99 143.44 L354.13 143.27 L355.26 143.13 L356.40 143.02 L357.54 142.93 L358.67 142.86 L359.81 142.82 L360.94 142.80 L362.08 142.80 L363.22 142.83 L364.35 142.88 L365.49 142.95 L366.62 143.04 L367.76 143.14 L368.90 143.26 L370.03 143.40 L371.17 143.56 L372.30 143.72 L373.44 143.90 L374.58 144.09 L375.71 144.28 L376.85 144.48 L377.98 144.67 L379.12 144.34 L380.26 144.04 L381.39 143.77 L382.53 143.53 L383.66 143.31 L384.80 143.11 L385.94 142.94 L387.07 142.79 L388.21 142.65 L389.34 142.54 L390.48 142.44 L391.62 142.35 L392.75 142.28 L393.89 142.21 L395.02 142.15 L396.16 142.09 L397.30 142.03 L398.43 141.97 L399.57 141.90 L400.70 141.82 L401.84 141.72 L402.98 141.61 L404.11 141.47 L405.25 141.31 L406.38 141.12 L407.52 140.90 L408.66 140.64 L409.79 140.35 L410.93 140.01 L412.06 139.64 L413.20 139.22 L414.34 138.77 L415.47 138.26 L416.61 137.72 L417.74 137.13 L418.88 136.49 L420.02 135.82 L421.15 135.10 L422.29 134.34 L423.42 133.54 L424.56 132.70 L425.70 131.83 L426.83 130.92 L427.97 129.99 L429.10 129.02 L430.24 128.02 L431.38 127.00 L432.51 125.96 L433.65 124.89 L434.78 123.81 L435.92 122.71 L437.06 121.60 L438.19 120.47 L439.33 119.33 L440.46 118.09 L441.60 116.64 L442.74 115.16 L443.87 113.66 L445.01 112.15 L446.14 110.61 L447.28 109.06 L448.42 107.49 L449.55 105.92 L450.69 104.35 L451.82 102.77 L452.96 100.85 L454.10 98.84 L455.23 96.81 L456.37 94.78 L457.50 92.75 L458.64 90.72 L459.78 88.70 L460.91 86.26 L462.05 83.74 L463.18 81.22 L464.32 78.73 L465.46 76.25 L466.59 73.80 L467.73 71.38 L468.86 69.01 L470.00 66.67 L471.14 64.39 L472.27 62.15 L473.41 59.98 L474.54 57.87 L475.68 55.82 L476.82 53.85 L477.95 51.94 L479.09 50.10 L480.22 48.35 L481.36 46.67 L482.50 45.07 L483.63 43.55 L484.77 42.13 L485.90 40.79 L487.04 39.54 L488.18 38.39 L489.31 37.35 L490.45 36.41 L491.58 35.57 L492.72 34.84 L493.86 34.21 L494.99 33.68 L496.13 33.26 L497.26 32.94 L498.40 32.72 L499.54 32.60 L500.67 32.58 L501.81 32.66 L502.94 32.83 L504.08 33.11 L505.22 33.48 L506.35 33.96 L507.49 34.54 L508.62 35.22 L509.76 36.00 L510.90 36.88 L512.03 37.86 L513.17 38.93 L514.30 40.08 L515.44 41.32 L516.58 42.65 L517.71 44.05 L518.85 45.52 L519.98 47.06 L521.12 48.67 L522.26 50.34 L523.39 52.08 L524.53 53.89 L525.66 55.76 L526.80 57.69 L527.94 59.68 L529.07 61.74 L530.21 63.84 L531.34 66.01 L532.48 68.23 L533.62 70.50 L534.75 72.82 L535.89 74.66 L537.02 76.39 L538.16 78.15 L539.30 79.95 L540.43 81.78 L541.57 83.64 L542.70 85.52 L543.84 86.83 L544.98 88.15 L546.11 89.48 L547.25 90.84 L548.38 92.21 L549.52 93.61 L550.66 95.02 L551.79 96.44 L552.93 97.88 L554.06 99.33 L555.20 100.28 L556.34 101.22 L557.47 102.16 L558.61 103.11 L559.74 104.08 L560.88 105.05 L562.02 106.04 L563.15 107.03 L564.29 108.03 L565.42 109.04 L566.56 110.05 L567.70 111.07 L568.83 112.10 L569.97 113.14 L571.10 114.18 L572.24 115.23 L573.38 115.97 L574.51 116.58 L575.65 117.20 L576.78 117.82 L577.92 118.44 L579.06 119.07 L580.19 119.70 L581.33 120.34 L582.46 120.98 L583.60 121.62 L584.74 122.26 L585.87 122.91 L587.01 123.56 L588.14 124.21 L589.28 124.87 L590.42 125.52 L591.55 126.18 L592.69 126.84 L593.82 127.51 L594.96 128.17 L596.10 128.84 L597.23 129.50 L598.37 130.17 L599.50 130.84 L600.64 131.51 L601.78 132.18 L602.91 132.85 L604.05 133.51 L605.18 134.18 L606.32 134.84 L607.46 135.33 L608.59 135.69 L609.73 136.05 L610.86 136.42 L612.00 136.78" stroke="#70e6cf" fill="none" stroke-width="2.2" stroke-linejoin="round"/><g id="marker"><line y1="9" y2="166" stroke="#f6b56b" stroke-dasharray="4 4"/><circle r="5" fill="#f6b56b" stroke="#17354c" stroke-width="2"/></g></svg><input id="ratio" aria-label="选择速度比" type="range" min="0" max="500" value="402"><output for="ratio" id="readout"></output></div></section><div id="atlas"><section class="card sf-atlas" aria-label="文献时间图谱">
+    <div class="card-title"><h2>文献时间图谱</h2><span class="detail">29 篇来源 · 26 张证据 · 23 张已入稿</span></div>
+    <p class="detail atlas-help">点击年份追踪引文，点击左侧标签对读相关摘录。图中显示覆盖篇数最多的 5 个标签，全部标签见知识索引。</p>
+    <div class="atlas-scroll" tabindex="0" role="region" aria-label="按发表年份排列的文献图谱">
+    <div class="atlas-key"><strong>发表年份</strong><span>文献编号</span><div>时间轴 →</div><button type="button" class="atlas-line hue-0" data-strand="0" aria-pressed="false" title="速度 · 23 篇">
+      <i></i><span>速度</span><b>23</b></button><button type="button" class="atlas-line hue-1" data-strand="1" aria-pressed="false" title="铁路桥 · 21 篇">
+      <i></i><span>铁路桥</span><b>21</b></button><button type="button" class="atlas-line hue-2" data-strand="2" aria-pressed="false" title="共振 · 18 篇">
+      <i></i><span>共振</span><b>18</b></button><button type="button" class="atlas-line hue-3" data-strand="3" aria-pressed="false" title="桥梁 · 13 篇">
+      <i></i><span>桥梁</span><b>13</b></button><button type="button" class="atlas-line hue-4" data-strand="4" aria-pressed="false" title="振动响应 · 10 篇">
+      <i></i><span>振动响应</span><b>10</b></button></div>
+    <div class="atlas-columns"><button type="button" data-paper="0" class="atlas-column" aria-pressed="false"
+      title="Vibration of simple beams due to trains moving at high speeds" aria-label="P01 · 1997 · Vibration of simple beams due to trains moving at high speeds · 1 张证据">
+      <span class="atlas-year">1997</span><span class="atlas-author">P01 · Yang</span>
+      <span class="atlas-station has-cards"><i></i></span><span data-lane="t0" class="atlas-cell hue-0 after"><i></i></span><span data-lane="t1" class="atlas-cell hue-1 after"><i></i></span><span data-lane="t2" class="atlas-cell hue-2 after"><i></i></span><span data-lane="t3" class="atlas-cell hue-3"></span><span data-lane="t4" class="atlas-cell hue-4"></span></button><button type="button" data-paper="1" class="atlas-column" aria-pressed="false"
+      title="IMPACT RESPONSE OF BRIDGES WITH ELASTIC BEARINGS TO MOVING LOADS" aria-label="P02 · 2001 · IMPACT RESPONSE OF BRIDGES WITH ELASTIC BEARINGS TO MOVING LOADS · 1 张证据">
+      <span class="atlas-year">2001</span><span class="atlas-author">P02 · YAU</span>
+      <span class="atlas-station has-cards"><i></i></span><span data-lane="t0" class="atlas-cell hue-0 before after"><i></i></span><span data-lane="t1" class="atlas-cell hue-1 before after"><i></i></span><span data-lane="t2" class="atlas-cell hue-2 before after"></span><span data-lane="t3" class="atlas-cell hue-3"></span><span data-lane="t4" class="atlas-cell hue-4"></span></button><button type="button" data-paper="2" class="atlas-column" aria-pressed="false"
+      title="Influence of the Second Flexural Mode on the Response of High-Speed Bridges" aria-label="P03 · 2003 · Influence of the Second Flexural Mode on the Response of High-Speed Bridges · 1 张证据">
+      <span class="atlas-year">2003</span><span class="atlas-author">P03 · Museros</span>
+      <span class="atlas-station has-cards"><i></i></span><span data-lane="t0" class="atlas-cell hue-0 before after"><i></i></span><span data-lane="t1" class="atlas-cell hue-1 before after"><i></i></span><span data-lane="t2" class="atlas-cell hue-2 before after"><i></i></span><span data-lane="t3" class="atlas-cell hue-3 after"><i></i></span><span data-lane="t4" class="atlas-cell hue-4"></span></button><button type="button" data-paper="3" class="atlas-column" aria-pressed="false"
+      title="Mechanism of resonance and cancellation for train-induced vibrations on bridges with elastic bearings" aria-label="P04 · 2004 · Mechanism of resonance and cancellation for train-induced vibrations on bridges with elastic bearings · 1 张证据">
+      <span class="atlas-year">2004</span><span class="atlas-author">P04 · Yang</span>
+      <span class="atlas-station has-cards"><i></i></span><span data-lane="t0" class="atlas-cell hue-0 before after"><i></i></span><span data-lane="t1" class="atlas-cell hue-1 before after"><i></i></span><span data-lane="t2" class="atlas-cell hue-2 before after"><i></i></span><span data-lane="t3" class="atlas-cell hue-3 before after"><i></i></span><span data-lane="t4" class="atlas-cell hue-4"></span></button><button type="button" data-paper="4" class="atlas-column" aria-pressed="false"
+      title="Influence of the Second Bending Mode on the Response of High-Speed Bridges at Resonance" aria-label="P05 · 2005 · Influence of the Second Bending Mode on the Response of High-Speed Bridges at Resonance · 1 张证据">
+      <span class="atlas-year">2005</span><span class="atlas-author">P05 · Museros</span>
+      <span class="atlas-station has-cards"><i></i></span><span data-lane="t0" class="atlas-cell hue-0 before after"></span><span data-lane="t1" class="atlas-cell hue-1 before after"><i></i></span><span data-lane="t2" class="atlas-cell hue-2 before after"><i></i></span><span data-lane="t3" class="atlas-cell hue-3 before after"><i></i></span><span data-lane="t4" class="atlas-cell hue-4"></span></button><button type="button" data-paper="5" class="atlas-column" aria-pressed="false"
+      title="A study on the comparison of dynamic behaviour of high speed railway bridges" aria-label="P06 · 2010 · A study on the comparison of dynamic behaviour of high speed railway bridges · 1 张证据">
+      <span class="atlas-year">2010</span><span class="atlas-author">P06 · Kim</span>
+      <span class="atlas-station has-cards"><i></i></span><span data-lane="t0" class="atlas-cell hue-0 before after"><i></i></span><span data-lane="t1" class="atlas-cell hue-1 before after"><i></i></span><span data-lane="t2" class="atlas-cell hue-2 before after"><i></i></span><span data-lane="t3" class="atlas-cell hue-3 before after"><i></i></span><span data-lane="t4" class="atlas-cell hue-4"></span></button><button type="button" data-paper="6" class="atlas-column" aria-pressed="false"
+      title="Free vibrations of simply-supported beam bridges under moving loads: Maximum resonance, cancellation and resonant vertical acceleration" aria-label="P07 · 2013 · Free vibrations of simply-supported beam bridges under moving loads: Maximum resonance, cancellation and resonant vertical acceleration · 1 张证据">
+      <span class="atlas-year">2013</span><span class="atlas-author">P07 · Museros</span>
+      <span class="atlas-station has-cards"><i></i></span><span data-lane="t0" class="atlas-cell hue-0 before after"><i></i></span><span data-lane="t1" class="atlas-cell hue-1 before after"></span><span data-lane="t2" class="atlas-cell hue-2 before after"></span><span data-lane="t3" class="atlas-cell hue-3 before after"></span><span data-lane="t4" class="atlas-cell hue-4 after"><i></i></span></button><button type="button" data-paper="7" class="atlas-column" aria-pressed="false"
+      title="INTERACTION RESPONSE OF TRAIN LOADS MOVING OVER A TWO-SPAN CONTINUOUS BEAM" aria-label="P08 · 2013 · INTERACTION RESPONSE OF TRAIN LOADS MOVING OVER A TWO-SPAN CONTINUOUS BEAM · 1 张证据">
+      <span class="atlas-year">2013</span><span class="atlas-author">P08 · WANG</span>
+      <span class="atlas-station has-cards"><i></i></span><span data-lane="t0" class="atlas-cell hue-0 before after"><i></i></span><span data-lane="t1" class="atlas-cell hue-1 before after"><i></i></span><span data-lane="t2" class="atlas-cell hue-2 before after"><i></i></span><span data-lane="t3" class="atlas-cell hue-3 before after"><i></i></span><span data-lane="t4" class="atlas-cell hue-4 before after"><i></i></span></button><button type="button" data-paper="8" class="atlas-column" aria-pressed="false"
+      title="MODAL PROPERTIES OF SIMPLY SUPPORTED RAILWAY BRIDGES DUE TO SOIL-STRUCTURE INTERACTION" aria-label="P09 · 2015 · MODAL PROPERTIES OF SIMPLY SUPPORTED RAILWAY BRIDGES DUE TO SOIL-STRUCTURE INTERACTION · 1 张证据">
+      <span class="atlas-year">2015</span><span class="atlas-author">P09 · Svedholm</span>
+      <span class="atlas-station has-cards"><i></i></span><span data-lane="t0" class="atlas-cell hue-0 before after"><i></i></span><span data-lane="t1" class="atlas-cell hue-1 before after"><i></i></span><span data-lane="t2" class="atlas-cell hue-2 before after"><i></i></span><span data-lane="t3" class="atlas-cell hue-3 before after"><i></i></span><span data-lane="t4" class="atlas-cell hue-4 before after"><i></i></span></button><button type="button" data-paper="9" class="atlas-column" aria-pressed="false"
+      title="Study of vibrations in a short-span bridge under resonance conditions" aria-label="P10 · 2016 · Study of vibrations in a short-span bridge under resonance conditions · 1 张证据">
+      <span class="atlas-year">2016</span><span class="atlas-author">P10 · Ribes-Llario</span>
+      <span class="atlas-station has-cards"><i></i></span><span data-lane="t0" class="atlas-cell hue-0 before after"><i></i></span><span data-lane="t1" class="atlas-cell hue-1 before after"><i></i></span><span data-lane="t2" class="atlas-cell hue-2 before after"></span><span data-lane="t3" class="atlas-cell hue-3 before after"><i></i></span><span data-lane="t4" class="atlas-cell hue-4 before after"><i></i></span></button><button type="button" data-paper="10" class="atlas-column" aria-pressed="false"
+      title="Study of Vibrations in a Short-Span Bridge Under Resonance Conditions Considering Train-Track Interaction" aria-label="P11 · 2016 · Study of Vibrations in a Short-Span Bridge Under Resonance Conditions Considering Train-Track Interaction · 1 张证据">
+      <span class="atlas-year">2016</span><span class="atlas-author">P11 · Ribes-Llario</span>
+      <span class="atlas-station has-cards"><i></i></span><span data-lane="t0" class="atlas-cell hue-0 before after"><i></i></span><span data-lane="t1" class="atlas-cell hue-1 before after"><i></i></span><span data-lane="t2" class="atlas-cell hue-2 before after"><i></i></span><span data-lane="t3" class="atlas-cell hue-3 before after"><i></i></span><span data-lane="t4" class="atlas-cell hue-4 before after"><i></i></span></button><button type="button" data-paper="11" class="atlas-column" aria-pressed="false"
+      title="Resonance Vibration of Railway Bridges Subjected to Passing Vehicles" aria-label="P12 · 2017 · Resonance Vibration of Railway Bridges Subjected to Passing Vehicles · 1 张证据">
+      <span class="atlas-year">2017</span><span class="atlas-author">P12 · Moravcik</span>
+      <span class="atlas-station has-cards"><i></i></span><span data-lane="t0" class="atlas-cell hue-0 before after"><i></i></span><span data-lane="t1" class="atlas-cell hue-1 before after"><i></i></span><span data-lane="t2" class="atlas-cell hue-2 before after"><i></i></span><span data-lane="t3" class="atlas-cell hue-3 before after"><i></i></span><span data-lane="t4" class="atlas-cell hue-4 before after"></span></button><button type="button" data-paper="12" class="atlas-column" aria-pressed="false"
+      title="Dynamic performance of existing double track railway bridges at resonance with the increase of the operational line speed" aria-label="P13 · 2017 · Dynamic performance of existing double track railway bridges at resonance with the increase of the operational line speed · 1 张证据">
+      <span class="atlas-year">2017</span><span class="atlas-author">P13 · Moliner</span>
+      <span class="atlas-station has-cards"><i></i></span><span data-lane="t0" class="atlas-cell hue-0 before after"></span><span data-lane="t1" class="atlas-cell hue-1 before after"><i></i></span><span data-lane="t2" class="atlas-cell hue-2 before after"><i></i></span><span data-lane="t3" class="atlas-cell hue-3 before after"><i></i></span><span data-lane="t4" class="atlas-cell hue-4 before after"><i></i></span></button><button type="button" data-paper="13" class="atlas-column" aria-pressed="false"
+      title="Rating of Dynamic Coefficient for Simple Beam Bridge Design on High-Speed Railways" aria-label="P14 · 2018 · Rating of Dynamic Coefficient for Simple Beam Bridge Design on High-Speed Railways · 1 张证据">
+      <span class="atlas-year">2018</span><span class="atlas-author">P14 · Diachenko</span>
+      <span class="atlas-station has-cards"><i></i></span><span data-lane="t0" class="atlas-cell hue-0 before after"><i></i></span><span data-lane="t1" class="atlas-cell hue-1 before after"><i></i></span><span data-lane="t2" class="atlas-cell hue-2 before after"></span><span data-lane="t3" class="atlas-cell hue-3 before after"></span><span data-lane="t4" class="atlas-cell hue-4 before after"></span></button><button type="button" data-paper="14" class="atlas-column" aria-pressed="false"
+      title="Research of interaction of the “train – bridge” system with bridge deck resonant vibrations" aria-label="P15 · 2018 · Research of interaction of the “train – bridge” system with bridge deck resonant vibrations · 1 张证据">
+      <span class="atlas-year">2018</span><span class="atlas-author">P15 · Diachenko</span>
+      <span class="atlas-station has-cards"><i></i></span><span data-lane="t0" class="atlas-cell hue-0 before after"><i></i></span><span data-lane="t1" class="atlas-cell hue-1 before after"><i></i></span><span data-lane="t2" class="atlas-cell hue-2 before after"><i></i></span><span data-lane="t3" class="atlas-cell hue-3 before after"></span><span data-lane="t4" class="atlas-cell hue-4 before after"><i></i></span></button><button type="button" data-paper="15" class="atlas-column" aria-pressed="false"
+      title="HIGH-ORDER RESONANCE OF DECK MEMBER OF COMPOSITE BRIDGE AND ACCELERATION EVALUATION IN EUROPEAN HIGH-SPEED RAILWAY" aria-label="P16 · 2018 · HIGH-ORDER RESONANCE OF DECK MEMBER OF COMPOSITE BRIDGE AND ACCELERATION EVALUATION IN EUROPEAN HIGH-SPEED RAILWAY · 1 张证据">
+      <span class="atlas-year">2018</span><span class="atlas-author">P16 · Matsuoka</span>
+      <span class="atlas-station has-cards"><i></i></span><span data-lane="t0" class="atlas-cell hue-0 before after"><i></i></span><span data-lane="t1" class="atlas-cell hue-1 before after"></span><span data-lane="t2" class="atlas-cell hue-2 before after"></span><span data-lane="t3" class="atlas-cell hue-3 before after"></span><span data-lane="t4" class="atlas-cell hue-4 before after"></span></button><button type="button" data-paper="16" class="atlas-column" aria-pressed="false"
+      title="Train-speed sensitivity approach for maximum response envelopes in dynamics of railway bridges" aria-label="P17 · 2019 · Train-speed sensitivity approach for maximum response envelopes in dynamics of railway bridges · 1 张证据">
+      <span class="atlas-year">2019</span><span class="atlas-author">P17 · Martínez-Castro</span>
+      <span class="atlas-station has-cards"><i></i></span><span data-lane="t0" class="atlas-cell hue-0 before after"><i></i></span><span data-lane="t1" class="atlas-cell hue-1 before after"><i></i></span><span data-lane="t2" class="atlas-cell hue-2 before after"><i></i></span><span data-lane="t3" class="atlas-cell hue-3 before after"></span><span data-lane="t4" class="atlas-cell hue-4 before after"></span></button><button type="button" data-paper="17" class="atlas-column" aria-pressed="false"
+      title="Acceleration Response of the Railway Bridges - Verification of the Limit State of Acceleration" aria-label="P18 · 2019 · Acceleration Response of the Railway Bridges - Verification of the Limit State of Acceleration · 1 张证据">
+      <span class="atlas-year">2019</span><span class="atlas-author">P18 · Moravcik</span>
+      <span class="atlas-station has-cards"><i></i></span><span data-lane="t0" class="atlas-cell hue-0 before after"><i></i></span><span data-lane="t1" class="atlas-cell hue-1 before after"></span><span data-lane="t2" class="atlas-cell hue-2 before after"><i></i></span><span data-lane="t3" class="atlas-cell hue-3 before after"></span><span data-lane="t4" class="atlas-cell hue-4 before after"><i></i></span></button><button type="button" data-paper="18" class="atlas-column" aria-pressed="false"
+      title="Resonance and cancellation phenomena in two-span continuous beams and its application to railway bridges" aria-label="P19 · 2020 · Resonance and cancellation phenomena in two-span continuous beams and its application to railway bridges · 1 张证据">
+      <span class="atlas-year">2020</span><span class="atlas-author">P19 · Martínez-Rodrigo</span>
+      <span class="atlas-station has-cards"><i></i></span><span data-lane="t0" class="atlas-cell hue-0 before after"><i></i></span><span data-lane="t1" class="atlas-cell hue-1 before after"><i></i></span><span data-lane="t2" class="atlas-cell hue-2 before after"><i></i></span><span data-lane="t3" class="atlas-cell hue-3 before after"></span><span data-lane="t4" class="atlas-cell hue-4 before after"><i></i></span></button><button type="button" data-paper="19" class="atlas-column" aria-pressed="false"
+      title="Stochastic Analysis on the Resonance of Railway Trains Moving over a Series of Simply Supported Bridges" aria-label="P20 · 2021 · Stochastic Analysis on the Resonance of Railway Trains Moving over a Series of Simply Supported Bridges · 1 张证据">
+      <span class="atlas-year">2021</span><span class="atlas-author">P20 · Zhang</span>
+      <span class="atlas-station has-cards"><i></i></span><span data-lane="t0" class="atlas-cell hue-0 before after"><i></i></span><span data-lane="t1" class="atlas-cell hue-1 before after"><i></i></span><span data-lane="t2" class="atlas-cell hue-2 before after"><i></i></span><span data-lane="t3" class="atlas-cell hue-3 before after"></span><span data-lane="t4" class="atlas-cell hue-4 before after"></span></button><button type="button" data-paper="20" class="atlas-column" aria-pressed="false"
+      title="Proposals for the design of overhead bridge span superstructures in view of the resonance phenomena on the Moscow – Petersburg High-Speed Railway" aria-label="P21 · 2021 · Proposals for the design of overhead bridge span superstructures in view of the resonance phenomena on the Moscow – Petersburg High-Speed Railway · 1 张证据">
+      <span class="atlas-year">2021</span><span class="atlas-author">P21 · Smirnov</span>
+      <span class="atlas-station has-cards"><i></i></span><span data-lane="t0" class="atlas-cell hue-0 before after"><i></i></span><span data-lane="t1" class="atlas-cell hue-1 before after"></span><span data-lane="t2" class="atlas-cell hue-2 before after"><i></i></span><span data-lane="t3" class="atlas-cell hue-3 before after"></span><span data-lane="t4" class="atlas-cell hue-4 before after"></span></button><button type="button" data-paper="21" class="atlas-column" aria-pressed="false"
+      title="Dynamic Impact Factor and Resonance Analysis of Curved Intercity Railway Viaduct" aria-label="P22 · 2022 · Dynamic Impact Factor and Resonance Analysis of Curved Intercity Railway Viaduct · 1 张证据">
+      <span class="atlas-year">2022</span><span class="atlas-author">P22 · Wang</span>
+      <span class="atlas-station has-cards"><i></i></span><span data-lane="t0" class="atlas-cell hue-0 before after"><i></i></span><span data-lane="t1" class="atlas-cell hue-1 before after"></span><span data-lane="t2" class="atlas-cell hue-2 before after"></span><span data-lane="t3" class="atlas-cell hue-3 before after"><i></i></span><span data-lane="t4" class="atlas-cell hue-4 before after"></span></button><button type="button" data-paper="22" class="atlas-column" aria-pressed="false"
+      title="Exploring the potential of the semi-active inertial absorber in control resonant effects for short-to-medium span high-speed railway bridges" aria-label="P23 · 2023 · Exploring the potential of the semi-active inertial absorber in control resonant effects for short-to-medium span high-speed railway bridges · 0 张证据">
+      <span class="atlas-year">2023</span><span class="atlas-author">P23 · Nguyen</span>
+      <span class="atlas-station"><i></i></span><span data-lane="t0" class="atlas-cell hue-0 before after"></span><span data-lane="t1" class="atlas-cell hue-1 before after"></span><span data-lane="t2" class="atlas-cell hue-2 before after"></span><span data-lane="t3" class="atlas-cell hue-3 before after"></span><span data-lane="t4" class="atlas-cell hue-4 before after"></span></button><button type="button" data-paper="23" class="atlas-column" aria-pressed="false"
+      title="Dynamic Amplification of Railway Bridges under Varying Wagon Pass Frequencies" aria-label="P24 · 2024 · Dynamic Amplification of Railway Bridges under Varying Wagon Pass Frequencies · 1 张证据">
+      <span class="atlas-year">2024</span><span class="atlas-author">P24 · Rahman</span>
+      <span class="atlas-station has-cards"><i></i></span><span data-lane="t0" class="atlas-cell hue-0 before after"><i></i></span><span data-lane="t1" class="atlas-cell hue-1 before after"><i></i></span><span data-lane="t2" class="atlas-cell hue-2 before after"></span><span data-lane="t3" class="atlas-cell hue-3 before after"></span><span data-lane="t4" class="atlas-cell hue-4 before after"></span></button><button type="button" data-paper="24" class="atlas-column" aria-pressed="false"
+      title="Dynamic Behavior of Railway Bridges Under High-Speed Traffic Loads" aria-label="P25 · 2024 · Dynamic Behavior of Railway Bridges Under High-Speed Traffic Loads · 1 张证据">
+      <span class="atlas-year">2024</span><span class="atlas-author">P25 · Iordan</span>
+      <span class="atlas-station has-cards"><i></i></span><span data-lane="t0" class="atlas-cell hue-0 before after"><i></i></span><span data-lane="t1" class="atlas-cell hue-1 before after"><i></i></span><span data-lane="t2" class="atlas-cell hue-2 before after"><i></i></span><span data-lane="t3" class="atlas-cell hue-3 before after"><i></i></span><span data-lane="t4" class="atlas-cell hue-4 before after"></span></button><button type="button" data-paper="25" class="atlas-column" aria-pressed="false"
+      title="Non-equidistant moving load amplitude spectrum for studying resonance and cancelation phenomena of simply supported bridges under train loads" aria-label="P26 · 2026 · Non-equidistant moving load amplitude spectrum for studying resonance and cancelation phenomena of simply supported bridges under train loads · 1 张证据">
+      <span class="atlas-year">2026</span><span class="atlas-author">P26 · Li</span>
+      <span class="atlas-station has-cards"><i></i></span><span data-lane="t0" class="atlas-cell hue-0 before after"></span><span data-lane="t1" class="atlas-cell hue-1 before after"><i></i></span><span data-lane="t2" class="atlas-cell hue-2 before"><i></i></span><span data-lane="t3" class="atlas-cell hue-3 before"><i></i></span><span data-lane="t4" class="atlas-cell hue-4 before"><i></i></span></button><button type="button" data-paper="26" class="atlas-column" aria-pressed="false"
+      title="Dynamic analysis of the stress-strain state of a beam superstructure of a railway bridge under moving train loads" aria-label="P27 · 2026 · Dynamic analysis of the stress-strain state of a beam superstructure of a railway bridge under moving train loads · 1 张证据">
+      <span class="atlas-year">2026</span><span class="atlas-author">P27 · Ospanova</span>
+      <span class="atlas-station has-cards"><i></i></span><span data-lane="t0" class="atlas-cell hue-0 before"><i></i></span><span data-lane="t1" class="atlas-cell hue-1 before"><i></i></span><span data-lane="t2" class="atlas-cell hue-2"></span><span data-lane="t3" class="atlas-cell hue-3"></span><span data-lane="t4" class="atlas-cell hue-4"></span></button><button type="button" data-paper="27" class="atlas-column" aria-pressed="false"
+      title="High-speed testing of a tied arch railway bridge Vehicle-bridge interaction at resonance" aria-label="P28 · 2026 · High-speed testing of a tied arch railway bridge Vehicle-bridge interaction at resonance · 0 张证据">
+      <span class="atlas-year">2026</span><span class="atlas-author">P28 · Schlegel</span>
+      <span class="atlas-station"><i></i></span><span data-lane="t0" class="atlas-cell hue-0"></span><span data-lane="t1" class="atlas-cell hue-1"></span><span data-lane="t2" class="atlas-cell hue-2"></span><span data-lane="t3" class="atlas-cell hue-3"></span><span data-lane="t4" class="atlas-cell hue-4"></span></button><button type="button" data-paper="28" class="atlas-column" aria-pressed="false"
+      title="Low-frequency industrial excitation induced lateral resonance of high-speed railway bridge: field measurements and coupled dynamic analysis" aria-label="P29 · 2026 · Low-frequency industrial excitation induced lateral resonance of high-speed railway bridge: field measurements and coupled dynamic analysis · 0 张证据">
+      <span class="atlas-year">2026</span><span class="atlas-author">P29 · Zhong</span>
+      <span class="atlas-station"><i></i></span><span data-lane="t0" class="atlas-cell hue-0"></span><span data-lane="t1" class="atlas-cell hue-1"></span><span data-lane="t2" class="atlas-cell hue-2"></span><span data-lane="t3" class="atlas-cell hue-3"></span><span data-lane="t4" class="atlas-cell hue-4"></span></button><svg class="atlas-arcs" aria-hidden="true" viewBox="0 0 2900 46" preserveAspectRatio="none"><g data-edge="p1 p0">
+      <path d="M150 42 Q150 24.9862258692196 100 24.9862258692196 T50 42" />
+      <polygon points="46,36 54,36 50,43" /></g><g data-edge="p3 p0">
+      <path d="M350 42 Q350 21.315888467813863 200 21.315888467813863 T50 42" />
+      <polygon points="46,36 54,36 50,43" /></g><g data-edge="p3 p1">
+      <path d="M350 42 Q350 22.909452625574982 250 22.909452625574982 T150 42" />
+      <polygon points="146,36 154,36 150,43" /></g><g data-edge="p4 p3">
+      <path d="M450 42 Q450 24.9862258692196 400 24.9862258692196 T350 42" />
+      <polygon points="346,36 354,36 350,43" /></g><g data-edge="p4 p0">
+      <path d="M450 42 Q450 19.972451738439197 250 19.972451738439197 T50 42" />
+      <polygon points="46,36 54,36 50,43" /></g><g data-edge="p6 p0">
+      <path d="M650 42 Q650 17.718811694021767 350 17.718811694021767 T50 42" />
+      <polygon points="46,36 54,36 50,43" /></g><g data-edge="p6 p3">
+      <path d="M650 42 Q650 21.315888467813863 500 21.315888467813863 T350 42" />
+      <polygon points="346,36 354,36 350,43" /></g><g data-edge="p6 p4">
+      <path d="M650 42 Q650 22.909452625574982 550 22.909452625574982 T450 42" />
+      <polygon points="446,36 454,36 450,43" /></g><g data-edge="p7 p0">
+      <path d="M750 42 Q750 16.734800520106027 400 16.734800520106027 T50 42" />
+      <polygon points="46,36 54,36 50,43" /></g><g data-edge="p14 p13">
+      <path d="M1450 42 Q1450 24.9862258692196 1400 24.9862258692196 T1350 42" />
+      <polygon points="1346,36 1354,36 1350,43" /></g><g data-edge="p17 p0">
+      <path d="M1750 42 Q1750 9.327679675803036 900 9.327679675803036 T50 42" />
+      <polygon points="46,36 54,36 50,43" /></g><g data-edge="p17 p11">
+      <path d="M1750 42 Q1750 17.718811694021767 1450 17.718811694021767 T1150 42" />
+      <polygon points="1146,36 1154,36 1150,43" /></g><g data-edge="p19 p4">
+      <path d="M1950 42 Q1950 10.581736289841942 1200 10.581736289841942 T450 42" />
+      <polygon points="446,36 454,36 450,43" /></g><g data-edge="p25 p0">
+      <path d="M2550 42 Q2550 4.931129346098 1300 4.931129346098 T50 42" />
+      <polygon points="46,36 54,36 50,43" /></g><g data-edge="p25 p7">
+      <path d="M2550 42 Q2550 8.728357876724946 1650 8.728357876724946 T750 42" />
+      <polygon points="746,36 754,36 750,43" /></g><g data-edge="p25 p10">
+      <path d="M2550 42 Q2550 10.581736289841942 1800 10.581736289841942 T1050 42" />
+      <polygon points="1046,36 1054,36 1050,43" /></g><g data-edge="p25 p3">
+      <path d="M2550 42 Q2550 6.483314800792595 1450 6.483314800792595 T350 42" />
+      <polygon points="346,36 354,36 350,43" /></g><g data-edge="p25 p6">
+      <path d="M2550 42 Q2550 8.145465238189754 1600 8.145465238189754 T650 42" />
+      <polygon points="646,36 654,36 650,43" /></g></svg></div>
+  </div>
+  <div class="atlas-legend"><span><i></i>有证据卡</span><span><i></i>暂无证据卡</span>
+    <span><b></b>共享标签或用途</span>
+    <span>↷ 参考文献指向被引篇目 · 18 条</span>
+    <span>按发表顺序等距排列，缺年项列在末尾</span></div>
+    <div class="atlas-filter"><h3>知识索引</h3><span class="detail" aria-live="polite">29 篇</span>
+      <select aria-label="按知识标签或文献筛选" data-atlas-filter>
+        <option value="">全部来源</option>
+        <optgroup label="按知识标签"><option value="t0">速度</option><option value="t1">铁路桥</option><option value="t2">共振</option><option value="t3">桥梁</option><option value="t4">振动响应</option><option value="t5">消振</option><option value="t6">移动荷载</option><option value="t7">加速度</option><option value="t8">简支梁</option><option value="t9">轴距</option><option value="t10">动力系数</option><option value="t11">阻尼</option><option value="t12">模态</option><option value="t13">车桥耦合</option><option value="t14">数值仿真</option><option value="t15">车长</option><option value="t16">挠度</option></optgroup>
+        <optgroup label="按文献"><option value="p0">P01 · Vibration of simple beams due to trains moving at high speeds</option><option value="p1">P02 · IMPACT RESPONSE OF BRIDGES WITH ELASTIC BEARINGS TO MOVING LOADS</option><option value="p2">P03 · Influence of the Second Flexural Mode on the Response of High-Speed Br</option><option value="p3">P04 · Mechanism of resonance and cancellation for train-induced vibrations o</option><option value="p4">P05 · Influence of the Second Bending Mode on the Response of High-Speed Bri</option><option value="p5">P06 · A study on the comparison of dynamic behaviour of high speed railway b</option><option value="p6">P07 · Free vibrations of simply-supported beam bridges under moving loads: M</option><option value="p7">P08 · INTERACTION RESPONSE OF TRAIN LOADS MOVING OVER A TWO-SPAN CONTINUOUS </option><option value="p8">P09 · MODAL PROPERTIES OF SIMPLY SUPPORTED RAILWAY BRIDGES DUE TO SOIL-STRUC</option><option value="p9">P10 · Study of vibrations in a short-span bridge under resonance conditions</option><option value="p10">P11 · Study of Vibrations in a Short-Span Bridge Under Resonance Conditions </option><option value="p11">P12 · Resonance Vibration of Railway Bridges Subjected to Passing Vehicles</option><option value="p12">P13 · Dynamic performance of existing double track railway bridges at resona</option><option value="p13">P14 · Rating of Dynamic Coefficient for Simple Beam Bridge Design on High-Sp</option><option value="p14">P15 · Research of interaction of the “train – bridge” system with bridge dec</option><option value="p15">P16 · HIGH-ORDER RESONANCE OF DECK MEMBER OF COMPOSITE BRIDGE AND ACCELERATI</option><option value="p16">P17 · Train-speed sensitivity approach for maximum response envelopes in dyn</option><option value="p17">P18 · Acceleration Response of the Railway Bridges - Verification of the Lim</option><option value="p18">P19 · Resonance and cancellation phenomena in two-span continuous beams and </option><option value="p19">P20 · Stochastic Analysis on the Resonance of Railway Trains Moving over a S</option><option value="p20">P21 · Proposals for the design of overhead bridge span superstructures in vi</option><option value="p21">P22 · Dynamic Impact Factor and Resonance Analysis of Curved Intercity Railw</option><option value="p22">P23 · Exploring the potential of the semi-active inertial absorber in contro</option><option value="p23">P24 · Dynamic Amplification of Railway Bridges under Varying Wagon Pass Freq</option><option value="p24">P25 · Dynamic Behavior of Railway Bridges Under High-Speed Traffic Loads</option><option value="p25">P26 · Non-equidistant moving load amplitude spectrum for studying resonance </option><option value="p26">P27 · Dynamic analysis of the stress-strain state of a beam superstructure o</option><option value="p27">P28 · High-speed testing of a tied arch railway bridge Vehicle-bridge intera</option><option value="p28">P29 · Low-frequency industrial excitation induced lateral resonance of high-</option></optgroup>
+      </select>
+      <button type="button" data-atlas-clear class="btn text">重置</button>
+    </div>
+    <div class="atlas-index" role="region" tabindex="0" aria-label="知识索引及引用去向">
+      <article data-entry="0" class="atlas-entry">
+    <div class="atlas-number">P01</div><div>
+      <h3>Vibration of simple beams due to trains moving at high speeds</h3>
+      <div class="atlas-meta">1997 · Engineering Structures · 纳入 · 已入库 · 10.1016/s0141-0296(97)00001-1
+        <button type="button" class="btn text" data-do="openUrl" data-id="https://doi.org/10.1016/s0141-0296(97)00001-1">访问来源 ↗</button>
+        <button type="button" class="btn text" data-do="knowledgeDetail" data-id="knowledge-e236917ee775">知识条目</button>
+        <button type="button" class="btn text" data-paper="1">被 P02 引用</button><button type="button" class="btn text" data-paper="3">被 P04 引用</button><button type="button" class="btn text" data-paper="4">被 P05 引用</button><button type="button" class="btn text" data-paper="6">被 P07 引用</button><button type="button" class="btn text" data-paper="7">被 P08 引用</button><button type="button" class="btn text" data-paper="17">被 P18 引用</button><button type="button" class="btn text" data-paper="25">被 P26 引用</button></div>
+      <div class="atlas-evidence" data-terms="0 1 2 5">
+      <div class="atlas-proof"><span class="tag">背景</span>
+        <button type="button" class="btn text" data-do="readEvidence" data-id="ev-46f50a11d8c6">PDF 第 5 页 · 第 11 句</button>
+        <span class="detail">BGE 语义重排</span>
+        <button type="button" class="btn text" data-strand="0">速度</button><button type="button" class="btn text" data-strand="1">铁路桥</button><button type="button" class="btn text" data-strand="2">共振</button><button type="button" class="btn text" data-strand="5">消振</button>
+      </div>
+      <p>Since the effect of cancellation remains always valid, regardless of the occurrence of resonance [ see equation (25)], an optimal train speed is to be selected such that the condition of cancellation is satisfied during most of the time of …</p>
+      <div class="atlas-uses">
+        <span>阶段输入 · 选题证据、证据写作</span>
+        <button type="button" class="btn text" data-do="navigate" data-id="writing">已引用 → 引言、讨论与限制</button>
+      </div></div>
+    </div></article><article data-entry="1" class="atlas-entry">
+    <div class="atlas-number">P02</div><div>
+      <h3>IMPACT RESPONSE OF BRIDGES WITH ELASTIC BEARINGS TO MOVING LOADS</h3>
+      <div class="atlas-meta">2001 · Journal of Sound and Vibration · 纳入 · 已入库 · 10.1006/jsvi.2001.3688
+        <button type="button" class="btn text" data-do="openUrl" data-id="https://doi.org/10.1006/jsvi.2001.3688">访问来源 ↗</button>
+        <button type="button" class="btn text" data-do="knowledgeDetail" data-id="knowledge-7896d52f939d">知识条目</button>
+        <button type="button" class="btn text" data-paper="0">引用 P01</button><button type="button" class="btn text" data-paper="3">被 P04 引用</button></div>
+      <div class="atlas-evidence" data-terms="0 1 6">
+      <div class="atlas-proof"><span class="tag">方法</span>
+        <button type="button" class="btn text" data-do="readEvidence" data-id="ev-ea52b7740dac">PDF 第 2 页 · 第 19 句</button>
+        <span class="detail">BGE 语义重排</span>
+        <button type="button" class="btn text" data-strand="0">速度</button><button type="button" class="btn text" data-strand="1">铁路桥</button><button type="button" class="btn text" data-strand="6">移动荷载</button>
+      </div>
+      <p>The train moving over the beam at speed v is modelled as a sequence of equidistant moving loads.</p>
+      <div class="atlas-uses">
+        <span>阶段输入 · 选题证据、证据写作</span>
+        <button type="button" class="btn text" data-do="navigate" data-id="writing">已引用 → 方法</button>
+      </div></div>
+    </div></article><article data-entry="2" class="atlas-entry">
+    <div class="atlas-number">P03</div><div>
+      <h3>Influence of the Second Flexural Mode on the Response of High-Speed Bridges</h3>
+      <div class="atlas-meta">2003 · Civil-Comp Proceedings · 纳入 · 已入库 · 10.4203/ccp.77.82
+        <button type="button" class="btn text" data-do="openUrl" data-id="https://doi.org/10.4203/ccp.77.82">访问来源 ↗</button>
+        <button type="button" class="btn text" data-do="knowledgeDetail" data-id="knowledge-614b34c548a7">知识条目</button>
+        </div>
+      <div class="atlas-evidence" data-terms="0 1 2 3 8">
+      <div class="atlas-proof"><span class="tag">背景</span>
+        <button type="button" class="btn text" data-do="readEvidence" data-id="ev-a8d098e68d8a">PDF 第 1 页 · 第 11 句</button>
+        <span class="detail">BGE 语义重排</span>
+        <button type="button" class="btn text" data-strand="0">速度</button><button type="button" class="btn text" data-strand="1">铁路桥</button><button type="button" class="btn text" data-strand="2">共振</button><button type="button" class="btn text" data-strand="3">桥梁</button><button type="button" class="btn text" data-strand="8">简支梁</button>
+      </div>
+      <p>The main reason is the extensive construction of new high-speed lines in developed countries, where the operating speed of the trains (300 km/h or even faster) is likely to give rise to resonance phenomena, specially in simply supported bri…</p>
+      <div class="atlas-uses">
+        <span>阶段输入 · 选题证据、证据写作</span>
+        <button type="button" class="btn text" data-do="navigate" data-id="writing">已引用 → 引言、讨论与限制</button>
+      </div></div>
+    </div></article><article data-entry="3" class="atlas-entry">
+    <div class="atlas-number">P04</div><div>
+      <h3>Mechanism of resonance and cancellation for train-induced vibrations on bridges with elastic bearings</h3>
+      <div class="atlas-meta">2004 · Journal of Sound and Vibration · 纳入 · 已入库 · 10.1016/s0022-460x(03)00123-8
+        <button type="button" class="btn text" data-do="openUrl" data-id="https://doi.org/10.1016/s0022-460x(03)00123-8">访问来源 ↗</button>
+        <button type="button" class="btn text" data-do="knowledgeDetail" data-id="knowledge-ab86d873cba0">知识条目</button>
+        <button type="button" class="btn text" data-paper="0">引用 P01</button><button type="button" class="btn text" data-paper="1">引用 P02</button><button type="button" class="btn text" data-paper="4">被 P05 引用</button><button type="button" class="btn text" data-paper="6">被 P07 引用</button><button type="button" class="btn text" data-paper="25">被 P26 引用</button></div>
+      <div class="atlas-evidence" data-terms="0 1 2 3 5">
+      <div class="atlas-proof"><span class="tag">背景</span>
+        <button type="button" class="btn text" data-do="readEvidence" data-id="ev-dadf90c97c91">PDF 第 2 页 · 第 6 句</button>
+        <span class="detail">BGE 语义重排</span>
+        <button type="button" class="btn text" data-strand="0">速度</button><button type="button" class="btn text" data-strand="1">铁路桥</button><button type="button" class="btn text" data-strand="2">共振</button><button type="button" class="btn text" data-strand="3">桥梁</button><button type="button" class="btn text" data-strand="5">消振</button>
+      </div>
+      <p>Due to the regular, repetitive nature of the wheel loads constituting a train, both the phenomena of resonance and cancellation may be induced on the bridge by the train moving at high speeds.</p>
+      <div class="atlas-uses">
+        <span>阶段输入 · 选题证据、证据写作</span>
+        <button type="button" class="btn text" data-do="navigate" data-id="writing">已引用 → 引言、讨论与限制</button>
+      </div></div>
+    </div></article><article data-entry="4" class="atlas-entry">
+    <div class="atlas-number">P05</div><div>
+      <h3>Influence of the Second Bending Mode on the Response of High-Speed Bridges at Resonance</h3>
+      <div class="atlas-meta">2005 · Journal of Structural Engineering · 纳入 · 已入库 · 10.1061/(asce)0733-9445(2005)131:3(405)
+        <button type="button" class="btn text" data-do="openUrl" data-id="https://doi.org/10.1061/(asce)0733-9445(2005)131:3(405)">访问来源 ↗</button>
+        <button type="button" class="btn text" data-do="knowledgeDetail" data-id="knowledge-a52e5862bd69">知识条目</button>
+        <button type="button" class="btn text" data-paper="3">引用 P04</button><button type="button" class="btn text" data-paper="0">引用 P01</button><button type="button" class="btn text" data-paper="6">被 P07 引用</button><button type="button" class="btn text" data-paper="19">被 P20 引用</button></div>
+      <div class="atlas-evidence" data-terms="1 2 3 5">
+      <div class="atlas-proof"><span class="tag">背景</span>
+        <button type="button" class="btn text" data-do="readEvidence" data-id="ev-f652e08e7c84">PDF 第 8 页 · 第 21 句</button>
+        <span class="detail">BGE 语义重排</span>
+        <button type="button" class="btn text" data-strand="1">铁路桥</button><button type="button" class="btn text" data-strand="2">共振</button><button type="button" class="btn text" data-strand="3">桥梁</button><button type="button" class="btn text" data-strand="5">消振</button>
+      </div>
+      <p>Similarity formulas (4a) and (46) guarantee that if cancellation of resonance of any mode occurs for a certain train-bridge system, it will also occur for all similar systems.</p>
+      <div class="atlas-uses">
+        <span>阶段输入 · 选题证据、证据写作</span>
+        <button type="button" class="btn text" data-do="navigate" data-id="writing">已引用 → 引言、讨论与限制</button>
+      </div></div>
+    </div></article><article data-entry="5" class="atlas-entry">
+    <div class="atlas-number">P06</div><div>
+      <h3>A study on the comparison of dynamic behaviour of high speed railway bridges</h3>
+      <div class="atlas-meta">2010 · WIT Transactions on The Built Environment · 纳入 · 已入库 · 10.2495/su100141
+        <button type="button" class="btn text" data-do="openUrl" data-id="https://doi.org/10.2495/su100141">访问来源 ↗</button>
+        <button type="button" class="btn text" data-do="knowledgeDetail" data-id="knowledge-2847e8b677e6">知识条目</button>
+        </div>
+      <div class="atlas-evidence" data-terms="0 1 2 3">
+      <div class="atlas-proof"><span class="tag">背景</span>
+        <button type="button" class="btn text" data-do="readEvidence" data-id="ev-a0d8016bd6c6">PDF 第 9 页 · 第 3 句</button>
+        <span class="detail">BGE 语义重排</span>
+        <button type="button" class="btn text" data-strand="0">速度</button><button type="button" class="btn text" data-strand="1">铁路桥</button><button type="button" class="btn text" data-strand="2">共振</button><button type="button" class="btn text" data-strand="3">桥梁</button>
+      </div>
+      <p>This is because when the train is moving on Yeonjae Bridge, the actual train speed approaches the critical speed, and thus generates resonance.</p>
+      <div class="atlas-uses">
+        <span>阶段输入 · 选题证据、证据写作</span>
+        <button type="button" class="btn text" data-do="navigate" data-id="writing">已引用 → 引言、讨论与限制</button>
+      </div></div>
+    </div></article><article data-entry="6" class="atlas-entry">
+    <div class="atlas-number">P07</div><div>
+      <h3>Free vibrations of simply-supported beam bridges under moving loads: Maximum resonance, cancellation and resonant vertical acceleration</h3>
+      <div class="atlas-meta">2013 · Journal of Sound and Vibration · 纳入 · 已入库 · 10.1016/j.jsv.2012.08.008
+        <button type="button" class="btn text" data-do="openUrl" data-id="https://doi.org/10.1016/j.jsv.2012.08.008">访问来源 ↗</button>
+        <button type="button" class="btn text" data-do="knowledgeDetail" data-id="knowledge-cdf47f1d503a">知识条目</button>
+        <button type="button" class="btn text" data-paper="0">引用 P01</button><button type="button" class="btn text" data-paper="3">引用 P04</button><button type="button" class="btn text" data-paper="4">引用 P05</button><button type="button" class="btn text" data-paper="25">被 P26 引用</button></div>
+      <div class="atlas-evidence" data-terms="0 4 5 6 8">
+      <div class="atlas-proof"><span class="tag">背景</span>
+        <button type="button" class="btn text" data-do="readEvidence" data-id="ev-2333754cf5b5">PDF 第 2 页 · 第 6 句</button>
+        <span class="detail">BGE 语义重排</span>
+        <button type="button" class="btn text" data-strand="0">速度</button><button type="button" class="btn text" data-strand="4">振动响应</button><button type="button" class="btn text" data-strand="5">消振</button><button type="button" class="btn text" data-strand="6">移动荷载</button><button type="button" class="btn text" data-strand="8">简支梁</button>
+      </div>
+      <p>Regarding simply supported beams, earlier contributions showed that the free vibrations created by a single moving force are of maximum or zero amplitude (cancellation) for certain speeds.</p>
+      <div class="atlas-uses">
+        <span>阶段输入 · 选题证据、证据写作</span>
+        <button type="button" class="btn text" data-do="navigate" data-id="writing">已引用 → 引言、讨论与限制</button>
+      </div></div>
+    </div></article><article data-entry="7" class="atlas-entry">
+    <div class="atlas-number">P08</div><div>
+      <h3>INTERACTION RESPONSE OF TRAIN LOADS MOVING OVER A TWO-SPAN CONTINUOUS BEAM</h3>
+      <div class="atlas-meta">2013 · International Journal of Structural Stability and Dynamics · 纳入 · 已入库 · 10.1142/s0219455413500028
+        <button type="button" class="btn text" data-do="openUrl" data-id="https://doi.org/10.1142/s0219455413500028">访问来源 ↗</button>
+        <button type="button" class="btn text" data-do="knowledgeDetail" data-id="knowledge-88a3a647458a">知识条目</button>
+        <button type="button" class="btn text" data-paper="0">引用 P01</button><button type="button" class="btn text" data-paper="25">被 P26 引用</button></div>
+      <div class="atlas-evidence" data-terms="0 1 2 3 4 7">
+      <div class="atlas-proof"><span class="tag">背景</span>
+        <button type="button" class="btn text" data-do="readEvidence" data-id="ev-3a249395ff20">PDF 第 7 页 · 第 11 句</button>
+        <span class="detail">BGE 语义重排</span>
+        <button type="button" class="btn text" data-strand="0">速度</button><button type="button" class="btn text" data-strand="1">铁路桥</button><button type="button" class="btn text" data-strand="2">共振</button><button type="button" class="btn text" data-strand="3">桥梁</button><button type="button" class="btn text" data-strand="4">振动响应</button><button type="button" class="btn text" data-strand="7">加速度</button>
+      </div>
+      <p>Generally, the train-induced acceleration response of a rail bridge may result in destabilization of the ballast and excessive vibration of the moving train, especially under the resonant speeds.</p>
+      <div class="atlas-uses">
+        <span>阶段输入 · 选题证据、证据写作</span>
+        <button type="button" class="btn text" data-do="navigate" data-id="writing">已引用 → 引言、讨论与限制</button>
+      </div></div>
+    </div></article><article data-entry="8" class="atlas-entry">
+    <div class="atlas-number">P09</div><div>
+      <h3>MODAL PROPERTIES OF SIMPLY SUPPORTED RAILWAY BRIDGES DUE TO SOIL-STRUCTURE INTERACTION</h3>
+      <div class="atlas-meta">2015 · Proceedings of the 5th International Conference on Computational Methods in Structural Dynamics and Earthquake Engineering (COMPDYN 2015) · 纳入 · 已入库 · 10.7712/120115.3495.1111
+        <button type="button" class="btn text" data-do="openUrl" data-id="https://doi.org/10.7712/120115.3495.1111">访问来源 ↗</button>
+        <button type="button" class="btn text" data-do="knowledgeDetail" data-id="knowledge-97f1c1ad315b">知识条目</button>
+        </div>
+      <div class="atlas-evidence" data-terms="0 1 2 3 4">
+      <div class="atlas-proof"><span class="tag">背景</span>
+        <button type="button" class="btn text" data-do="readEvidence" data-id="ev-75954b22d5e8">PDF 第 1 页 · 第 5 句</button>
+        <span class="detail">BGE 语义重排</span>
+        <button type="button" class="btn text" data-strand="0">速度</button><button type="button" class="btn text" data-strand="1">铁路桥</button><button type="button" class="btn text" data-strand="2">共振</button><button type="button" class="btn text" data-strand="3">桥梁</button><button type="button" class="btn text" data-strand="4">振动响应</button>
+      </div>
+      <p>Resonance vibration of railway bridges has become an important design issue during the last decade due to the development of new high-speed lines.</p>
+      <div class="atlas-uses">
+        <span>阶段输入 · 选题证据、证据写作</span>
+        <button type="button" class="btn text" data-do="navigate" data-id="writing">已引用 → 引言、讨论与限制</button>
+      </div></div>
+    </div></article><article data-entry="9" class="atlas-entry">
+    <div class="atlas-number">P10</div><div>
+      <h3>Study of vibrations in a short-span bridge under resonance conditions</h3>
+      <div class="atlas-meta">2016 · Journal of Vibroengineering · 纳入 · 已入库 · 10.21595/jve.2016.16531
+        <button type="button" class="btn text" data-do="openUrl" data-id="https://doi.org/10.21595/jve.2016.16531">访问来源 ↗</button>
+        <button type="button" class="btn text" data-do="knowledgeDetail" data-id="knowledge-4ab2fdb01d5f">知识条目</button>
+        </div>
+      <div class="atlas-evidence" data-terms="0 1 3 4 11 12">
+      <div class="atlas-proof"><span class="tag">背景</span>
+        <button type="button" class="btn text" data-do="readEvidence" data-id="ev-5261d601e01d">PDF 第 1 页 · 第 19 句</button>
+        <span class="detail">BGE 语义重排</span>
+        <button type="button" class="btn text" data-strand="0">速度</button><button type="button" class="btn text" data-strand="1">铁路桥</button><button type="button" class="btn text" data-strand="3">桥梁</button><button type="button" class="btn text" data-strand="4">振动响应</button><button type="button" class="btn text" data-strand="11">阻尼</button><button type="button" class="btn text" data-strand="12">模态</button>
+      </div>
+      <p>The dynamic response of a railway bridge is influenced by numerous factors, such as structure natural frequencies and damping, train speed or the length of both the structure and the train.</p>
+      <div class="atlas-uses">
+        <span>阶段输入 · 选题证据、证据写作</span>
+        <button type="button" class="btn text" data-do="navigate" data-id="writing">已引用 → 引言、讨论与限制</button>
+      </div></div>
+    </div></article><article data-entry="10" class="atlas-entry">
+    <div class="atlas-number">P11</div><div>
+      <h3>Study of Vibrations in a Short-Span Bridge Under Resonance Conditions Considering Train-Track Interaction</h3>
+      <div class="atlas-meta">2016 · Latin American Journal of Solids and Structures · 纳入 · 已入库 · 10.1590/1679-78252773
+        <button type="button" class="btn text" data-do="openUrl" data-id="https://doi.org/10.1590/1679-78252773">访问来源 ↗</button>
+        <button type="button" class="btn text" data-do="knowledgeDetail" data-id="knowledge-1144c2e28659">知识条目</button>
+        <button type="button" class="btn text" data-paper="25">被 P26 引用</button></div>
+      <div class="atlas-evidence" data-terms="0 1 2 3 4 9">
+      <div class="atlas-proof"><span class="tag">背景</span>
+        <button type="button" class="btn text" data-do="readEvidence" data-id="ev-572b52438212">PDF 第 11 页 · 第 10 句</button>
+        <span class="detail">BGE 语义重排</span>
+        <button type="button" class="btn text" data-strand="0">速度</button><button type="button" class="btn text" data-strand="1">铁路桥</button><button type="button" class="btn text" data-strand="2">共振</button><button type="button" class="btn text" data-strand="3">桥梁</button><button type="button" class="btn text" data-strand="4">振动响应</button><button type="button" class="btn text" data-strand="9">轴距</button>
+      </div>
+      <p>First of all, it must be taken into account that at 90km/h, the passage of the axles of the train excites the first mode of vibration of the bridge, leading to the appearance of resonant conditions.</p>
+      <div class="atlas-uses">
+        <span>阶段输入 · 选题证据、证据写作</span>
+        <button type="button" class="btn text" data-do="navigate" data-id="writing">已引用 → 引言、讨论与限制</button>
+      </div></div>
+    </div></article><article data-entry="11" class="atlas-entry">
+    <div class="atlas-number">P12</div><div>
+      <h3>Resonance Vibration of Railway Bridges Subjected to Passing Vehicles</h3>
+      <div class="atlas-meta">2017 · Communications - Scientific letters of the University of Zilina · 纳入 · 已入库 · 10.26552/com.c.2017.3.96-101
+        <button type="button" class="btn text" data-do="openUrl" data-id="https://doi.org/10.26552/com.c.2017.3.96-101">访问来源 ↗</button>
+        <button type="button" class="btn text" data-do="knowledgeDetail" data-id="knowledge-a1e84d2598be">知识条目</button>
+        <button type="button" class="btn text" data-paper="17">被 P18 引用</button></div>
+      <div class="atlas-evidence" data-terms="0 1 2 3 9">
+      <div class="atlas-proof"><span class="tag">背景</span>
+        <button type="button" class="btn text" data-do="readEvidence" data-id="ev-940d0256ee29">PDF 第 6 页 · 第 4 句</button>
+        <span class="detail">BGE 语义重排</span>
+        <button type="button" class="btn text" data-strand="0">速度</button><button type="button" class="btn text" data-strand="1">铁路桥</button><button type="button" class="btn text" data-strand="2">共振</button><button type="button" class="btn text" data-strand="3">桥梁</button><button type="button" class="btn text" data-strand="9">轴距</button>
+      </div>
+      <p>The occurrence of resonant speeds c i,res results from parameters of the bridge and the train (distance axles of the train and the train speed).</p>
+      <div class="atlas-uses">
+        <span>阶段输入 · 选题证据、证据写作</span>
+        <button type="button" class="btn text" data-do="navigate" data-id="writing">已引用 → 引言、讨论与限制</button>
+      </div></div>
+    </div></article><article data-entry="12" class="atlas-entry">
+    <div class="atlas-number">P13</div><div>
+      <h3>Dynamic performance of existing double track railway bridges at resonance with the increase of the operational line speed</h3>
+      <div class="atlas-meta">2017 · 待精读 · 已入库 · 10.1016/j.engstruct.2016.11.031
+        <button type="button" class="btn text" data-do="openUrl" data-id="https://doi.org/10.1016/j.engstruct.2016.11.031">访问来源 ↗</button>
+        <button type="button" class="btn text" data-do="knowledgeDetail" data-id="knowledge-71ac01fecb7b">知识条目</button>
+        </div>
+      <div class="atlas-evidence" data-terms="1 2 3 4 5 6">
+      <div class="atlas-proof"><span class="tag">背景</span>
+        <button type="button" class="btn text" data-do="readEvidence" data-id="ev-04d7fc75e470">PDF 第 2 页 · 第 17 句</button>
+        <span class="detail">BGE 语义重排</span>
+        <button type="button" class="btn text" data-strand="1">铁路桥</button><button type="button" class="btn text" data-strand="2">共振</button><button type="button" class="btn text" data-strand="3">桥梁</button><button type="button" class="btn text" data-strand="4">振动响应</button><button type="button" class="btn text" data-strand="5">消振</button><button type="button" class="btn text" data-strand="6">移动荷载</button>
+      </div>
+      <p>The maximum dynamic response of a bridge under the circulation of trains is mainly conditioned by two of the classical phenomena related with the moving load problem: resonance and cancellation.</p>
+      <div class="atlas-uses">
+        
+        尚未入稿
+      </div></div>
+    </div></article><article data-entry="13" class="atlas-entry">
+    <div class="atlas-number">P14</div><div>
+      <h3>Rating of Dynamic Coefficient for Simple Beam Bridge Design on High-Speed Railways</h3>
+      <div class="atlas-meta">2018 · Civil and Environmental Engineering · 纳入 · 已入库 · 10.2478/cee-2018-0005
+        <button type="button" class="btn text" data-do="openUrl" data-id="https://doi.org/10.2478/cee-2018-0005">访问来源 ↗</button>
+        <button type="button" class="btn text" data-do="knowledgeDetail" data-id="knowledge-31f146a3b25d">知识条目</button>
+        <button type="button" class="btn text" data-paper="14">被 P15 引用</button></div>
+      <div class="atlas-evidence" data-terms="0 1 7">
+      <div class="atlas-proof"><span class="tag">背景</span>
+        <button type="button" class="btn text" data-do="readEvidence" data-id="ev-c000859f3bf3">PDF 第 2 页 · 第 12 句</button>
+        <span class="detail">BGE 语义重排</span>
+        <button type="button" class="btn text" data-strand="0">速度</button><button type="button" class="btn text" data-strand="1">铁路桥</button><button type="button" class="btn text" data-strand="7">加速度</button>
+      </div>
+      <p>Using the calculated parameters, it is possible to obtain the maximum vertical acceleration in the middle of the span when the train moves with velocity V .</p>
+      <div class="atlas-uses">
+        <span>阶段输入 · 选题证据、证据写作</span>
+        <button type="button" class="btn text" data-do="navigate" data-id="writing">已引用 → 引言、讨论与限制</button>
+      </div></div>
+    </div></article><article data-entry="14" class="atlas-entry">
+    <div class="atlas-number">P15</div><div>
+      <h3>Research of interaction of the “train – bridge” system with bridge deck resonant vibrations</h3>
+      <div class="atlas-meta">2018 · MATEC Web of Conferences · 纳入 · 已入库 · 10.1051/matecconf/201823905002
+        <button type="button" class="btn text" data-do="openUrl" data-id="https://doi.org/10.1051/matecconf/201823905002">访问来源 ↗</button>
+        <button type="button" class="btn text" data-do="knowledgeDetail" data-id="knowledge-8b330b6cd281">知识条目</button>
+        <button type="button" class="btn text" data-paper="13">引用 P14</button></div>
+      <div class="atlas-evidence" data-terms="0 1 2 4 8">
+      <div class="atlas-proof"><span class="tag">背景</span>
+        <button type="button" class="btn text" data-do="readEvidence" data-id="ev-0326833c6d18">PDF 第 8 页 · 第 9 句</button>
+        <span class="detail">BGE 语义重排</span>
+        <button type="button" class="btn text" data-strand="0">速度</button><button type="button" class="btn text" data-strand="1">铁路桥</button><button type="button" class="btn text" data-strand="2">共振</button><button type="button" class="btn text" data-strand="4">振动响应</button><button type="button" class="btn text" data-strand="8">简支梁</button>
+      </div>
+      <p>The analysis of the results, using the example of a unified beam with a length of 50 m, allows us to conclude that the resonance character of the simple beam vibrations at high train speeds is not a critical condition for ensuring the safet…</p>
+      <div class="atlas-uses">
+        <span>阶段输入 · 选题证据、证据写作</span>
+        <button type="button" class="btn text" data-do="navigate" data-id="writing">已引用 → 引言、讨论与限制</button>
+      </div></div>
+    </div></article><article data-entry="15" class="atlas-entry">
+    <div class="atlas-number">P16</div><div>
+      <h3>HIGH-ORDER RESONANCE OF DECK MEMBER OF COMPOSITE BRIDGE AND ACCELERATION EVALUATION IN EUROPEAN HIGH-SPEED RAILWAY</h3>
+      <div class="atlas-meta">2018 · 纳入 · 已入库 · 10.2208/jscejseee.74.125
+        <button type="button" class="btn text" data-do="openUrl" data-id="https://doi.org/10.2208/jscejseee.74.125">访问来源 ↗</button>
+        <button type="button" class="btn text" data-do="knowledgeDetail" data-id="knowledge-7ee295ffd981">知识条目</button>
+        </div>
+      <div class="atlas-evidence" data-terms="0 6 7">
+      <div class="atlas-proof"><span class="tag">背景</span>
+        <button type="button" class="btn text" data-do="readEvidence" data-id="ev-1714d543e17a">PDF 第 16 页 · 第 3 句</button>
+        <span class="detail">BGE 语义重排</span>
+        <button type="button" class="btn text" data-strand="0">速度</button><button type="button" class="btn text" data-strand="6">移动荷载</button><button type="button" class="btn text" data-strand="7">加速度</button>
+      </div>
+      <p>移動荷重列解析での床版の最大加速度は,走 行車両をマルチボディモデルとした相互作用解析と比べ, 250km/h 以上の高速領域で小さい傾向を示す.</p>
+      <div class="atlas-uses">
+        <span>阶段输入 · 选题证据、证据写作</span>
+        <button type="button" class="btn text" data-do="navigate" data-id="writing">已引用 → 引言、讨论与限制</button>
+      </div></div>
+    </div></article><article data-entry="16" class="atlas-entry">
+    <div class="atlas-number">P17</div><div>
+      <h3>Train-speed sensitivity approach for maximum response envelopes in dynamics of railway bridges</h3>
+      <div class="atlas-meta">2019 · Journal of Sound and Vibration · 待精读 · 已入库 · 10.1016/j.jsv.2019.04.004
+        <button type="button" class="btn text" data-do="openUrl" data-id="https://doi.org/10.1016/j.jsv.2019.04.004">访问来源 ↗</button>
+        <button type="button" class="btn text" data-do="knowledgeDetail" data-id="knowledge-64f1c6d4db47">知识条目</button>
+        </div>
+      <div class="atlas-evidence" data-terms="0 1 2">
+      <div class="atlas-proof"><span class="tag">背景</span>
+        <button type="button" class="btn text" data-do="readEvidence" data-id="ev-e59962af92bf">PDF 第 20 页 · 第 28 句</button>
+        <span class="detail">BGE 语义重排</span>
+        <button type="button" class="btn text" data-strand="0">速度</button><button type="button" class="btn text" data-strand="1">铁路桥</button><button type="button" class="btn text" data-strand="2">共振</button>
+      </div>
+      <p>Interestingly, these di ff erences are shown notably reduced at resonant train speeds (see e.g.</p>
+      <div class="atlas-uses">
+        
+        尚未入稿
+      </div></div>
+    </div></article><article data-entry="17" class="atlas-entry">
+    <div class="atlas-number">P18</div><div>
+      <h3>Acceleration Response of the Railway Bridges - Verification of the Limit State of Acceleration</h3>
+      <div class="atlas-meta">2019 · Communications - Scientific letters of the University of Zilina · 纳入 · 已入库 · 10.26552/com.c.2019.1.59-67
+        <button type="button" class="btn text" data-do="openUrl" data-id="https://doi.org/10.26552/com.c.2019.1.59-67">访问来源 ↗</button>
+        <button type="button" class="btn text" data-do="knowledgeDetail" data-id="knowledge-e9be8f521ff8">知识条目</button>
+        <button type="button" class="btn text" data-paper="0">引用 P01</button><button type="button" class="btn text" data-paper="11">引用 P12</button></div>
+      <div class="atlas-evidence" data-terms="0 2 4 6 7">
+      <div class="atlas-proof"><span class="tag">背景</span>
+        <button type="button" class="btn text" data-do="readEvidence" data-id="ev-414dd6637c89">PDF 第 8 页 · 第 2 句</button>
+        <span class="detail">BGE 语义重排</span>
+        <button type="button" class="btn text" data-strand="0">速度</button><button type="button" class="btn text" data-strand="2">共振</button><button type="button" class="btn text" data-strand="4">振动响应</button><button type="button" class="btn text" data-strand="6">移动荷载</button><button type="button" class="btn text" data-strand="7">加速度</button>
+      </div>
+      <p>When the running speed of moving loads c coincides with any of the resonant speeds c ( k )res the sum of the free vibrations response components generated by each moving force P bg,n is determining part of the acceleration response.</p>
+      <div class="atlas-uses">
+        <span>阶段输入 · 选题证据、证据写作</span>
+        <button type="button" class="btn text" data-do="navigate" data-id="writing">已引用 → 引言、讨论与限制</button>
+      </div></div>
+    </div></article><article data-entry="18" class="atlas-entry">
+    <div class="atlas-number">P19</div><div>
+      <h3>Resonance and cancellation phenomena in two-span continuous beams and its application to railway bridges</h3>
+      <div class="atlas-meta">2020 · 待精读 · 已入库 · 10.1016/j.engstruct.2020.111103
+        <button type="button" class="btn text" data-do="openUrl" data-id="https://doi.org/10.1016/j.engstruct.2020.111103">访问来源 ↗</button>
+        <button type="button" class="btn text" data-do="knowledgeDetail" data-id="knowledge-a73d65824378">知识条目</button>
+        </div>
+      <div class="atlas-evidence" data-terms="0 1 2 4 9">
+      <div class="atlas-proof"><span class="tag">背景</span>
+        <button type="button" class="btn text" data-do="readEvidence" data-id="ev-fd29a43f7a2c">PDF 第 16 页 · 第 8 句</button>
+        <span class="detail">BGE 语义重排</span>
+        <button type="button" class="btn text" data-strand="0">速度</button><button type="button" class="btn text" data-strand="1">铁路桥</button><button type="button" class="btn text" data-strand="2">共振</button><button type="button" class="btn text" data-strand="4">振动响应</button><button type="button" class="btn text" data-strand="9">轴距</button>
+      </div>
+      <p>The same train will require a higher speed in order to induce the same resonance of the second mode (when compared to that of the fundamental), with a higher level of free vibrations left by each axle load.</p>
+      <div class="atlas-uses">
+        
+        尚未入稿
+      </div></div>
+    </div></article><article data-entry="19" class="atlas-entry">
+    <div class="atlas-number">P20</div><div>
+      <h3>Stochastic Analysis on the Resonance of Railway Trains Moving over a Series of Simply Supported Bridges</h3>
+      <div class="atlas-meta">2021 · Shock and Vibration · 纳入 · 已入库 · 10.1155/2021/1491207
+        <button type="button" class="btn text" data-do="openUrl" data-id="https://doi.org/10.1155/2021/1491207">访问来源 ↗</button>
+        <button type="button" class="btn text" data-do="knowledgeDetail" data-id="knowledge-da38b931dcd9">知识条目</button>
+        <button type="button" class="btn text" data-paper="4">引用 P05</button></div>
+      <div class="atlas-evidence" data-terms="0 1 2 5 13 14">
+      <div class="atlas-proof"><span class="tag">背景</span>
+        <button type="button" class="btn text" data-do="readEvidence" data-id="ev-d49e429d8064">PDF 第 2 页 · 第 27 句</button>
+        <span class="detail">BGE 语义重排</span>
+        <button type="button" class="btn text" data-strand="0">速度</button><button type="button" class="btn text" data-strand="1">铁路桥</button><button type="button" class="btn text" data-strand="2">共振</button><button type="button" class="btn text" data-strand="5">消振</button><button type="button" class="btn text" data-strand="13">车桥耦合</button><button type="button" class="btn text" data-strand="14">数值仿真</button>
+      </div>
+      <p>Numerical results show that the critical train speeds associated with resonance and cancellation are random in essence owing to the variability of system parameters, and the influence of track irregularities on the wheel-rail interactions a…</p>
+      <div class="atlas-uses">
+        <span>阶段输入 · 选题证据、证据写作</span>
+        <button type="button" class="btn text" data-do="navigate" data-id="writing">已引用 → 引言、讨论与限制</button>
+      </div></div>
+    </div></article><article data-entry="20" class="atlas-entry">
+    <div class="atlas-number">P21</div><div>
+      <h3>Proposals for the design of overhead bridge span superstructures in view of the resonance phenomena on the Moscow – Petersburg High-Speed Railway</h3>
+      <div class="atlas-meta">2021 · 纳入 · 已入库 · 10.20295/1815-588x-2021-2-242-250
+        <button type="button" class="btn text" data-do="openUrl" data-id="https://doi.org/10.20295/1815-588x-2021-2-242-250">访问来源 ↗</button>
+        <button type="button" class="btn text" data-do="knowledgeDetail" data-id="knowledge-5a7b9ce886ef">知识条目</button>
+        </div>
+      <div class="atlas-evidence" data-terms="0 2">
+      <div class="atlas-proof"><span class="tag">背景</span>
+        <button type="button" class="btn text" data-do="readEvidence" data-id="ev-758f6d2c8738">PDF 第 3 页 · 第 5 句</button>
+        <span class="detail">BGE 语义重排</span>
+        <button type="button" class="btn text" data-strand="0">速度</button><button type="button" class="btn text" data-strand="2">共振</button>
+      </div>
+      <p>Как из нее видно, при скорости движения 350 км/ч (примерно равной конструкционной скорости) первый резонанс для запроектированных Мосгипротрансом пролётных строений будет недостижим, но второй и третий резонансы вполне вероятны.</p>
+      <div class="atlas-uses">
+        <span>阶段输入 · 选题证据、证据写作</span>
+        <button type="button" class="btn text" data-do="navigate" data-id="writing">已引用 → 引言、讨论与限制</button>
+      </div></div>
+    </div></article><article data-entry="21" class="atlas-entry">
+    <div class="atlas-number">P22</div><div>
+      <h3>Dynamic Impact Factor and Resonance Analysis of Curved Intercity Railway Viaduct</h3>
+      <div class="atlas-meta">2022 · 纳入 · 已入库 · 10.3390/app12062978
+        <button type="button" class="btn text" data-do="openUrl" data-id="https://doi.org/10.3390/app12062978">访问来源 ↗</button>
+        <button type="button" class="btn text" data-do="knowledgeDetail" data-id="knowledge-064b3e0c924c">知识条目</button>
+        </div>
+      <div class="atlas-evidence" data-terms="0 3 6 8 9">
+      <div class="atlas-proof"><span class="tag">背景</span>
+        <button type="button" class="btn text" data-do="readEvidence" data-id="ev-feab1c217297">PDF 第 2 页 · 第 9 句</button>
+        <span class="detail">BGE 语义重排</span>
+        <button type="button" class="btn text" data-strand="0">速度</button><button type="button" class="btn text" data-strand="3">桥梁</button><button type="button" class="btn text" data-strand="6">移动荷载</button><button type="button" class="btn text" data-strand="8">简支梁</button><button type="button" class="btn text" data-strand="9">轴距</button>
+      </div>
+      <p>When the vehicles pass through the simply supported bridge at a constant speed, the axle load of the vehicle and external support from rail irregularity impact the bridge, and its load is similar to the moving load with fixed spacing.</p>
+      <div class="atlas-uses">
+        <span>阶段输入 · 选题证据、证据写作</span>
+        <button type="button" class="btn text" data-do="navigate" data-id="writing">已引用 → 引言、讨论与限制</button>
+      </div></div>
+    </div></article><article data-entry="22" class="atlas-entry">
+    <div class="atlas-number">P23</div><div>
+      <h3>Exploring the potential of the semi-active inertial absorber in control resonant effects for short-to-medium span high-speed railway bridges</h3>
+      <div class="atlas-meta">2023 · Structure and Infrastructure Engineering · 待精读 · 未读取 · 10.1080/15732479.2023.2292182
+        <button type="button" class="btn text" data-do="openUrl" data-id="https://doi.org/10.1080/15732479.2023.2292182">访问来源 ↗</button>
+        
+        </div>
+      <p class="detail">未取得可回查的正文，本次未形成证据。</p>
+    </div></article><article data-entry="23" class="atlas-entry">
+    <div class="atlas-number">P24</div><div>
+      <h3>Dynamic Amplification of Railway Bridges under Varying Wagon Pass Frequencies</h3>
+      <div class="atlas-meta">2024 · Infrastructures · 纳入 · 已入库 · 10.3390/infrastructures9030062
+        <button type="button" class="btn text" data-do="openUrl" data-id="https://doi.org/10.3390/infrastructures9030062">访问来源 ↗</button>
+        <button type="button" class="btn text" data-do="knowledgeDetail" data-id="knowledge-f1710bf8ada3">知识条目</button>
+        </div>
+      <div class="atlas-evidence" data-terms="0 1 10 15">
+      <div class="atlas-proof"><span class="tag">背景</span>
+        <button type="button" class="btn text" data-do="readEvidence" data-id="ev-4b27347783f7">PDF 第 18 页 · 第 20 句</button>
+        <span class="detail">BGE 语义重排</span>
+        <button type="button" class="btn text" data-strand="0">速度</button><button type="button" class="btn text" data-strand="1">铁路桥</button><button type="button" class="btn text" data-strand="10">动力系数</button><button type="button" class="btn text" data-strand="15">车长</button>
+      </div>
+      <p>Therefore, this train or any trains with short wagon lengths, are more likely to adversely affect fatigue life, as it is more likely that train speeds will coincide with a multiple of the primary wagon pass frequency, f wp , leading to high…</p>
+      <div class="atlas-uses">
+        <span>阶段输入 · 选题证据、证据写作</span>
+        <button type="button" class="btn text" data-do="navigate" data-id="writing">已引用 → 引言、讨论与限制</button>
+      </div></div>
+    </div></article><article data-entry="24" class="atlas-entry">
+    <div class="atlas-number">P25</div><div>
+      <h3>Dynamic Behavior of Railway Bridges Under High-Speed Traffic Loads</h3>
+      <div class="atlas-meta">2024 · Romanian Journal of Transport Infrastructure · 纳入 · 已入库 · 10.2478/rjti-2024-0009
+        <button type="button" class="btn text" data-do="openUrl" data-id="https://doi.org/10.2478/rjti-2024-0009">访问来源 ↗</button>
+        <button type="button" class="btn text" data-do="knowledgeDetail" data-id="knowledge-d535a323f2ee">知识条目</button>
+        </div>
+      <div class="atlas-evidence" data-terms="0 1 2 3 7 9 10">
+      <div class="atlas-proof"><span class="tag">背景</span>
+        <button type="button" class="btn text" data-do="readEvidence" data-id="ev-c3a17e80a76d">PDF 第 15 页 · 第 7 句</button>
+        <span class="detail">BGE 语义重排</span>
+        <button type="button" class="btn text" data-strand="0">速度</button><button type="button" class="btn text" data-strand="1">铁路桥</button><button type="button" class="btn text" data-strand="2">共振</button><button type="button" class="btn text" data-strand="3">桥梁</button><button type="button" class="btn text" data-strand="7">加速度</button><button type="button" class="btn text" data-strand="9">轴距</button><button type="button" class="btn text" data-strand="10">动力系数</button>
+      </div>
+      <p>It is noted that bridge accelerations increase proportionally with the increase in axle load, while dynamic amplification factors remain unchanged; - a higher structural stiffness of the bridge results in the maximum resonance value occurri…</p>
+      <div class="atlas-uses">
+        <span>阶段输入 · 选题证据、证据写作</span>
+        <button type="button" class="btn text" data-do="navigate" data-id="writing">已引用 → 引言、讨论与限制</button>
+      </div></div>
+    </div></article><article data-entry="25" class="atlas-entry">
+    <div class="atlas-number">P26</div><div>
+      <h3>Non-equidistant moving load amplitude spectrum for studying resonance and cancelation phenomena of simply supported bridges under train loads</h3>
+      <div class="atlas-meta">2026 · Railway Engineering Science · 纳入 · 已入库 · 10.1007/s40534-025-00417-0
+        <button type="button" class="btn text" data-do="openUrl" data-id="https://doi.org/10.1007/s40534-025-00417-0">访问来源 ↗</button>
+        <button type="button" class="btn text" data-do="knowledgeDetail" data-id="knowledge-b4d4e35a53d4">知识条目</button>
+        <button type="button" class="btn text" data-paper="0">引用 P01</button><button type="button" class="btn text" data-paper="7">引用 P08</button><button type="button" class="btn text" data-paper="10">引用 P11</button><button type="button" class="btn text" data-paper="3">引用 P04</button><button type="button" class="btn text" data-paper="6">引用 P07</button></div>
+      <div class="atlas-evidence" data-terms="1 2 3 4 5 6 8 16">
+      <div class="atlas-proof"><span class="tag">方法</span>
+        <button type="button" class="btn text" data-do="readEvidence" data-id="ev-56ae91a0c091">PDF 第 2 页 · 第 33 句</button>
+        <span class="detail">BGE 语义重排</span>
+        <button type="button" class="btn text" data-strand="1">铁路桥</button><button type="button" class="btn text" data-strand="2">共振</button><button type="button" class="btn text" data-strand="3">桥梁</button><button type="button" class="btn text" data-strand="4">振动响应</button><button type="button" class="btn text" data-strand="5">消振</button><button type="button" class="btn text" data-strand="6">移动荷载</button><button type="button" class="btn text" data-strand="8">简支梁</button><button type="button" class="btn text" data-strand="16">挠度</button>
+      </div>
+      <p>The main contributions of this paper are fourfold: (1) A frequency domain analysis method based on the MLAS is presented for comprehensively investigating the resonance and cancelation phenomena of simply supported bridges under non-equidis…</p>
+      <div class="atlas-uses">
+        <span>阶段输入 · 选题证据、证据写作</span>
+        <button type="button" class="btn text" data-do="navigate" data-id="writing">已引用 → 方法</button>
+      </div></div>
+    </div></article><article data-entry="26" class="atlas-entry">
+    <div class="atlas-number">P27</div><div>
+      <h3>Dynamic analysis of the stress-strain state of a beam superstructure of a railway bridge under moving train loads</h3>
+      <div class="atlas-meta">2026 · Vibroengineering Procedia · 纳入 · 已入库 · 10.21595/vp.2026.26503
+        <button type="button" class="btn text" data-do="openUrl" data-id="https://doi.org/10.21595/vp.2026.26503">访问来源 ↗</button>
+        <button type="button" class="btn text" data-do="knowledgeDetail" data-id="knowledge-ac00725d3fea">知识条目</button>
+        </div>
+      <div class="atlas-evidence" data-terms="0 1 7">
+      <div class="atlas-proof"><span class="tag">背景</span>
+        <button type="button" class="btn text" data-do="readEvidence" data-id="ev-ce6d37728bbf">PDF 第 4 页 · 第 12 句</button>
+        <span class="detail">BGE 语义重排</span>
+        <button type="button" class="btn text" data-strand="0">速度</button><button type="button" class="btn text" data-strand="1">铁路桥</button><button type="button" class="btn text" data-strand="7">加速度</button>
+      </div>
+      <p>Time diagrams of acceleration show an increase in frequency with increasing train speed.</p>
+      <div class="atlas-uses">
+        <span>阶段输入 · 选题证据、证据写作</span>
+        <button type="button" class="btn text" data-do="navigate" data-id="writing">已引用 → 引言、讨论与限制</button>
+      </div></div>
+    </div></article><article data-entry="27" class="atlas-entry">
+    <div class="atlas-number">P28</div><div>
+      <h3>High-speed testing of a tied arch railway bridge Vehicle-bridge interaction at resonance</h3>
+      <div class="atlas-meta">2026 · 待精读 · 未读取 · 10.1016/j.prostr.2026.07.055
+        <button type="button" class="btn text" data-do="openUrl" data-id="https://doi.org/10.1016/j.prostr.2026.07.055">访问来源 ↗</button>
+        
+        </div>
+      <p class="detail">未取得可回查的正文，本次未形成证据。</p>
+    </div></article><article data-entry="28" class="atlas-entry">
+    <div class="atlas-number">P29</div><div>
+      <h3>Low-frequency industrial excitation induced lateral resonance of high-speed railway bridge: field measurements and coupled dynamic analysis</h3>
+      <div class="atlas-meta">2026 · 待精读 · 未读取 · 10.1177/10775463261508515
+        <button type="button" class="btn text" data-do="openUrl" data-id="https://doi.org/10.1177/10775463261508515">访问来源 ↗</button>
+        
+        </div>
+      <p class="detail">未取得可回查的正文，本次未形成证据。</p>
+    </div></article>
+    </div>
+  </section></div><div id="stages"><section class="card sf-journey">
+    <div class="card-title"><h2>科研主流程</h2><span class="detail">已采用 6 / 6 · 实线表示相邻版本已交接</span></div>
+    <div class="journey-steps"><button type="button" class="journey-step completed"
+      data-do="navigate" data-id="topic">
+      <span class="journey-stop">✓</span>
+      <strong>选题证据</strong><span class="detail">29 篇 · 26 张证据</span>
+      <small>已采用</small></button><button type="button" class="journey-step linked completed"
+      data-do="navigate" data-id="method">
+      <span class="journey-stop">✓</span>
+      <strong>方法实验</strong><span class="detail">1 种方法 · 1 份数据</span>
+      <small>已采用</small></button><button type="button" class="journey-step linked completed"
+      data-do="navigate" data-id="figure">
+      <span class="journey-stop">✓</span>
+      <strong>分析出图</strong><span class="detail">501 点 · DAF</span>
+      <small>已采用</small></button><button type="button" class="journey-step linked completed"
+      data-do="navigate" data-id="writing">
+      <span class="journey-stop">✓</span>
+      <strong>证据写作</strong><span class="detail">4 节 · 引用 23 张</span>
+      <small>已采用</small></button><button type="button" class="journey-step linked completed"
+      data-do="navigate" data-id="review">
+      <span class="journey-stop">✓</span>
+      <strong>内审修订</strong><span class="detail">0 项提示 · 0 条待复</span>
+      <small>已采用</small></button><button type="button" class="journey-step linked completed"
+      data-do="navigate" data-id="archive">
+      <span class="journey-stop">✓</span>
+      <strong>返修归档</strong><span class="detail">本地候选</span>
+      <small>已采用</small></button></div>
+    
+  </section></div></main><footer>本地候选研究 · 29 篇题录，26 张自动证据。页面可离线浏览，访问论文需要联网。模型结果不用于确定运营限速。</footer><dialog aria-label="研究详情"><form method="dialog"><button id="close" aria-label="关闭详情">关闭 ×</button></form><section id="detail"></section></dialog><template data-card="ev-46f50a11d8c6" data-entry-id="knowledge-e236917ee775"><div class="cap">原文证据　/　背景</div><h2>Vibration of simple beams due to trains moving at high speeds</h2><p>Yeong-Bin Yang、Jong-Dar Yau、Lin-Ching Hsu · 1997 · Engineering Structures</p><blockquote>Since the effect of cancellation remains always valid, regardless of the occurrence of resonance [ see equation (25)], an optimal train speed is to be selected such that the condition of cancellation is satisfied during most of the time of operation of the rail system.</blockquote><p><b>PDF 第 5 页 · 第 11 句</b>　BGE 语义重排</p><p>知识标签　共振、铁路桥、消振、速度<br>稿件引用　引言、讨论与限制</p><p><a target="_blank" rel="noopener noreferrer" href="https://doi.org/10.1016/s0141-0296(97)00001-1#page=5">查阅来源 ↗</a>　<a target="_blank" rel="noopener noreferrer" href="https://doi.org/10.1016/s0141-0296(97)00001-1">DOI 10.1016/s0141-0296(97)00001-1 ↗</a></p></template><template data-card="ev-5261d601e01d" data-entry-id="knowledge-4ab2fdb01d5f"><div class="cap">原文证据　/　背景</div><h2>Study of vibrations in a short-span bridge under resonance conditions</h2><p>Fran Ribes-Llario、Clara Zamorano-Martín、Silvia Morales-Ivorra、Julia Real-Herráiz · 2016 · Journal of Vibroengineering</p><blockquote>The dynamic response of a railway bridge is influenced by numerous factors, such as structure natural frequencies and damping, train speed or the length of both the structure and the train.</blockquote><p><b>PDF 第 1 页 · 第 19 句</b>　BGE 语义重排</p><p>知识标签　铁路桥、桥梁、振动响应、速度、阻尼、模态<br>稿件引用　引言、讨论与限制</p><p><a target="_blank" rel="noopener noreferrer" href="https://doi.org/10.21595/jve.2016.16531#page=1">查阅来源 ↗</a>　<a target="_blank" rel="noopener noreferrer" href="https://doi.org/10.21595/jve.2016.16531">DOI 10.21595/jve.2016.16531 ↗</a></p></template><template data-card="ev-ea52b7740dac" data-entry-id="knowledge-7896d52f939d"><div class="cap">原文证据　/　方法</div><h2>IMPACT RESPONSE OF BRIDGES WITH ELASTIC BEARINGS TO MOVING LOADS</h2><p>J.-D. YAU、Y.-S. WU、Y.-B. YANG · 2001 · Journal of Sound and Vibration</p><blockquote>The train moving over the beam at speed v is modelled as a sequence of equidistant moving loads.</blockquote><p><b>PDF 第 2 页 · 第 19 句</b>　BGE 语义重排</p><p>知识标签　移动荷载、铁路桥、速度<br>稿件引用　方法</p><p><a target="_blank" rel="noopener noreferrer" href="https://doi.org/10.1006/jsvi.2001.3688#page=2">查阅来源 ↗</a>　<a target="_blank" rel="noopener noreferrer" href="https://doi.org/10.1006/jsvi.2001.3688">DOI 10.1006/jsvi.2001.3688 ↗</a></p></template><template data-card="ev-ce6d37728bbf" data-entry-id="knowledge-ac00725d3fea"><div class="cap">原文证据　/　背景</div><h2>Dynamic analysis of the stress-strain state of a beam superstructure of a railway bridge under moving train loads</h2><p>Zere Kanatovna Ospanova、Dinara Tanashbekovna Aldekeyeva、Ivan Sergeyevich Bondar、Alexey Gennadievich Belov、Tatyana Sergeevna Baratova、Salman Daoud Salman Al-Dulaimi · 2026 · Vibroengineering Procedia</p><blockquote>Time diagrams of acceleration show an increase in frequency with increasing train speed.</blockquote><p><b>PDF 第 4 页 · 第 12 句</b>　BGE 语义重排</p><p>知识标签　铁路桥、加速度、速度<br>稿件引用　引言、讨论与限制</p><p><a target="_blank" rel="noopener noreferrer" href="https://doi.org/10.21595/vp.2026.26503#page=4">查阅来源 ↗</a>　<a target="_blank" rel="noopener noreferrer" href="https://doi.org/10.21595/vp.2026.26503">DOI 10.21595/vp.2026.26503 ↗</a></p></template><template data-card="ev-2333754cf5b5" data-entry-id="knowledge-cdf47f1d503a"><div class="cap">原文证据　/　背景</div><h2>Free vibrations of simply-supported beam bridges under moving loads: Maximum resonance, cancellation and resonant vertical acceleration</h2><p>P. Museros、E. Moliner、M.D. Martínez-Rodrigo · 2013 · Journal of Sound and Vibration</p><blockquote>Regarding simply supported beams, earlier contributions showed that the free vibrations created by a single moving force are of maximum or zero amplitude (cancellation) for certain speeds.</blockquote><p><b>PDF 第 2 页 · 第 6 句</b>　BGE 语义重排</p><p>知识标签　移动荷载、简支梁、消振、振动响应、速度<br>稿件引用　引言、讨论与限制</p><p><a target="_blank" rel="noopener noreferrer" href="https://doi.org/10.1016/j.jsv.2012.08.008#page=2">查阅来源 ↗</a>　<a target="_blank" rel="noopener noreferrer" href="https://doi.org/10.1016/j.jsv.2012.08.008">DOI 10.1016/j.jsv.2012.08.008 ↗</a></p></template><template data-card="ev-c000859f3bf3" data-entry-id="knowledge-31f146a3b25d"><div class="cap">原文证据　/　背景</div><h2>Rating of Dynamic Coefficient for Simple Beam Bridge Design on High-Speed Railways</h2><p>Leonid Diachenko、Andrey Benin、Vladimir Smirnov、Anastasia Diachenko · 2018 · Civil and Environmental Engineering</p><blockquote>Using the calculated parameters, it is possible to obtain the maximum vertical acceleration in the middle of the span when the train moves with velocity V .</blockquote><p><b>PDF 第 2 页 · 第 12 句</b>　BGE 语义重排</p><p>知识标签　铁路桥、加速度、速度<br>稿件引用　引言、讨论与限制</p><p><a target="_blank" rel="noopener noreferrer" href="https://doi.org/10.2478/cee-2018-0005#page=2">查阅来源 ↗</a>　<a target="_blank" rel="noopener noreferrer" href="https://doi.org/10.2478/cee-2018-0005">DOI 10.2478/cee-2018-0005 ↗</a></p></template><template data-card="ev-56ae91a0c091" data-entry-id="knowledge-b4d4e35a53d4"><div class="cap">原文证据　/　方法</div><h2>Non-equidistant moving load amplitude spectrum for studying resonance and cancelation phenomena of simply supported bridges under train loads</h2><p>Jinhua Li、Tianyi Li、Liyuan Cao、Chunxiang Li · 2026 · Railway Engineering Science</p><blockquote>The main contributions of this paper are fourfold: (1) A frequency domain analysis method based on the MLAS is presented for comprehensively investigating the resonance and cancelation phenomena of simply supported bridges under non-equidistant moving loads. (2) The MLAS derived for the non-equidistant moving load model of trains through Fourier transform and modulus extraction can effectively reflect the displacement amplitude laws of bridge free vibration.</blockquote><p><b>PDF 第 2 页 · 第 33 句</b>　BGE 语义重排</p><p>知识标签　移动荷载、共振、简支梁、铁路桥、桥梁、消振、振动响应、挠度<br>稿件引用　方法</p><p><a target="_blank" rel="noopener noreferrer" href="https://doi.org/10.1007/s40534-025-00417-0#page=2">查阅来源 ↗</a>　<a target="_blank" rel="noopener noreferrer" href="https://doi.org/10.1007/s40534-025-00417-0">DOI 10.1007/s40534-025-00417-0 ↗</a></p></template><template data-card="ev-940d0256ee29" data-entry-id="knowledge-a1e84d2598be"><div class="cap">原文证据　/　背景</div><h2>Resonance Vibration of Railway Bridges Subjected to Passing Vehicles</h2><p>Milan Moravcik、Martin Moravcik · 2017 · Communications - Scientific letters of the University of Zilina</p><blockquote>The occurrence of resonant speeds c i,res results from parameters of the bridge and the train (distance axles of the train and the train speed).</blockquote><p><b>PDF 第 6 页 · 第 4 句</b>　BGE 语义重排</p><p>知识标签　共振、铁路桥、桥梁、轴距、速度<br>稿件引用　引言、讨论与限制</p><p><a target="_blank" rel="noopener noreferrer" href="https://doi.org/10.26552/com.c.2017.3.96-101#page=6">查阅来源 ↗</a>　<a target="_blank" rel="noopener noreferrer" href="https://doi.org/10.26552/com.c.2017.3.96-101">DOI 10.26552/com.c.2017.3.96-101 ↗</a></p></template><template data-card="ev-4b27347783f7" data-entry-id="knowledge-f1710bf8ada3"><div class="cap">原文证据　/　背景</div><h2>Dynamic Amplification of Railway Bridges under Varying Wagon Pass Frequencies</h2><p>Aminur K. Rahman、Boulent Imam、Donya Hajializadeh · 2024 · Infrastructures</p><blockquote>Therefore, this train or any trains with short wagon lengths, are more likely to adversely affect fatigue life, as it is more likely that train speeds will coincide with a multiple of the primary wagon pass frequency, f wp , leading to higher dynamic amplification.</blockquote><p><b>PDF 第 18 页 · 第 20 句</b>　BGE 语义重排</p><p>知识标签　动力系数、铁路桥、车长、速度<br>稿件引用　引言、讨论与限制</p><p><a target="_blank" rel="noopener noreferrer" href="https://doi.org/10.3390/infrastructures9030062#page=18">查阅来源 ↗</a>　<a target="_blank" rel="noopener noreferrer" href="https://doi.org/10.3390/infrastructures9030062">DOI 10.3390/infrastructures9030062 ↗</a></p></template><template data-card="ev-e59962af92bf" data-entry-id="knowledge-64f1c6d4db47"><div class="cap">原文证据　/　背景</div><h2>Train-speed sensitivity approach for maximum response envelopes in dynamics of railway bridges</h2><p>A.E. Martínez-Castro、E. García-Macías · 2019 · Journal of Sound and Vibration</p><blockquote>Interestingly, these di ff erences are shown notably reduced at resonant train speeds (see e.g.</blockquote><p><b>PDF 第 20 页 · 第 28 句</b>　BGE 语义重排 · 原件可能为预印本，需复核版本后再引用。</p><p>知识标签　共振、铁路桥、速度<br>稿件引用　待复核</p><p><a target="_blank" rel="noopener noreferrer" href="https://doi.org/10.1016/j.jsv.2019.04.004#page=20">查阅来源 ↗</a>　<a target="_blank" rel="noopener noreferrer" href="https://doi.org/10.1016/j.jsv.2019.04.004">DOI 10.1016/j.jsv.2019.04.004 ↗</a></p></template><template data-card="ev-414dd6637c89" data-entry-id="knowledge-e9be8f521ff8"><div class="cap">原文证据　/　背景</div><h2>Acceleration Response of the Railway Bridges - Verification of the Limit State of Acceleration</h2><p>Milan Moravcik · 2019 · Communications - Scientific letters of the University of Zilina</p><blockquote>When the running speed of moving loads c coincides with any of the resonant speeds c ( k )res the sum of the free vibrations response components generated by each moving force P bg,n is determining part of the acceleration response.</blockquote><p><b>PDF 第 8 页 · 第 2 句</b>　BGE 语义重排</p><p>知识标签　移动荷载、共振、振动响应、加速度、速度<br>稿件引用　引言、讨论与限制</p><p><a target="_blank" rel="noopener noreferrer" href="https://doi.org/10.26552/com.c.2019.1.59-67#page=8">查阅来源 ↗</a>　<a target="_blank" rel="noopener noreferrer" href="https://doi.org/10.26552/com.c.2019.1.59-67">DOI 10.26552/com.c.2019.1.59-67 ↗</a></p></template><template data-card="ev-dadf90c97c91" data-entry-id="knowledge-ab86d873cba0"><div class="cap">原文证据　/　背景</div><h2>Mechanism of resonance and cancellation for train-induced vibrations on bridges with elastic bearings</h2><p>Y.B. Yang、C.L. Lin、J.D. Yau、D.W. Chang · 2004 · Journal of Sound and Vibration</p><blockquote>Due to the regular, repetitive nature of the wheel loads constituting a train, both the phenomena of resonance and cancellation may be induced on the bridge by the train moving at high speeds.</blockquote><p><b>PDF 第 2 页 · 第 6 句</b>　BGE 语义重排</p><p>知识标签　共振、铁路桥、桥梁、消振、速度<br>稿件引用　引言、讨论与限制</p><p><a target="_blank" rel="noopener noreferrer" href="https://doi.org/10.1016/s0022-460x(03)00123-8#page=2">查阅来源 ↗</a>　<a target="_blank" rel="noopener noreferrer" href="https://doi.org/10.1016/s0022-460x(03)00123-8">DOI 10.1016/s0022-460x(03)00123-8 ↗</a></p></template><template data-card="ev-c3a17e80a76d" data-entry-id="knowledge-d535a323f2ee"><div class="cap">原文证据　/　背景</div><h2>Dynamic Behavior of Railway Bridges Under High-Speed Traffic Loads</h2><p>Petrescu Iordan、Stan Oana Mihaela、Stănescu Răzvan Marian · 2024 · Romanian Journal of Transport Infrastructure</p><blockquote>It is noted that bridge accelerations increase proportionally with the increase in axle load, while dynamic amplification factors remain unchanged; - a higher structural stiffness of the bridge results in the maximum resonance value occurring at higher train speeds.</blockquote><p><b>PDF 第 15 页 · 第 7 句</b>　BGE 语义重排</p><p>知识标签　共振、动力系数、铁路桥、桥梁、轴距、加速度、速度<br>稿件引用　引言、讨论与限制</p><p><a target="_blank" rel="noopener noreferrer" href="https://doi.org/10.2478/rjti-2024-0009#page=15">查阅来源 ↗</a>　<a target="_blank" rel="noopener noreferrer" href="https://doi.org/10.2478/rjti-2024-0009">DOI 10.2478/rjti-2024-0009 ↗</a></p></template><template data-card="ev-572b52438212" data-entry-id="knowledge-1144c2e28659"><div class="cap">原文证据　/　背景</div><h2>Study of Vibrations in a Short-Span Bridge Under Resonance Conditions Considering Train-Track Interaction</h2><p>Fran Ribes-Llario、Jose Luis Velarte-Gonzalez、Jose Luis Perez-Garnes、Julia Irene Real-Herráiz · 2016 · Latin American Journal of Solids and Structures</p><blockquote>First of all, it must be taken into account that at 90km/h, the passage of the axles of the train excites the first mode of vibration of the bridge, leading to the appearance of resonant conditions.</blockquote><p><b>PDF 第 11 页 · 第 10 句</b>　BGE 语义重排</p><p>知识标签　共振、铁路桥、桥梁、轴距、振动响应、速度<br>稿件引用　引言、讨论与限制</p><p><a target="_blank" rel="noopener noreferrer" href="https://doi.org/10.1590/1679-78252773#page=11">查阅来源 ↗</a>　<a target="_blank" rel="noopener noreferrer" href="https://doi.org/10.1590/1679-78252773">DOI 10.1590/1679-78252773 ↗</a></p></template><template data-card="ev-75954b22d5e8" data-entry-id="knowledge-97f1c1ad315b"><div class="cap">原文证据　/　背景</div><h2>MODAL PROPERTIES OF SIMPLY SUPPORTED RAILWAY BRIDGES DUE TO SOIL-STRUCTURE INTERACTION</h2><p>Christoffer Svedholm、Costin Pacoste、Raid Karoumi · 2015 · Proceedings of the 5th International Conference on Computational Methods in Structural Dynamics and Earthquake Engineering (COMPDYN 2015)</p><blockquote>Resonance vibration of railway bridges has become an important design issue during the last decade due to the development of new high-speed lines.</blockquote><p><b>PDF 第 1 页 · 第 5 句</b>　BGE 语义重排</p><p>知识标签　共振、铁路桥、桥梁、振动响应、速度<br>稿件引用　引言、讨论与限制</p><p><a target="_blank" rel="noopener noreferrer" href="https://doi.org/10.7712/120115.3495.1111#page=1">查阅来源 ↗</a>　<a target="_blank" rel="noopener noreferrer" href="https://doi.org/10.7712/120115.3495.1111">DOI 10.7712/120115.3495.1111 ↗</a></p></template><template data-card="ev-a8d098e68d8a" data-entry-id="knowledge-614b34c548a7"><div class="cap">原文证据　/　背景</div><h2>Influence of the Second Flexural Mode on the Response of High-Speed Bridges</h2><p>P. Museros、E. Alarcón · 2003 · Civil-Comp Proceedings</p><blockquote>The main reason is the extensive construction of new high-speed lines in developed countries, where the operating speed of the trains (300 km/h or even faster) is likely to give rise to resonance phenomena, specially in simply supported bridges.</blockquote><p><b>PDF 第 1 页 · 第 11 句</b>　BGE 语义重排</p><p>知识标签　共振、简支梁、铁路桥、桥梁、速度<br>稿件引用　引言、讨论与限制</p><p><a target="_blank" rel="noopener noreferrer" href="https://doi.org/10.4203/ccp.77.82#page=1">查阅来源 ↗</a>　<a target="_blank" rel="noopener noreferrer" href="https://doi.org/10.4203/ccp.77.82">DOI 10.4203/ccp.77.82 ↗</a></p></template><template data-card="ev-f652e08e7c84" data-entry-id="knowledge-a52e5862bd69"><div class="cap">原文证据　/　背景</div><h2>Influence of the Second Bending Mode on the Response of High-Speed Bridges at Resonance</h2><p>P. Museros、E. Alarcón · 2005 · Journal of Structural Engineering</p><blockquote>Similarity formulas (4a) and (46) guarantee that if cancellation of resonance of any mode occurs for a certain train-bridge system, it will also occur for all similar systems.</blockquote><p><b>PDF 第 8 页 · 第 21 句</b>　BGE 语义重排</p><p>知识标签　共振、铁路桥、桥梁、消振<br>稿件引用　引言、讨论与限制</p><p><a target="_blank" rel="noopener noreferrer" href="https://doi.org/10.1061/(asce)0733-9445(2005)131:3(405)#page=8">查阅来源 ↗</a>　<a target="_blank" rel="noopener noreferrer" href="https://doi.org/10.1061/(asce)0733-9445(2005)131:3(405)">DOI 10.1061/(asce)0733-9445(2005)131:3(405) ↗</a></p></template><template data-card="ev-a0d8016bd6c6" data-entry-id="knowledge-2847e8b677e6"><div class="cap">原文证据　/　背景</div><h2>A study on the comparison of dynamic behaviour of high speed railway bridges</h2><p>S. I. Kim、H. M. Kim、I. H. Yeo · 2010 · WIT Transactions on The Built Environment</p><blockquote>This is because when the train is moving on Yeonjae Bridge, the actual train speed approaches the critical speed, and thus generates resonance.</blockquote><p><b>PDF 第 9 页 · 第 3 句</b>　BGE 语义重排</p><p>知识标签　共振、铁路桥、桥梁、速度<br>稿件引用　引言、讨论与限制</p><p><a target="_blank" rel="noopener noreferrer" href="https://doi.org/10.2495/su100141#page=9">查阅来源 ↗</a>　<a target="_blank" rel="noopener noreferrer" href="https://doi.org/10.2495/su100141">DOI 10.2495/su100141 ↗</a></p></template><template data-card="ev-d49e429d8064" data-entry-id="knowledge-da38b931dcd9"><div class="cap">原文证据　/　背景</div><h2>Stochastic Analysis on the Resonance of Railway Trains Moving over a Series of Simply Supported Bridges</h2><p>Tao Zhang、Taimu Jin、Jun Luo、Shengyang Zhu、Kaiyun Wang · 2021 · Shock and Vibration</p><blockquote>Numerical results show that the critical train speeds associated with resonance and cancellation are random in essence owing to the variability of system parameters, and the influence of track irregularities on the wheel-rail interactions are significantly greater than those of resonance.</blockquote><p><b>PDF 第 2 页 · 第 27 句</b>　BGE 语义重排</p><p>知识标签　共振、铁路桥、消振、速度、车桥耦合、数值仿真<br>稿件引用　引言、讨论与限制</p><p><a target="_blank" rel="noopener noreferrer" href="https://doi.org/10.1155/2021/1491207#page=2">查阅来源 ↗</a>　<a target="_blank" rel="noopener noreferrer" href="https://doi.org/10.1155/2021/1491207">DOI 10.1155/2021/1491207 ↗</a></p></template><template data-card="ev-0326833c6d18" data-entry-id="knowledge-8b330b6cd281"><div class="cap">原文证据　/　背景</div><h2>Research of interaction of the “train – bridge” system with bridge deck resonant vibrations</h2><p>Leonid Diachenko、Andrey Benin、Anastasiia Diachenko · 2018 · MATEC Web of Conferences</p><blockquote>The analysis of the results, using the example of a unified beam with a length of 50 m, allows us to conclude that the resonance character of the simple beam vibrations at high train speeds is not a critical condition for ensuring the safety of train traffic and the comfort of passengers.</blockquote><p><b>PDF 第 8 页 · 第 9 句</b>　BGE 语义重排</p><p>知识标签　共振、简支梁、铁路桥、振动响应、速度<br>稿件引用　引言、讨论与限制</p><p><a target="_blank" rel="noopener noreferrer" href="https://doi.org/10.1051/matecconf/201823905002#page=8">查阅来源 ↗</a>　<a target="_blank" rel="noopener noreferrer" href="https://doi.org/10.1051/matecconf/201823905002">DOI 10.1051/matecconf/201823905002 ↗</a></p></template><template data-card="ev-fd29a43f7a2c" data-entry-id="knowledge-a73d65824378"><div class="cap">原文证据　/　背景</div><h2>Resonance and cancellation phenomena in two-span continuous beams and its application to railway bridges</h2><p>M. D. Martínez-Rodrigo、A. Andersson、C. Pacoste、R. Karoumi · 2020</p><blockquote>The same train will require a higher speed in order to induce the same resonance of the second mode (when compared to that of the fundamental), with a higher level of free vibrations left by each axle load.</blockquote><p><b>PDF 第 16 页 · 第 8 句</b>　BGE 语义重排 · 原件可能为预印本，需复核版本后再引用。</p><p>知识标签　共振、铁路桥、轴距、振动响应、速度<br>稿件引用　待复核</p><p><a target="_blank" rel="noopener noreferrer" href="https://doi.org/10.1016/j.engstruct.2020.111103#page=16">查阅来源 ↗</a>　<a target="_blank" rel="noopener noreferrer" href="https://doi.org/10.1016/j.engstruct.2020.111103">DOI 10.1016/j.engstruct.2020.111103 ↗</a></p></template><template data-card="ev-04d7fc75e470" data-entry-id="knowledge-71ac01fecb7b"><div class="cap">原文证据　/　背景</div><h2>Dynamic performance of existing double track railway bridges at resonance with the increase of the operational line speed</h2><p>E. Moliner、M. D. Martínez-Rodrigo、P. Museros · 2017</p><blockquote>The maximum dynamic response of a bridge under the circulation of trains is mainly conditioned by two of the classical phenomena related with the moving load problem: resonance and cancellation.</blockquote><p><b>PDF 第 2 页 · 第 17 句</b>　BGE 语义重排 · 原件可能为预印本，需复核版本后再引用。</p><p>知识标签　移动荷载、共振、铁路桥、桥梁、消振、振动响应<br>稿件引用　待复核</p><p><a target="_blank" rel="noopener noreferrer" href="https://doi.org/10.1016/j.engstruct.2016.11.031#page=2">查阅来源 ↗</a>　<a target="_blank" rel="noopener noreferrer" href="https://doi.org/10.1016/j.engstruct.2016.11.031">DOI 10.1016/j.engstruct.2016.11.031 ↗</a></p></template><template data-card="ev-feab1c217297" data-entry-id="knowledge-064b3e0c924c"><div class="cap">原文证据　/　背景</div><h2>Dynamic Impact Factor and Resonance Analysis of Curved Intercity Railway Viaduct</h2><p>J. Wang、C. Cui、Xiang Liu、Ming-Jie Wang · 2022</p><blockquote>When the vehicles pass through the simply supported bridge at a constant speed, the axle load of the vehicle and external support from rail irregularity impact the bridge, and its load is similar to the moving load with fixed spacing.</blockquote><p><b>PDF 第 2 页 · 第 9 句</b>　BGE 语义重排</p><p>知识标签　移动荷载、简支梁、桥梁、轴距、速度<br>稿件引用　引言、讨论与限制</p><p><a target="_blank" rel="noopener noreferrer" href="https://doi.org/10.3390/app12062978#page=2">查阅来源 ↗</a>　<a target="_blank" rel="noopener noreferrer" href="https://doi.org/10.3390/app12062978">DOI 10.3390/app12062978 ↗</a></p></template><template data-card="ev-3a249395ff20" data-entry-id="knowledge-88a3a647458a"><div class="cap">原文证据　/　背景</div><h2>INTERACTION RESPONSE OF TRAIN LOADS MOVING OVER A TWO-SPAN CONTINUOUS BEAM</h2><p>Y. J. WANG、Q. C. WEI、J. D. YAU · 2013 · International Journal of Structural Stability and Dynamics</p><blockquote>Generally, the train-induced acceleration response of a rail bridge may result in destabilization of the ballast and excessive vibration of the moving train, especially under the resonant speeds.</blockquote><p><b>PDF 第 7 页 · 第 11 句</b>　BGE 语义重排</p><p>知识标签　共振、铁路桥、桥梁、振动响应、加速度、速度<br>稿件引用　引言、讨论与限制</p><p><a target="_blank" rel="noopener noreferrer" href="https://doi.org/10.1142/s0219455413500028#page=7">查阅来源 ↗</a>　<a target="_blank" rel="noopener noreferrer" href="https://doi.org/10.1142/s0219455413500028">DOI 10.1142/s0219455413500028 ↗</a></p></template><template data-card="ev-758f6d2c8738" data-entry-id="knowledge-5a7b9ce886ef"><div class="cap">原文证据　/　背景</div><h2>Proposals for the design of overhead bridge span superstructures in view of the resonance phenomena on the Moscow – Petersburg High-Speed Railway</h2><p>V. Smirnov、L. Dyachenko · 2021</p><blockquote>Как из нее видно, при скорости движения 350 км/ч (примерно равной конструкционной скорости) первый резонанс для запроектированных Мосгипротрансом пролётных строений будет недостижим, но второй и третий резонансы вполне вероятны.</blockquote><p><b>PDF 第 3 页 · 第 5 句</b>　BGE 语义重排</p><p>知识标签　共振、速度<br>稿件引用　引言、讨论与限制</p><p><a target="_blank" rel="noopener noreferrer" href="https://doi.org/10.20295/1815-588x-2021-2-242-250#page=3">查阅来源 ↗</a>　<a target="_blank" rel="noopener noreferrer" href="https://doi.org/10.20295/1815-588x-2021-2-242-250">DOI 10.20295/1815-588x-2021-2-242-250 ↗</a></p></template><template data-card="ev-1714d543e17a" data-entry-id="knowledge-7ee295ffd981"><div class="cap">原文证据　/　背景</div><h2>HIGH-ORDER RESONANCE OF DECK MEMBER OF COMPOSITE BRIDGE AND ACCELERATION EVALUATION IN EUROPEAN HIGH-SPEED RAILWAY</h2><p>K. Matsuoka、A. Collina、M. Sogabe、Tsutomu Watanabe · 2018</p><blockquote>移動荷重列解析での床版の最大加速度は,走 行車両をマルチボディモデルとした相互作用解析と比べ, 250km/h 以上の高速領域で小さい傾向を示す.</blockquote><p><b>PDF 第 16 页 · 第 3 句</b>　BGE 语义重排</p><p>知识标签　移动荷载、加速度、速度<br>稿件引用　引言、讨论与限制</p><p><a target="_blank" rel="noopener noreferrer" href="https://doi.org/10.2208/jscejseee.74.125#page=16">查阅来源 ↗</a>　<a target="_blank" rel="noopener noreferrer" href="https://doi.org/10.2208/jscejseee.74.125">DOI 10.2208/jscejseee.74.125 ↗</a></p></template><template data-stage="topic"><div class="cap">T1–T5 · S1–S4</div><h2>选题与证据</h2><p class="pass">已核验　产物哈希 · 上游版本 · 原文与知识条目 · 协作回执</p><p>高速铁路简支梁的跨中挠度动力系数如何随速度比、跨度、频率、车长和轴距变化？
+论断：在覆盖一阶重复激励的速度区间内，动力系数可能出现局部峰值。若只出现单调变化，则该区间不支持这一预测。
+采用原文证据 23 张，检索日志 1 轮。
+本轮从 29 条记录中引用 23 篇资料作为方法或背景。共词并不代表文献相互引用。原文片段不能代替对模型、适用条件和结论的逐篇审读。</p></template><template data-stage="method"><div class="cap">S5–S7</div><h2>方法与实验</h2><p class="pass">已核验　产物哈希 · 上游版本 · 方案与数据 · 移动荷载复算</p><p>均匀 Euler–Bernoulli 简支梁，跨度 L = 32 m，一阶频率 f₁ = 4 Hz，质量线密度 20000 kg/m，各阶阻尼比 0.02。梁初始静止。
+列车 8 辆，每轴 170 kN。车长 D = 25 m，转向架中心距 B = 17.5 m，轴距 a = 2.5 m。每车四轴相对首轴滞后 0、a、B、B+a，按 D 重复。
+速度 72–432 km/h 等距取 501 点。横轴 η = v/(f₁D)，v 换算为 m/s。动力系数 DAF 为跨中挠度绝对峰值与同列车静力影响线叠加峰值之比。冲击增量为 DAF − 1。
+取前 5 个奇数模态，fₙ = n²f₁，逐轴进出桥时分段解析推进。每基频周期至少采 180 点并局部细化。离桥后至少计算 4 个周期，核对余振包络上界。最大采样 DAF 所在车速用 9 个奇数模态和每周期至少 360 点复算，相对偏差须小于 0.5%。</p></template><template data-stage="figure"><div class="cap">S8</div><h2>分析与出图</h2><p class="pass">已核验　产物哈希 · 上游版本 · CSV 配对与图点</p><p>仿真 CSV「列车过桥动力系数.csv」的 DAF 含 501 组有效点，范围 1.005470929–2.551366158 无量纲，平均值 1.401438128 无量纲。忽略 0 行缺失或无效配对。
+速度网格上最大 DAF 为 2.55137，对应 361.44 km/h（η = 1.00400）。跨中动力与准静力峰值分别为 7.98664 mm 和 3.13034 mm。此工况加密复算相对偏差为 0.000457%。
+曲线出现 11 个严格局部峰值。最大局部峰的速度比为 1.0040，在这组工况下动力系数随速度比非单调变化。
+η = 1 时相邻车辆通过周期与梁一阶自振周期相同，对应 360 km/h。各轴相位可加强或削弱响应，峰值也受 D/L、B/L、a/L、阻尼及编组影响。网格峰值只代表给定速度采样与模型，未考虑车桥耦合、轨道不平顺或轮轨脱离，不能据此确定运营限速。</p></template><template data-stage="writing"><div class="cap">S9</div><h2>证据化写作</h2><p class="pass">已核验　产物哈希 · 上游版本 · 引文进入稿件 · 仿真结果版本</p><h3>引言</h3><p>高速铁路简支梁的跨中挠度动力系数如何随速度比、跨度、频率、车长和轴距变化？
+原文中反复出现的研究要素包括速度（20 篇）、铁路桥（16 篇）、共振（14 篇）、桥梁（11 篇）。以下计算采用统一的指标与工况，文献中的不同观测量和模型不直接合并。
+可证伪论断：在覆盖一阶重复激励的速度区间内，动力系数可能出现局部峰值。若只出现单调变化，则该区间不支持这一预测。</p><h3>方法</h3><p>均匀 Euler–Bernoulli 简支梁，跨度 L = 32 m，一阶频率 f₁ = 4 Hz，质量线密度 20000 kg/m，各阶阻尼比 0.02。梁初始静止。
+列车 8 辆，每轴 170 kN。车长 D = 25 m，转向架中心距 B = 17.5 m，轴距 a = 2.5 m。每车四轴相对首轴滞后 0、a、B、B+a，按 D 重复。
+速度 72–432 km/h 等距取 501 点。横轴 η = v/(f₁D)，v 换算为 m/s。动力系数 DAF 为跨中挠度绝对峰值与同列车静力影响线叠加峰值之比。冲击增量为 DAF − 1。
+取前 5 个奇数模态，fₙ = n²f₁，逐轴进出桥时分段解析推进。每基频周期至少采 180 点并局部细化。离桥后至少计算 4 个周期，核对余振包络上界。最大采样 DAF 所在车速用 9 个奇数模态和每周期至少 360 点复算，相对偏差须小于 0.5%。</p><h3>结果</h3><p>仿真 CSV「列车过桥动力系数.csv」的 DAF 含 501 组有效点，范围 1.005470929–2.551366158 无量纲，平均值 1.401438128 无量纲。忽略 0 行缺失或无效配对。
+速度网格上最大 DAF 为 2.55137，对应 361.44 km/h（η = 1.00400）。跨中动力与准静力峰值分别为 7.98664 mm 和 3.13034 mm。此工况加密复算相对偏差为 0.000457%。
+曲线出现 11 个严格局部峰值。最大局部峰的速度比为 1.0040，在这组工况下动力系数随速度比非单调变化。</p><h3>讨论与限制</h3><p>η = 1 时相邻车辆通过周期与梁一阶自振周期相同，对应 360 km/h。各轴相位可加强或削弱响应，峰值也受 D/L、B/L、a/L、阻尼及编组影响。网格峰值只代表给定速度采样与模型，未考虑车桥耦合、轨道不平顺或轮轨脱离，不能据此确定运营限速。
+本轮从 29 条记录中引用 23 篇资料作为方法或背景。共词并不代表文献相互引用。原文片段不能代替对模型、适用条件和结论的逐篇审读。</p></template><template data-stage="review"><div class="cap">S9 · 内审</div><h2>内审与修订</h2><p class="pass">已核验　产物哈希 · 上游版本 · 重检内审提示</p><p>0 项规则内审提示。
+仅归档本地候选。已回查原文、知识条目、输入与图件，规则内审无待办。机器核验不代表学术审定、投稿或工程许可。</p></template><template data-stage="archive"><div class="cap">S10–S11</div><h2>返修与归档</h2><p class="pass">已核验　产物哈希 · 上游版本 · 筛选、稿件和内审版本</p><p>当前状态 · 本地候选
+本页仅保留仿真曲线、可定位的证据摘录和项目阶段核验结果。原文需联网访问。</p></template><script>(()=>{var h=[{id:"topic",title:"\u9009\u9898\u4E0E\u8BC1\u636E",code:"T1\u2013T5 \xB7 S1\u2013S4",short:"\u9009\u9898\u8BC1\u636E",icon:"search",text:"\u4ECE\u5DF2\u6709\u9898\u76EE\u6216\u7814\u7A76\u65B9\u5411\u5F00\u59CB\uFF0C\u8BB0\u5F55\u53EF\u8BC1\u4F2A\u7684\u8BBA\u65AD\u3001\u68C0\u7D22\u8FB9\u754C\u548C\u539F\u6587\u8BC1\u636E\u3002"},{id:"method",title:"\u65B9\u6CD5\u4E0E\u5B9E\u9A8C",code:"S5\u2013S7",short:"\u65B9\u6CD5\u5B9E\u9A8C",icon:"link",text:"\u7EC4\u5408\u65B9\u6CD5\u3001\u51BB\u7ED3\u6700\u5C0F\u9A8C\u8BC1\u65B9\u6848\uFF0C\u518D\u5206\u522B\u767B\u8BB0\u5B9E\u6D4B\u4E0E\u4EFF\u771F\u6570\u636E\u3002"},{id:"figure",title:"\u5206\u6790\u4E0E\u51FA\u56FE",code:"S8",short:"\u5206\u6790\u51FA\u56FE",icon:"chart",text:"\u7528\u5DF2\u767B\u8BB0\u7684 CSV \u4F5C\u56FE\uFF0C\u6BCF\u5F20\u56FE\u9644\u8F93\u5165\u54C8\u5E0C\u3001\u5217\u3001\u5355\u4F4D\u548C\u53EF\u590D\u8DD1\u7684 Python \u6E90\u7801\u3002"},{id:"writing",title:"\u8BC1\u636E\u5316\u5199\u4F5C",code:"S9",short:"\u8BC1\u636E\u5199\u4F5C",icon:"edit",text:"\u6309\u76EE\u6807\u671F\u520A\u548C\u8BC1\u636E\u5199\u4F5C\uFF0C\u9010\u8282\u6807\u8BB0\u6587\u732E\u3001\u65B9\u6CD5\u548C\u8FD0\u884C\u7ED3\u679C\u3002"},{id:"review",title:"\u5185\u5BA1\u4E0E\u4FEE\u8BA2",code:"S9 \xB7 \u5185\u5BA1",short:"\u5185\u5BA1\u4FEE\u8BA2",icon:"review",text:"\u68C0\u67E5\u5F15\u7528\u548C\u7ED3\u679C\uFF0C\u767B\u8BB0\u8001\u5E08\u7684\u9010\u6761\u610F\u89C1\u53CA\u5B66\u751F\u7684\u5904\u7406\u4F9D\u636E\u3002"},{id:"archive",title:"\u8FD4\u4FEE\u4E0E\u5F52\u6863",code:"S10\u2013S11",short:"\u8FD4\u4FEE\u5F52\u6863",icon:"archive",text:"\u8DDF\u8E2A\u6295\u7A3F\u4E0E\u8FD4\u4FEE\uFF0C\u5BFC\u51FA\u5E26\u6E05\u5355\u7684\u672C\u5730\u7814\u7A76\u5305\u3002"}],I={introduction:"\u5F15\u8A00",methods:"\u65B9\u6CD5",results:"\u7ED3\u679C",discussion:"\u8BA8\u8BBA\u4E0E\u9650\u5236"};var d=e=>String(e??"").replace(/[&<>"']/g,t=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[t]),m=(e,t,n)=>`<button type="button" class="btn text" data-do="${e}" data-id="${d(t)}">${d(n)}</button>`,g=e=>String(e??"").trim().replace(/^https?:\/\/(?:dx\.)?doi\.org\//i,"").toLowerCase(),k=e=>String(e??"").trim().replace(/^https?:\/\/openalex\.org\//i,"").toUpperCase(),v=e=>/^\d{4}$/.test(e.year)?Number(e.year):null,$=e=>String(e+1).padStart(2,"0"),b=(e,t)=>e.artifacts?.find(n=>n.id===e.selected?.[t]&&n.stage===t),y=e=>e.draft?.stale?[]:e.draft?.sections??[];function q(e){let t=e.papers.map(a=>({paper:a,cards:[]})),n=new Map(t.map(a=>[a.paper.id,a])),i=new Map(t.filter(a=>g(a.paper.doi)).map(a=>[g(a.paper.doi),a])),s=new Map;for(let a of e.evidence){let o=a.paperId?n.get(a.paperId):i.get(g(a.doi));if(!o){let l=a.paperId||g(a.doi)||a.knowledgeId||a.id;s.has(l)?o=s.get(l):(o={paper:{title:a.title,year:a.year,doi:a.doi,url:a.url},cards:[]},s.set(l,o),t.push(o))}o.cards.push(a)}return t.sort((a,o)=>(v(a.paper)??1/0)-(v(o.paper)??1/0))}function P(e){let t=new Map,n=new Map,i=[];return e.forEach(({paper:s},a)=>{g(s.doi)&&t.set(g(s.doi),a),k(s.openAlexId)&&n.set(k(s.openAlexId),a)}),e.forEach(({paper:s},a)=>{let o=new Set([...(s.referencedDois??s.referenceDois??[]).map(l=>t.get(g(l))),...(s.referencedWorks??[]).map(l=>n.get(k(l)))]);for(let l of o)l!=null&&a!==l&&i.push({from:a,to:l})}),i}function M(e){let t=new Set;for(let n of e){for(let i of n.tags??[])String(i).trim()&&t.add(String(i).trim());!n.tags?.length&&n.relation&&t.add("\u7528\u9014 \xB7 "+n.relation)}return t}function E(e){let t=new Map;return e.forEach((n,i)=>{for(let s of M(n.cards))t.has(s)||t.set(s,{label:s,members:[]}),t.get(s).members.push(i)}),[...t.values()].sort((n,i)=>i.members.length-n.members.length)}function C(e,t){if(!e.length)return"";let n=e.map(({from:i,to:s})=>{let a=i*100+50,o=s*100+50,l=30-27*Math.sqrt(Math.abs(i-s)/t);return`<g data-edge="p${i} p${s}">
+      <path d="M${a} 42 Q${a} ${l} ${(a+o)/2} ${l} T${o} 42" />
+      <polygon points="${o-4},36 ${o+4},36 ${o},43" /></g>`}).join("");return`<svg class="atlas-arcs" aria-hidden="true" viewBox="0 0 ${t*100} 46" preserveAspectRatio="none">${n}</svg>`}function L(e,t,n){let i=t.slice(0,5),s=i.map(({label:o,members:l},r)=>`<button type="button" class="atlas-line hue-${r}" data-strand="${r}" aria-pressed="false" title="${d(o)} \xB7 ${l.length} \u7BC7">
+      <i></i><span>${d(o)}</span><b>${l.length}</b></button>`).join(""),a=e.map(({paper:o,cards:l},r)=>{let u=o.authors?.[0]?.split(/\s+/).at(-1)||o.title,c=i.map(({members:p},f)=>{let x=p.includes(r),S=p[0]<r&&r<=p.at(-1),w=p[0]<=r&&r<p.at(-1);return`<span data-lane="t${f}" class="atlas-cell hue-${f}${S?" before":""}${w?" after":""}">${x?"<i></i>":""}</span>`}).join("");return`<button type="button" data-paper="${r}" class="atlas-column" aria-pressed="false"
+      title="${d(o.title)}" aria-label="P${$(r)} \xB7 ${v(o)??"\u5E74\u4EFD\u5F85\u67E5"} \xB7 ${d(o.title)} \xB7 ${l.length} \u5F20\u8BC1\u636E">
+      <span class="atlas-year">${v(o)??"\u5E74\u4EFD\u5F85\u67E5"}</span><span class="atlas-author">P${$(r)} \xB7 ${d(u)}</span>
+      <span class="atlas-station${l.length?" has-cards":""}"><i></i></span>${c}</button>`}).join("");return`<div class="atlas-scroll" tabindex="0" role="region" aria-label="\u6309\u53D1\u8868\u5E74\u4EFD\u6392\u5217\u7684\u6587\u732E\u56FE\u8C31">
+    <div class="atlas-key"><strong>\u53D1\u8868\u5E74\u4EFD</strong><span>\u6587\u732E\u7F16\u53F7</span><div>\u65F6\u95F4\u8F74 \u2192</div>${s}</div>
+    <div class="atlas-columns">${a}${C(n,e.length)}</div>
+  </div>
+  <div class="atlas-legend"><span><i></i>\u6709\u8BC1\u636E\u5361</span><span><i></i>\u6682\u65E0\u8BC1\u636E\u5361</span>
+    ${i.length?"<span><b></b>\u5171\u4EAB\u6807\u7B7E\u6216\u7528\u9014</span>":""}
+    ${n.length?"<span>\u21B7 \u53C2\u8003\u6587\u732E\u6307\u5411\u88AB\u5F15\u7BC7\u76EE \xB7 "+n.length+" \u6761</span>":"<span>\u6682\u65E0\u53EF\u6838\u5BF9\u7684\u7BC7\u95F4\u5F15\u6587</span>"}
+    <span>\u6309\u53D1\u8868\u987A\u5E8F\u7B49\u8DDD\u6392\u5217\uFF0C\u7F3A\u5E74\u9879\u5217\u5728\u672B\u5C3E</span></div>`}function N(e,t){return e.flatMap(({from:n,to:i})=>{if(n!==t&&i!==t)return[];let s=n===t?i:n;return[`<button type="button" class="btn text" data-paper="${s}">${n===t?"\u5F15\u7528 P"+$(s):"\u88AB P"+$(s)+" \u5F15\u7528"}</button>`]}).join("")}function T(e,t,n){let i=y(e).filter(r=>r.refs.includes(t.id)),s=h.filter(r=>b(e,r.id)?.evidenceIds?.includes(t.id)),a=M([t]),o=n.flatMap(({label:r},u)=>a.has(r)?[u]:[]),l=String(t.excerpt||"").replace(/\s+/g," ");return`<div class="atlas-evidence" data-terms="${o.join(" ")}">
+      <div class="atlas-proof"><span class="tag">${d(t.relation)}</span>
+        ${m("readEvidence",t.id,t.locator||"\u67E5\u770B\u6458\u5F55")}
+        ${t.auto?'<span class="detail">'+d(t.extraction||"\u81EA\u52A8\u63D0\u53D6")+"</span>":""}
+        ${o.map(r=>`<button type="button" class="btn text" data-strand="${r}">${d(n[r].label)}</button>`).join("")}
+      </div>
+      <p>${d(l.slice(0,240))}${l.length>240?"\u2026":""}</p>
+      <div class="atlas-uses">
+        ${s.length?"<span>\u9636\u6BB5\u8F93\u5165 \xB7 "+s.map(r=>r.short).join("\u3001")+"</span>":""}
+        ${i.length?m("navigate","writing","\u5DF2\u5F15\u7528 \u2192 "+i.map(r=>I[r.key]||r.key).join("\u3001")):e.draft?.stale?"\u65E7\u7A3F\u5F85\u590D\u6838":"\u5C1A\u672A\u5165\u7A3F"}
+      </div></div>`}function B(e,{paper:t,cards:n},i,s,a){let o=[...new Set([t.knowledgeId,...n.map(c=>c.knowledgeId)].filter(Boolean))],l=N(a,i),r=[v(t),t.venue,t.status,t.readStatus,t.doi].filter(Boolean),u=t.fullTextUrl||t.url;return`<article data-entry="${i}" class="atlas-entry">
+    <div class="atlas-number">P${$(i)}</div><div>
+      <h3>${d(t.title)}</h3>
+      <div class="atlas-meta">${d(r.join(" \xB7 "))}
+        ${/^https?:\/\//i.test(u)?m("openUrl",u,"\u8BBF\u95EE\u6765\u6E90 \u2197"):""}
+        ${o.map((c,p)=>m("knowledgeDetail",c,o.length>1?"\u77E5\u8BC6\u6761\u76EE "+(p+1):"\u77E5\u8BC6\u6761\u76EE")).join("")}
+        ${l}</div>
+      ${n.map(c=>T(e,c,s)).join("")||'<p class="detail">'+d(t.readError||"\u6682\u65E0\u53EF\u5B9A\u4F4D\u7684\u539F\u6587\u6458\u5F55\u3002")+"</p>"}
+    </div></article>`}function W(e){let t=q(e);if(!t.length)return"";let n=E(t),i=P(t),s=new Set(y(e).flatMap(o=>o.refs)),a=e.evidence.filter(o=>s.has(o.id)).length;return`<section class="card sf-atlas" aria-label="\u6587\u732E\u65F6\u95F4\u56FE\u8C31">
+    <div class="card-title"><h2>\u6587\u732E\u65F6\u95F4\u56FE\u8C31</h2><span class="detail">${t.length} \u7BC7\u6765\u6E90 \xB7 ${e.evidence.length} \u5F20\u8BC1\u636E \xB7 ${a} \u5F20\u5DF2\u5165\u7A3F</span></div>
+    <p class="detail atlas-help">\u70B9\u51FB\u5E74\u4EFD\u8FFD\u8E2A\u5F15\u6587${n.length?"\uFF0C\u70B9\u51FB\u5DE6\u4FA7\u6807\u7B7E\u5BF9\u8BFB\u76F8\u5173\u6458\u5F55":""}\u3002${n.length>5?"\u56FE\u4E2D\u663E\u793A\u8986\u76D6\u7BC7\u6570\u6700\u591A\u7684 5 \u4E2A\u6807\u7B7E\uFF0C\u5168\u90E8\u6807\u7B7E\u89C1\u77E5\u8BC6\u7D22\u5F15\u3002":""}</p>
+    ${L(t,n,i)}
+    <div class="atlas-filter"><h3>\u77E5\u8BC6\u7D22\u5F15</h3><span class="detail" aria-live="polite">${t.length} \u7BC7</span>
+      <select aria-label="\u6309\u77E5\u8BC6\u6807\u7B7E\u6216\u6587\u732E\u7B5B\u9009" data-atlas-filter>
+        <option value="">\u5168\u90E8\u6765\u6E90</option>
+        ${n.length?'<optgroup label="\u6309\u77E5\u8BC6\u6807\u7B7E">'+n.map(({label:o},l)=>`<option value="t${l}">${d(o)}</option>`).join("")+"</optgroup>":""}
+        <optgroup label="\u6309\u6587\u732E">${t.map(({paper:o},l)=>`<option value="p${l}">P${$(l)} \xB7 ${d(o.title.slice(0,70))}</option>`).join("")}</optgroup>
+      </select>
+      <button type="button" data-atlas-clear class="btn text">\u91CD\u7F6E</button>
+    </div>
+    <div class="atlas-index" role="region" tabindex="0" aria-label="\u77E5\u8BC6\u7D22\u5F15\u53CA\u5F15\u7528\u53BB\u5411">
+      ${t.map((o,l)=>B(e,o,l,n,i)).join("")}
+    </div>
+  </section>`}function A(e,t){e.querySelector("[data-atlas-filter]").value=t;let n=t.startsWith("t")?t.slice(1):"",i=0;for(let s of e.querySelectorAll("[data-entry]")){let a=s.querySelectorAll("[data-terms]");for(let o of a)o.hidden=!!n&&!o.dataset.terms.split(" ").includes(n);s.hidden=n?![...a].some(o=>!o.hidden):!!t&&t!=="p"+s.dataset.entry,s.hidden||i++}e.querySelector(".atlas-index").scrollTop=0,e.querySelector(".atlas-filter span").textContent=i+" \u7BC7";for(let s of e.querySelectorAll("[data-edge]"))s.classList.toggle("atlas-dim",t.startsWith("p")&&!s.dataset.edge.split(" ").includes(t));for(let s of e.querySelectorAll("[data-lane]"))s.classList.toggle("atlas-dim",!!n&&Number(n)<5&&s.dataset.lane!==t);for(let s of e.querySelectorAll("[aria-pressed]")){let a=s.dataset.paper!=null?"p"+s.dataset.paper:"t"+s.dataset.strand;s.setAttribute("aria-pressed",String(a===t)),a===t&&s.dataset.paper!=null&&s.scrollIntoView({block:"nearest",inline:"center"})}}typeof document<"u"&&(document.addEventListener("click",e=>{let t=e.target.closest("[data-paper], [data-strand], [data-atlas-clear]"),n=t?.closest(".sf-atlas");if(!n)return;let{paper:i,strand:s}=t.dataset,a=i!=null?"p"+i:s!=null?"t"+s:"";A(n,t.getAttribute("aria-pressed")==="true"?"":a)}),document.addEventListener("change",e=>{e.target.matches(".sf-atlas [data-atlas-filter]")&&A(e.target.closest(".sf-atlas"),e.target.value)}));function G(e,t,n={}){let i=b(e,"figure")?.body.figure,s=b(e,"review")?.body.issues,a=new Set(y(e).flatMap(c=>c.refs)),o={topic:`${e.papers.length} \u7BC7 \xB7 ${e.evidence.length} \u5F20\u8BC1\u636E`,method:`${e.methods.length} \u79CD\u65B9\u6CD5 \xB7 ${e.datasets.length} \u4EFD\u6570\u636E`,figure:i?`${i.count} \u70B9 \xB7 ${i.y}`:e.plot?e.plot.x+" \xD7 "+e.plot.y:"\u5F85\u9009\u62E9\u5750\u6807",writing:e.draft?.stale?"\u65E7\u7A3F\u5F85\u590D\u6838":e.draft?`${y(e).length} \u8282 \xB7 \u5F15\u7528 ${e.evidence.filter(c=>a.has(c.id)).length} \u5F20`:"\u5F85\u751F\u6210\u7A3F\u4EF6",review:s?`${s.length} \u9879\u63D0\u793A \xB7 ${e.comments.filter(c=>!c.response).length} \u6761\u5F85\u590D`:"\u5F85\u68C0\u67E5\u7A3F\u4EF6",archive:e.submission?.status||"\u672C\u5730\u5019\u9009"},l=h.map(c=>b(e,c.id)),r=h[l.findIndex(c=>!c)],u=h.map((c,p)=>{let f=l[p],x=t?.stage===c.id,S=f&&l[p-1]?.checksum&&f.inputs?.some(j=>j.id===l[p-1].id&&j.checksum===l[p-1].checksum),w=x?"\u8FD0\u884C\u4E2D":f?"\u5DF2\u91C7\u7528":r===c&&n[c.id]?"\u5F85\u8865\u6750\u6599":"\u672A\u91C7\u7528";return`<button type="button" class="journey-step${S?" linked":""}${f?" completed":""}${r===c?" next":""}"
+      data-do="navigate" data-id="${c.id}">
+      <span class="journey-stop">${f?"\u2713":$(p)}</span>
+      <strong>${c.short}</strong><span class="detail">${d(o[c.id])}</span>
+      <small>${w}</small></button>`}).join("");return`<section class="card sf-journey">
+    <div class="card-title"><h2>\u79D1\u7814\u4E3B\u6D41\u7A0B</h2><span class="detail">\u5DF2\u91C7\u7528 ${l.filter(Boolean).length} / ${h.length} \xB7 \u5B9E\u7EBF\u8868\u793A\u76F8\u90BB\u7248\u672C\u5DF2\u4EA4\u63A5</span></div>
+    <div class="journey-steps">${u}</div>
+    ${r&&!t?`<div class="journey-next">${m("navigate",r.id,r.title+" \u2192")}<span>${d(n[r.id]??"\u67E5\u770B\u9636\u6BB5\u6750\u6599\u548C\u4EA4\u63A5\u72B6\u6001\u3002")||"\u6750\u6599\u5DF2\u5C31\u7EEA\uFF0C\u53EF\u81EA\u52A8\u63A8\u8FDB\u3002"}</span></div>`:""}
+  </section>`}})();
+
+;(function interactions(points,peak,scale){
+ const q=selector=>document.querySelector(selector);
+ const input=q('#ratio'), graph=q('#profile'), output=q('#readout');
+ function update(){
+   const i=+input.value,[x,y]=points[i];
+   q('#marker').setAttribute('transform','translate('+(44+568*i/(points.length-1))+',0)');
+   q('#marker circle').setAttribute('cy',166-(y-1)*86);
+   output.textContent='速度比 η = '+x.toFixed(3)+'　 ·　 '+(x*scale).toFixed(2)+' km/h　 ·　 DAF '+y.toFixed(4);
+   input.setAttribute('aria-valuetext',output.textContent);
+ }
+ input.oninput=update;
+ graph.onpointermove=graph.onclick=e=>{
+   const r=graph.getBoundingClientRect();
+   input.value=Math.round(((e.clientX-r.left)/r.width*640-44)/568*(points.length-1));
+   update();
+ };
+ q('#resetPlot').onclick=()=>{input.value=peak;update()};
+ update();
+ const dialog=q('dialog');
+ document.addEventListener('click',e=>{
+   const b=e.target.closest('button[data-do]');
+   if(!b)return;
+   const {do:action,id}=b.dataset;
+   if(action==='openUrl'){
+     const url=new URL(id);
+     if(url.protocol==='https:') window.open(url.href,'_blank','noopener,noreferrer');
+     return;
+   }
+   const key=action==='navigate'?'stage':action==='readEvidence'?'card':'entryId';
+   const template=[...document.querySelectorAll('template')].find(t=>t.dataset[key]===id);
+   if(!template)return;
+   q('#detail').replaceChildren(template.content.cloneNode(true));
+   dialog.showModal();dialog.scrollTop=0;
+ });
+ dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
+})([[0.2,1.00661233609],[0.202,1.00655864821],[0.204,1.00664912439],[0.206,1.00692901537],[0.208,1.00720934824],[0.21,1.00787574191],[0.212,1.00865863177],[0.214,1.00940954921],[0.216,1.01000550897],[0.218,1.01032936261],[0.22,1.01029242644],[0.222,1.00984796637],[0.224,1.00899028804],[0.226,1.00775967247],[0.228,1.00627196054],[0.23,1.0054709291],[0.232,1.00643719658],[0.234,1.00849135202],[0.236,1.01238792238],[0.238,1.01806946387],[0.24,1.02512411004],[0.242,1.034514788],[0.244,1.04661391504],[0.246,1.06303831061],[0.248,1.08284419393],[0.25,1.09827060421],[0.252,1.10410420138],[0.254,1.10039065512],[0.256,1.09397678049],[0.258,1.08827896347],[0.26,1.08356404746],[0.262,1.07883497135],[0.264,1.07384866856],[0.266,1.07178047909],[0.268,1.0695349773],[0.27,1.06740411784],[0.272,1.06563328316],[0.274,1.0643805627],[0.276,1.06369839459],[0.278,1.06355819887],[0.28,1.06388136057],[0.282,1.06457577284],[0.284,1.06558386582],[0.286,1.06690765814],[0.288,1.06860835272],[0.29,1.07080666214],[0.292,1.07368007459],[0.294,1.07741522703],[0.296,1.08214318846],[0.298,1.08791217637],[0.3,1.09468155533],[0.302,1.1023306622],[0.304,1.11068064618],[0.306,1.11950874419],[0.308,1.1285656315],[0.31,1.13759569763],[0.312,1.14634720823],[0.314,1.1587293817],[0.316,1.17471377539],[0.318,1.18992643703],[0.32,1.20508722321],[0.322,1.22620633699],[0.324,1.24775783432],[0.326,1.27279570216],[0.328,1.30051598326],[0.33,1.32151490841],[0.332,1.33023305418],[0.334,1.32524463534],[0.336,1.30717428968],[0.338,1.27821215752],[0.34,1.24322976358],[0.342,1.21210198343],[0.344,1.18535797162],[0.346,1.16137215598],[0.348,1.14181177096],[0.35,1.12468882421],[0.352,1.10800203997],[0.354,1.09227019112],[0.356,1.08006513403],[0.358,1.07009605795],[0.36,1.06091901428],[0.362,1.0527735747],[0.364,1.04586662275],[0.366,1.04034417917],[0.368,1.03626225573],[0.37,1.03356705581],[0.372,1.03209476078],[0.374,1.03159776369],[0.376,1.03178721984],[0.378,1.03236653759],[0.38,1.03305840883],[0.382,1.03362841547],[0.384,1.03389388498],[0.386,1.03372022556],[0.388,1.03301293539],[0.39,1.03170961745],[0.392,1.02977389735],[0.394,1.02719160141],[0.396,1.02396812496],[0.398,1.02565477856],[0.4,1.02836685915],[0.402,1.03085538362],[0.404,1.0331035058],[0.406,1.03510214714],[0.408,1.03684830156],[0.41,1.03834631138],[0.412,1.03960577013],[0.414,1.04063311283],[0.416,1.04143115766],[0.418,1.04200219278],[0.42,1.04235086537],[0.422,1.04248125933],[0.424,1.04238911569],[0.426,1.04206883787],[0.428,1.04151935282],[0.43,1.04074371569],[0.432,1.03974799952],[0.434,1.0385402283],[0.436,1.03712961487],[0.438,1.03552644188],[0.44,1.0337425701],[0.442,1.03179239713],[0.444,1.02969401458],[0.446,1.02747021875],[0.448,1.02514887268],[0.45,1.02276191953],[0.452,1.02034264401],[0.454,1.0179225714],[0.456,1.01553147183],[0.458,1.01320219384],[0.46,1.01097830705],[0.462,1.00892438872],[0.464,1.0071681191],[0.466,1.00597264418],[0.468,1.0069873624],[0.47,1.00856161636],[0.472,1.01065312238],[0.474,1.01319099849],[0.476,1.01608959962],[0.478,1.01925714281],[0.48,1.02259780262],[0.482,1.02601335409],[0.484,1.02978107115],[0.486,1.03399089228],[0.488,1.03819917676],[0.49,1.04295841205],[0.492,1.04829699038],[0.494,1.05407297256],[0.496,1.0588243897],[0.498,1.06244504273],[0.5,1.06481056557],[0.502,1.06587258148],[0.504,1.06585499251],[0.506,1.06505841232],[0.508,1.06535718839],[0.51,1.06876822539],[0.512,1.07212678432],[0.514,1.07542670428],[0.516,1.0786632449],[0.518,1.08183247168],[0.52,1.08493044771],[0.522,1.08795331144],[0.524,1.09089750562],[0.526,1.09375964098],[0.528,1.09653645474],[0.53,1.09922476298],[0.532,1.10182181171],[0.534,1.10432620474],[0.536,1.10673811639],[0.538,1.10905827883],[0.54,1.1112869488],[0.542,1.11342348765],[0.544,1.1154665025],[0.546,1.11741428255],[0.548,1.11926442104],[0.55,1.12101361241],[0.552,1.12265871768],[0.554,1.124197466],[0.556,1.12562814731],[0.558,1.12694893621],[0.56,1.1281572966],[0.562,1.12925014177],[0.564,1.13022454542],[0.566,1.13107800892],[0.568,1.13180833822],[0.57,1.13241368519],[0.572,1.13289270734],[0.574,1.13324464952],[0.576,1.13346934135],[0.578,1.13356700783],[0.58,1.13353786066],[0.582,1.13848268354],[0.584,1.14356780467],[0.586,1.14831006099],[0.588,1.15271935345],[0.59,1.15675951538],[0.592,1.16038379864],[0.594,1.16360472496],[0.596,1.16642969206],[0.598,1.16884279227],[0.6,1.17081572894],[0.602,1.17236846241],[0.604,1.17351777434],[0.606,1.17424893762],[0.608,1.17453278148],[0.61,1.17437253396],[0.612,1.1737739468],[0.614,1.17271467174],[0.616,1.17117240145],[0.618,1.17144725813],[0.62,1.17708659812],[0.622,1.18253267864],[0.624,1.18779286642],[0.626,1.19288103214],[0.628,1.19780567397],[0.63,1.20256849198],[0.632,1.20716697356],[0.634,1.21157862652],[0.636,1.21579693703],[0.638,1.21983600816],[0.64,1.22371924177],[0.642,1.22746121667],[0.644,1.23106916667],[0.646,1.23452445551],[0.648,1.23780642871],[0.65,1.24090843155],[0.652,1.24383252318],[0.654,1.24657531482],[0.656,1.24913319587],[0.658,1.25149700158],[0.66,1.25365387831],[0.662,1.25559253414],[0.664,1.25730972518],[0.666,1.25880836646],[0.668,1.26009066101],[0.67,1.26116001444],[0.672,1.26202041902],[0.674,1.26267486614],[0.676,1.26312392675],[0.678,1.26336604429],[0.68,1.26340432412],[0.682,1.26324644486],[0.684,1.26289970875],[0.686,1.26236961396],[0.688,1.26165950851],[0.69,1.26077222418],[0.692,1.25970753376],[0.694,1.25846058865],[0.696,1.25702736611],[0.698,1.25540691895],[0.7,1.25360027626],[0.702,1.25160866147],[0.704,1.24943207881],[0.706,1.24707036231],[0.708,1.24452463996],[0.71,1.24179704465],[0.712,1.23889006526],[0.714,1.23580661436],[0.716,1.23255030872],[0.718,1.22912564783],[0.72,1.22553814578],[0.722,1.2227753624],[0.724,1.22784122033],[0.726,1.23259296218],[0.728,1.23703503771],[0.73,1.24118232489],[0.732,1.24504807341],[0.734,1.24863071256],[0.736,1.25193573052],[0.738,1.2549629006],[0.74,1.25770804123],[0.742,1.26017101412],[0.744,1.26235740963],[0.746,1.26426955335],[0.748,1.26590109825],[0.75,1.26724862632],[0.752,1.26830943905],[0.754,1.26908262182],[0.756,1.26957066782],[0.758,1.26977906647],[0.76,1.26971755829],[0.762,1.26939878513],[0.764,1.26883498925],[0.766,1.26803758708],[0.768,1.2670185102],[0.77,1.26579037944],[0.772,1.26436632103],[0.774,1.26276019451],[0.776,1.2609866994],[0.778,1.25906131855],[0.78,1.25700046877],[0.782,1.2548218189],[0.784,1.25254448988],[0.786,1.25018904265],[0.788,1.24798236451],[0.79,1.25180860871],[0.792,1.2552992836],[0.794,1.25846440526],[0.796,1.26131833402],[0.798,1.26387708269],[0.8,1.2661554378],[0.802,1.26816872601],[0.804,1.26993523035],[0.806,1.27147589544],[0.808,1.27281320935],[0.81,1.27397088003],[0.812,1.27497413966],[0.814,1.27585009755],[0.816,1.27662800466],[0.818,1.27733949875],[0.82,1.278018816],[0.822,1.27870286739],[0.824,1.27943107943],[0.826,1.28024495618],[0.828,1.28118738703],[0.83,1.28230178248],[0.832,1.28363115675],[0.834,1.28521728258],[0.836,1.28710000925],[0.838,1.28931676451],[0.84,1.29190219128],[0.842,1.29488784221],[0.844,1.29830188198],[0.846,1.30216879274],[0.848,1.30650910631],[0.85,1.31133918934],[0.852,1.31667109927],[0.854,1.32251252087],[0.856,1.32886679132],[0.858,1.33573302446],[0.86,1.34310634538],[0.862,1.35097823655],[0.864,1.35933697314],[0.866,1.36816809566],[0.868,1.37745484874],[0.87,1.38717852481],[0.872,1.39731869607],[0.874,1.40785337375],[0.876,1.4187591656],[0.878,1.43001149351],[0.88,1.44158489594],[0.882,1.4534533975],[0.884,1.46559089924],[0.886,1.47797153597],[0.888,1.49056996435],[0.89,1.50336158109],[0.892,1.51632269713],[0.894,1.52943068053],[0.896,1.54266403034],[0.898,1.55711856755],[0.9,1.57396688286],[0.902,1.59112226182],[0.904,1.60855180923],[0.906,1.62622091432],[0.908,1.64409365444],[0.91,1.66213337572],[0.912,1.68030291824],[0.914,1.69856503686],[0.916,1.71688366359],[0.918,1.73522500067],[0.92,1.75750166197],[0.922,1.78093761337],[0.924,1.80448910033],[0.926,1.82810178319],[0.928,1.85172121819],[0.93,1.87529680385],[0.932,1.89878110072],[0.934,1.92726675418],[0.936,1.95656381495],[0.938,1.98576417746],[0.94,2.01479703573],[0.942,2.04359039206],[0.944,2.0720723304],[0.946,2.1001755463],[0.948,2.12783532776],[0.95,2.15498676822],[0.952,2.18156370291],[0.954,2.20750773115],[0.956,2.23277305688],[0.958,2.25731950741],[0.96,2.28110945645],[0.962,2.30410968049],[0.964,2.32629264471],[0.966,2.34762639405],[0.968,2.36807267759],[0.97,2.3875989692],[0.972,2.40617990479],[0.974,2.42378730113],[0.976,2.44038821812],[0.978,2.45594438125],[0.98,2.47044188436],[0.982,2.48381202359],[0.984,2.49597604525],[0.986,2.50691727273],[0.988,2.51664804759],[0.99,2.52516704616],[0.992,2.5324821865],[0.994,2.5386153358],[0.996,2.54354581291],[0.998,2.54725923438],[1,2.54977893793],[1.002,2.55114372031],[1.004,2.55136615829],[1.006,2.55046621749],[1.008,2.54843676775],[1.01,2.54524450236],[1.012,2.54087712944],[1.014,2.53535241632],[1.016,2.52861914606],[1.018,2.52068847448],[1.02,2.51159435431],[1.022,2.50137414692],[1.024,2.49002776063],[1.026,2.47761516453],[1.028,2.46417374627],[1.03,2.44973495514],[1.032,2.4343393654],[1.034,2.41807058196],[1.036,2.40096620951],[1.038,2.38304858218],[1.04,2.36434144568],[1.042,2.34486153829],[1.044,2.32460459498],[1.046,2.30358911739],[1.048,2.28184792208],[1.05,2.25939446934],[1.052,2.23623570172],[1.054,2.21238183102],[1.056,2.18785383313],[1.058,2.16266752869],[1.06,2.13685528203],[1.062,2.11046426739],[1.064,2.08354469636],[1.066,2.06206452291],[1.068,2.04197351181],[1.07,2.02146350086],[1.072,2.00056506265],[1.074,1.97930905993],[1.076,1.95772141828],[1.078,1.93582653784],[1.08,1.92054668963],[1.082,1.905267058],[1.084,1.88973289942],[1.086,1.8739619469],[1.088,1.85797079826],[1.09,1.84177438269],[1.092,1.82538370668],[1.094,1.80881055022],[1.096,1.79207818994],[1.098,1.77519528639],[1.1,1.76415495755],[1.102,1.75331384186],[1.104,1.74233641919],[1.106,1.73123149322],[1.108,1.72000772903],[1.11,1.70867340054],[1.112,1.69723221654],[1.114,1.68568859901],[1.116,1.67405520667],[1.118,1.66234290723],[1.12,1.65054920103],[1.122,1.63866756857],[1.124,1.62669625083],[1.126,1.61464215666],[1.128,1.60251884965],[1.13,1.5903397338],[1.132,1.58174856838],[1.134,1.5746529602],[1.136,1.56749849125],[1.138,1.56028883389],[1.14,1.55302768847],[1.142,1.54571959018],[1.144,1.53836835579],[1.146,1.53097539568],[1.148,1.52354235],[1.15,1.51607353394],[1.152,1.50857496718],[1.154,1.50105052761],[1.156,1.49349993084],[1.158,1.4859209402],[1.16,1.47831110258],[1.162,1.47066998184],[1.164,1.46299998538],[1.166,1.45530566838],[1.168,1.44759213612],[1.17,1.439863407],[1.172,1.43212185643],[1.174,1.42436898424],[1.176,1.41660650007],[1.178,1.40883684719],[1.18,1.40106313163],[1.182,1.39328884531],[1.184,1.38551774338],[1.186,1.37775399095],[1.188,1.37000241836],[1.19,1.36226856951],[1.192,1.35666823006],[1.194,1.35246515702],[1.196,1.34824466302],[1.198,1.3440072895],[1.2,1.33975376221]],402,360);</script></body></html>
