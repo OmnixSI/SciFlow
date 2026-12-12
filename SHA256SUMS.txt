@@ -1,0 +1,5 @@
+34557d3754eb7319a68390573252b61fd3ac58f2dbebff2c5cf287ecaa834931  SciFlow-0.6.0-Windows-x64.exe
+ceb8cc28c5e236fb018c42a6bac171298fe922f2df39db94a62adfcadf5d3d75  SciFlow-0.6.0-macOS-arm64.zip
+3fb091272cb3ea71784a3b9b6cce3a32efd7edf41718d0cdac0a695890cfa7f4  SciFlow-Tour.mp4
+56a5070bd5fcc8ac59c8b8600239b182029cb5e8773e27d4419d314bf91ee55f  SciFlow-Tour.srt
+0408c747ce6dbe0324d54b4cbc168da1de42defd9529478774e9a28c305b9afc  SciFlow-Cover.png
