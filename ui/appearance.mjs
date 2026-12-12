@@ -51,7 +51,7 @@ export function appearanceDraft(saved) {
   return { ...(preview ?? normalizeAppearance(saved)) };
 }
 
-export function appearancePanel(sampleConversation) {
+export function appearancePanel(sampleConversation, prefs, material) {
   const modes = Object.entries(builtInThemes).map(([id, theme]) =>
     '<label class="theme-mode"><input type="radio" name="builtInMode" value="' + id + '">' +
     '<span class="theme-mode-body">' + sample(id) + '<strong>' + theme.label + '</strong><small>' +
@@ -81,7 +81,10 @@ export function appearancePanel(sampleConversation) {
     '<button type="button" class="btn ghost" data-reset-accent>使用模式默认色</button></div>' +
     '<p class="theme-color-note detail" role="status"></p></fieldset></div>' +
     '<section class="theme-preview"><div class="theme-section-title"><h2>实时预览</h2><span class="theme-current"></span></div>' +
-    '<div class="theme-scene">' + sampleConversation + '</div></section>' +
+    '<div class="theme-scene">' + sampleConversation + '</div><div class="display-controls">' +
+    [['motion','界面动效'],['transparent','系统透明材质'],['private','进度岛隐私模式']].map(([key,title])=>
+      '<label class="check"><input type="checkbox" data-display="'+key+'"'+(prefs[key]?' checked':'')+'>'+title+'</label>').join('')+
+    '<p class="detail">当前材质 · '+escape(material || '实色')+'　关闭透明后使用实色底。</p></div></section>' +
     '<div class="theme-actions"><span role="status"></span>' +
     '<button type="button" class="btn ghost" data-do="cancelTheme">取消</button>' +
     '<button type="button" class="btn primary" data-do="saveTheme">保存外观</button></div></form>';

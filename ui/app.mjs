@@ -1,3 +1,5 @@
+import { workspaceShell } from './shell-actions.mjs';
+import { workbench } from './workbench.mjs';
 import { literatureAtlas, researchJourney } from './literature-atlas.mjs';
 import { stages, sourceNames, providerNames, sectionNames } from '../src/flow.mjs';
 import { closestPoint, drawPlot, traceCanvas } from './plots.mjs';
@@ -58,6 +60,7 @@ function navigate(view) {
   if (view === 'conversation' && stageOf(ui.view)) ui.chatStage = ui.view;
   if (view === 'conversation' && !ui.chatStage) ui.chatStage = data.project?.sessions.at(-1)?.stage || 'topic';
   if (view === 'settings' && ui.view !== 'settings') ui.settingsTab = 'appearance';
+  if (ui.view !== view && ui.drawer?.type !== 'clips') ui.drawer=null;
   ui.view = view;
   ui.focus = '';
   render(false);
@@ -196,7 +199,7 @@ function artifactPanel(artifact, receipt = false) {
     (artifact.body.methods?.length ? '<ul class="plain-list">' + artifact.body.methods.map(method =>
       '<li>' + escape(method.title + ' · ' + method.input + ' → ' + method.output + ' · ' + method.conditions) + '</li>').join('') + '</ul>' : '') +
     (artifact.body.plot ? '<p class="detail">候选坐标 · ' + escape(artifact.body.plot.x + ' × ' + artifact.body.plot.y) + '</p>' : '') +
-    (artifact.module ? '<p class="detail">Skill <code>' + escape(artifact.module.name) + '</code> · <code>' +
+    (artifact.module?.revision ? '<p class="detail">Skill <code>' + escape(artifact.module.name) + '</code> · <code>' +
       escape(artifact.module.revision.slice(0, 9)) + '</code>' +
       (artifact.module.supplements ?? []).map(s => ' · ' + escape(s.name)).join('') + '</p>' : '') +
     (session?.inherited ? '<p class="detail">继承摘要 <code>' + escape(session.inherited.artifactId) + '</code></p>' : '') +
@@ -224,7 +227,7 @@ function overview(p) {
 }
 
 function sessions(p, stage) {
-  const items = p.sessions.filter(item => item.stage === stage.id);
+  const items = p.sessions.filter(item => item.stage === stage.id && !item.archivedAt);
   const session = items.find(item => item.id === ui.agents[stage.id]) ?? items.at(-1);
   const active = data.skills.find(item => item.stage === stage.id && item.active);
   const extra = data.skills.filter(item => item.stage === stage.id && item.supporting);
@@ -306,7 +309,8 @@ function topicPage(p) {
       (p.evidence.length ? p.evidence.map(item => '<article class="record"><div class="row between"><strong>' + escape(item.title) +
         '</strong>' + tag(item.relation) + '</div><p class="detail"><code>' + escape(item.id) + '</code> · ' + escape(item.locator) +
         '</p><blockquote>' + escape(item.excerpt) + '</blockquote><div class="row">' + (item.url ? button('查看来源', 'openUrl', 'text', item.url) : '') +
-        (item.attachment ? button('打开原件', 'viewEvidence', 'text', item.id) : '') + '</div></article>').join('') :
+        button('划选摘录','labSource','text',item.id)+
+        (item.attachment ? button('阅读与高亮','labSource','text',item.id,'data-file="original"')+button('打开原件', 'viewEvidence', 'text', item.id) : '') + '</div></article>').join('') :
         none('待登记原文证据', '记录页段、原文片段及它与论断的关系。')), button('＋ 添加证据', 'evidence', 'ghost'));
 }
 
@@ -337,6 +341,7 @@ function methodPage(p) {
         (rows.length ? rows.map(item => '<article class="dataset"><strong>' + escape(item.name) + '</strong>' +
           (item.calculation ? tag('计算推导', 'green') : '') + '<span>' + item.count +
           ' 行 · <code>' + escape(item.digest.slice(0, 11)) + '</code></span><p>' + escape(item.description) + '</p>' +
+          button('查看数据行','labTable','text',item.id) +
           (item.parameters ? '<p class="detail">' + escape(JSON.stringify(item.parameters)) + '</p>' : '') + '</article>').join('') :
           '<p class="detail">暂未登记</p>') + '</div>';
     }).join('') + '</div><div class="row wrap">' + button('登记原始 CSV', 'importCsv', 'secondary') +
@@ -419,11 +424,12 @@ function writingPage(p) {
     button('编辑格式信息', 'journal', 'ghost')) + reviewPackage(d) +
     card('稿件 · 证据与陈述', (d ? '<div class="row wrap">' + tag(d.id, 'mono') + tag(d.stale ? '上游有更新' : '可编辑候选稿', d.stale ? 'amber' : 'green') +
       tag(p.draftHistory.length + ' 个历史版本') + '</div>' + paperSummary(d) +
-      d.sections.map(section => '<article class="manuscript-section"><h3>' + escape(sectionNames[section.key]) + '</h3><p class="preserve">' +
+      d.sections.map(section => '<article class="manuscript-section"><h3>' + escape(sectionNames[section.key]) +
+        '</h3><p class="preserve" data-source="'+escape(JSON.stringify({kind:'paragraph',id:d.id,section:section.key}))+'">' +
         escape(section.text || '待填写') + '</p><div class="row wrap">' + section.refs.map(ref => {
           const ev = p.evidence.find(item => item.id === ref);
           return button(ev ? ref + ' · ' + ev.locator : ref, ev ? 'readEvidence' : 'inspect', 'ref', ref);
-        }).join('') + '</div></article>').join('') + paperConclusion(d) : none('尚未生成稿件', '已有图件和论断时，可生成证据化候选稿。')) +
+        }).join('') + '</div>'+lab.passageButtons(section.key)+'</article>').join('') + paperConclusion(d) : none('尚未生成稿件', '已有图件和论断时，可生成证据化候选稿。')) +
       '<div class="row wrap">' + button(d ? '重新生成候选稿' : '生成候选稿', 'runAccept', 'primary', 'writing') +
       (d ? button('编辑稿件', 'editDraft', 'secondary') + button('历史版本', 'draftHistory', 'ghost') : '') + '</div>');
 }
@@ -448,7 +454,8 @@ function reviewPage(p) {
       tag(sectionNames[item.section]) + tag(item.draftId, 'mono') + tag(item.response ? '已回复' : '待处理', item.response ? 'green' : 'amber') +
       '</div><p class="preserve">' + escape(item.text) + '</p>' +
       (item.response ? '<div class="soft preserve">' + escape(item.response) + '</div>' : '') +
-      button(item.response ? '更新回复' : '记录处理', 'reply', 'ghost', item.id) + '</article>').join('') :
+      button(item.response ? '更新回复' : '记录处理', 'reply', 'ghost', item.id) +
+      (item.response?button(item.closedAt?'查看对照与重开':'对照与复核','labCheckComment','secondary',item.id):'')+'</article>').join('') :
       none('尚无导师意见', '可登记来自已有文档、邮件或组会的意见及其稿件位置。'),
     button('＋ 登记意见', 'comment', 'ghost'));
 }
@@ -499,6 +506,7 @@ function stagePage(stage, p) {
   const acceptedOutput = accepted(stage.id);
   return hero(stage.code, stage.title, stage.text,
     acceptedOutput ? tag('已交接 · ' + acceptedOutput.id, 'green') : tag('待生成阶段成果')) +
+    lab.stageTools(stage.id) +
     (!acceptedOutput && data.waits?.[stage.id] ?
       '<div class="stage-wait" role="status"><strong>待补材料</strong><span>' + escape(data.waits[stage.id]) + '</span></div>' : '') +
     (stage.id === 'topic' ? readingPanel(p) + literatureAtlas(p) : '') +
@@ -551,7 +559,7 @@ function settings() {
   return '<div class="settings-page"><header class="settings-header"><h1>设置</h1>' +
     '<div role="tablist" aria-label="设置分类">' + tab('appearance', '外观') + tab('models', '模型连接') + '</div></header>' +
     '<div id="settings-panel" role="tabpanel">' +
-    (ui.settingsTab === 'appearance' ? appearancePanel(conversationSample()) : modelSettings()) + '</div></div>';
+    (ui.settingsTab === 'appearance' ? appearancePanel(conversationSample(),ui.displayDraft || data.settings.display,data.island?.material) : modelSettings()) + '</div></div>';
 }
 
 function modelSettings() {
@@ -583,6 +591,7 @@ function render(keepScroll = true) {
   const editing = ui.view === 'settings' && ui.settingsTab === 'appearance';
   if (editing) paintAppearance(data.settings.appearance);
   else resetAppearance(data.settings.appearance);
+  shell.paintDisplay();
   const previous = captureChat();
   const main = document.querySelector('#main');
   const scroll = keepScroll ? main?.scrollTop ?? 0 : 0;
@@ -590,9 +599,11 @@ function render(keepScroll = true) {
   const stage = stageOf(ui.view);
   const content = ui.view === 'knowledge' ? studio.knowledge(data, ui) : ui.view === 'team' ? studio.claimTeam(data, ui) :
     ui.view === 'webBoard' ? boardUi.view(data) : ui.view === 'modules' ? modulesPage() : ui.view === 'settings' ? settings() :
-    p ? (ui.view === 'conversation' ? conversation(data, ui, artifactPanel) : stage ? stagePage(stage, p) : overview(p)) : landing();
+    p ? lab.page(ui.view) ?? (ui.view === 'conversation' ? conversation(data, ui, artifactPanel) :
+      stage ? stagePage(stage, p) : overview(p)) : landing();
   paintWorkspace(root, { view: ui.view, content, project: p, projects: data.projects, job: data.job,
-    version: data.version, caseCount: catalog?.cases.length ?? data.caseCount });
+    version: data.version, ui, island:data.island, drawer:p ? lab.drawer() : '' });
+  lab.attach();
   if (editing) editAppearance(root.querySelector('#appearance-editor'), () => data.settings.appearance);
   if (p && ui.view === 'conversation') attachChat(previous, data, call, error => feedback({ type: 'error', text: error.message }));
   root.setAttribute('aria-busy', 'false');
@@ -603,6 +614,7 @@ function render(keepScroll = true) {
     const canvas = document.querySelector('#chart');
     if (figure && canvas) {
       const points = drawPlot(canvas, figure);
+      lab.connectPlot(canvas,p.selected.figure,points);
       canvas.addEventListener('pointermove', event => {
         const rect = canvas.getBoundingClientRect();
         const xpos = (event.clientX - rect.left) * canvas.width / rect.width;
@@ -630,6 +642,11 @@ const check = (name, label, checked) => '<label class="check"><input name="' + n
 const fieldPair = (...fields) => '<div class="field-grid">' + fields.join('') + '</div>';
 const submitTo = (action, extra = {}) => async form => call(action, { ...form, ...extra });
 const studio = studioViews({ escape, button, tag, none, hero, card, field, fieldPair, check });
+const ctx = { get data() { return data; }, get p() { return data.project; }, ui, root, modal, escape, button, tag,
+  none, hero, card, field, fieldPair, check, time, digits, option, accepted, output, formDialog, readDialog, feedback,
+  navigate, render, call, handle, stageOf };
+const shell = workspaceShell(ctx);
+const lab = workbench(ctx);
 const boardUi = boardClientView({ escape, button, tag, none, hero, card, field, fieldPair, check, time });
 
 async function findAssociations(form) {
@@ -669,7 +686,7 @@ function formDialog(title, content, submit, options = {}) {
     form.querySelector('.form-error').textContent = '';
     try {
       const result = await submit(Object.fromEntries(new FormData(form)));
-      if (result !== false) modal.close();
+      if (result !== false && modal.contains(form)) modal.close();
     } catch (error) {
       form.querySelector('.form-error').textContent = error.message;
     } finally {
@@ -700,6 +717,7 @@ function changeNewProject() {
       field('actor', '研究者姓名或角色', '研究者')) +
     field('question', '研究问题（有题入口）') + field('scope', '领域或研究边界', '', { area: true, rows: 3 }) +
     field('hypothesis', '可证伪论断（可稍后填写）', '', { area: true, rows: 3 }) +
+    check('learning', '启用学习路径，在选题、实验和归档时由本人作答', true) +
     check('guided', '在证据筛选和内审时确认关键判断', true) +
     '<div class="row wrap">' + button('使用列车过桥自动研究', 'trainStudy','text') + '</div>', async form => {
       await call('newProject', form);
@@ -769,7 +787,9 @@ function changeLink(p) {
 function changePlot(p, comparison = false) {
   const datasets = p.datasets.filter(item => item.numeric.length >= 2);
   if (!datasets.length) throw new Error('先登记至少含两个数值列的 CSV。');
-  const dataset = datasets.find(item => item.id === p.plot?.dataId) ?? datasets[0];
+  const dataset = datasets.find(item => item.id === ui.plotData) ?? datasets.find(item => item.id === p.plot?.dataId) ?? datasets[0];
+  ui.plotData='';
+  if (p.plot?.dataId!==dataset.id) p={...p,plot:null};
   const columns = dataset.numeric.map(key => [key, key]);
   const form = formDialog(comparison ? '按横轴切分高低组' : '选择数据与绘图列',
     field('dataId', '原始数据', dataset.id, { choices: datasets.map(item => [item.id, sourceNames[item.kind] + ' · ' + item.name]) }) +
@@ -844,16 +864,19 @@ function findArtifact(id) {
 }
 
 async function handle(name, id, fileId) {
+  if (['labFold','labScheme','labDrawer','labClips'].includes(name)) return shell.handle(name);
+  if (name.startsWith('lab')) return lab.handle(name,id,fileId);
   const p = data.project;
   const stage = stageOf(ui.view === 'conversation' ? ui.chatStage : ui.view)?.id || 'topic';
   switch (name) {
     case 'navigate': if (id === 'modules' && !catalog) catalog = await call('catalog'); navigate(id); return;
     case 'closeDialog': modal.close(); return;
     case 'settingsTab': ui.settingsTab = id; render(false); return;
-    case 'cancelTheme': resetAppearance(data.settings.appearance); render(); return;
+    case 'cancelTheme': ui.displayDraft=null; resetAppearance(data.settings.appearance); render(); return;
     case 'saveTheme': {
       const draft = appearanceDraft(data.settings.appearance);
-      await call('saveAppearance', draft);
+      await call('saveAppearance', { ...draft, display:ui.displayDraft || data.settings.display });
+      ui.displayDraft=null;
       data.settings.appearance = draft;
       resetAppearance(draft);
       render();
@@ -1010,8 +1033,12 @@ async function handle(name, id, fileId) {
       field('conditions', '适用条件和局限', '', { area: true }) + field('source', '证据 ID 或来源说明'), submitTo('method'));
     case 'link': return changeLink(p);
     case 'freeze': return formDialog('冻结验证方案', field('plan', '实验计划、基线或否证判据',
-      p.protocol?.plan || p.links.map(item => item.test).join('\n'), { area: true, required: true }),
-    submitTo('freeze'), { submit: '保存方案快照' });
+      p.protocol?.plan || p.links.map(item => item.test).join('\n'), { area: true, required: true })+
+      fieldPair(field('purpose','实验要检验什么',p.protocol?.purpose),field('tolerance','误差上限与停止规则',p.protocol?.tolerance))+
+      field('holdout','留出条件与验证集',p.protocol?.holdout,{area:true,rows:2})+
+      field('dictionary','数据字典 · 字段、单位、缺失值与分组规则',p.protocol?.dictionary,{area:true,rows:2})+
+      field('deviation','探索后调整的原因与影响',p.protocol?.deviation,{area:true,rows:2}),
+    submitTo('freeze'), { wide:true,submit: '保存方案快照',text:p.datasets.length?'已经登记了数据，本版标为探索性方案。':'冻结时同时记录可见数据和研究方法。' });
     case 'importCsv': return formDialog('登记原始 CSV', field('kind', '数据来源', 'field', { choices: Object.entries(sourceNames) }) +
       field('description', '仪器与采样、仿真模型或数据生成过程', '', { area: true, required: true }), submitTo('importCsv'),
     { submit: '选择 CSV 文件', text: '支持 UTF-8、逗号分隔，原始文件按 SHA-256 保存。' });
@@ -1058,13 +1085,7 @@ async function handle(name, id, fileId) {
       field('request', '任务', '检查这一阶段的输入、证据和可行的下一步。', { area: true, required: true }),
       submitTo('run', { projectId: p.id, stage, sessionId: id, adviceOnly: true }), { submit: '运行会话' });
     case 'topicCandidate': return call('run', { stage: 'topic', adviceOnly: true, request: '从当前领域范围提出一条可证伪的候选题目、对照与失败条件。' });
-    case 'novelty': {
-      const parent = p.sessions.findLast(item => item.stage === 'topic' && item.artifactIds.length);
-      const agentId = await call('session', { stage: 'topic', name: 'T4 独立查新', parentId: parent?.id, inherit: 'summary' });
-      ui.agents.topic = agentId;
-      return call('run', { stage: 'topic', sessionId: agentId, adviceOnly: true,
-        request: '独立核查题面或上一会话候选，明确近邻差异、反对证据和未核实范围。' });
-    }
+    case 'novelty': return lab.handle('labStudy');
     case 'runStage': return call('run', { projectId: p.id, stage, sessionId: id });
     case 'runAccept': return call('run', { stage: id || stage, autoPick: true });
     case 'adopt': return call('adopt', { id });
@@ -1195,7 +1216,9 @@ function receive(state) {
     ui.paperStatus = '';
     ui.association = null;
     ui.teamRun = '';
+    lab.reset();
   }
+  if (state.project && !ui.chatStage) ui.chatStage=state.project.sessions.filter(s=>!s.archivedAt).at(-1)?.stage || 'topic';
   data = state;
   render(ui.active === state.active);
   ui.active = state.active;

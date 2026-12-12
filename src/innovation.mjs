@@ -130,7 +130,7 @@ export async function runInvestigation(store,projectId,id,options,io,signal) {
 }
 
 function evidenceFor(p,r) {
-  const c=p.evidence.find(card=>card.id===r.evidenceId ||
+  const c=p.evidence.find(card=>card.id===r.evidenceId || (r.paperId && card.paperId===r.paperId) ||
     (card.doi && r.doi && card.doi.toLowerCase()===r.doi.toLowerCase()));
   if(!c?.locator || !c.excerpt || p.revisions?.some(x=>x.previous===c.id) ||
     p.papers.some(x=>x.id===c.paperId && x.status==='排除')) return null;
@@ -202,6 +202,17 @@ export function importNeighbour(p,form) {
   return registerPapers(p,[article],d.queries[row.rounds[0]-1],d);
 }
 
+export function addDirection(p,form) {
+  const d=getInvestigation(p,form.id);
+  const choice={id:newId('direction'),actor:p.actor,at:now(),provider:'human',
+    title:requireText(form.title,'研究问题',500),gap:requireText(form.gap,'可能增量',800),
+    pilot:requireText(form.pilot,'验证办法',1000),falsifier:requireText(form.falsifier,'可推翻的结果',800),
+    keywords:clean(form.keywords,600)};
+  d.directions.push(choice);
+  addEvent(p,'本人提出研究方向',choice.title,'topic',true);
+  return choice;
+}
+
 export function acceptDirection(p,form) {
   const d=getInvestigation(p,form.id);
   const row=d.directions.find(item=>item.id===form.directionId);
@@ -260,7 +271,7 @@ async function modelTask(store,projectId,id,form,io,signal,judge) {
       }));
       if(new Set(choices.map(c=>c.title)).size<2) throw new Error('模型未提供至少两个不同方向，请重试。');
       (study.previousDirections??=[]).push(study.directions);
-      study.directions=choices;
+      study.directions=[...choices,...study.directions.filter(x=>x.provider==='human')];
     } else {
       const allowed=new Set(study.records.slice(0,20).map(r=>r.id));
       if(study.assessment) (study.assessmentHistory??=[]).push(study.assessment);

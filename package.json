@@ -48,6 +48,12 @@
       "ui/index.html",
       "ui/style.css",
       "ui/atlas.css",
+      "ui/island.html",
+      "ui/island.mjs",
+      "ui/island.css",
+      "ui/island-widget.mjs",
+      "ui/glyphs.mjs",
+      "ui/workbench.css",
       "ui/bundle.mjs*",
       "ui/fonts/**/*",
       "web/public/favicon.svg",
@@ -97,5 +103,8 @@
     "parse5": "8.0.0",
     "pdfjs-dist": "6.5.438",
     "pptxgenjs": "4.0.1"
+  },
+  "optionalDependencies": {
+    "electron-liquid-glass": "1.1.1"
   }
 }

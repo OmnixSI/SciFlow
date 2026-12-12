@@ -7,7 +7,7 @@ import { expertReply } from './expert-reply.mjs';
 const unique = items => [...new Set(Array.isArray(items) ? items : [])];
 const bounded = (v, fallback, max) => Math.max(1, Math.min(max, Math.floor(Number(v)) || fallback));
 
-function references(p, form) {
+function references(p, form, originals=[]) {
   const selected = unique(form.clipIds).map(clipId => {
     const c = getClip(p,clipId);
     if (['stale','withdrawn'].includes(clipStatus(p,c))) throw new Error('有摘录的授权或版本已变化，请重新选择。');
@@ -18,6 +18,12 @@ function references(p, form) {
     const c = sourceIdentity(p,{kind:'evidence',id:evidenceId});
     if (c.nextId || c.excluded) throw new Error('该文献已被排除或已有新版本。');
     selected.push({ evidenceId, kind:'evidence', version:c.version, text:c.text });
+  }
+  for (const r of originals) {
+    const source=sourceIdentity(p,{kind:'original',id:r.originalId});
+    if (source.nextId || source.excluded || r.version!==source.version ||
+      !r.text || hash(r.text)!==r.textHash) throw new Error('原件版本已变化，请重新授权。');
+    selected.push({...r,kind:'original'});
   }
   if (selected.length > 10 || selected.reduce((n,r)=>n+r.text.length,0) > 24000) {
     throw new Error('本次最多选择 10 条材料、合计 24,000 字。可缩短选区后再派发。');
@@ -34,14 +40,14 @@ export function discussionPreview(d) {
     roles:d.branches.map(b=>b.role), references:d.references, maxCalls:d.maxCalls, minutes:d.minutes };
 }
 
-export function planDiscussion(p,form,settings) {
+export function planDiscussion(p,form,settings,originals) {
   const roles = unique(form.roles);
   if (!roles.length || roles.some(r=>!Object.hasOwn(expertRoles,r))) throw new Error('请选择至少一位有效的专家。');
   if (stageIndex(form.stage) < 0) throw new Error('请选择主会话所在阶段。');
   const session = form.sessionId && p.sessions.find(s=>s.id === form.sessionId && s.stage === form.stage);
   if (form.sessionId && !session) throw new Error('会话已切换，请重新派发。');
   const question = requireText(form.question,'本次要讨论的研究问题',2200);
-  const refs = references(p,form);
+  const refs = references(p,form,originals);
   const d = { id:newId('discussion'), sessionId:session?.id, stage:form.stage, question,
     actor:p.actor, at:now(), model:modelIdentity(p,settings), provider:p.provider, references:refs,
     maxCalls:bounded(form.calls, roles.length+4, 24), calls:0, minutes:bounded(form.minutes, 5, 60),
@@ -66,7 +72,7 @@ function checkPermission(p,d,settings,approval) {
   if (p.provider !== d.provider || d.model !== modelIdentity(p,settings)) throw new Error('模型已变化，请重新规划。');
   const snapshot = discussionPreview(d);
   snapshot.references = references(p,{context:d.context,clipIds:d.references.map(r=>r.clipId).filter(Boolean),
-    evidenceIds:d.references.map(r=>r.evidenceId).filter(Boolean)});
+    evidenceIds:d.references.map(r=>r.evidenceId).filter(Boolean)},d.references.filter(r=>r.originalId));
   if (d.fingerprint !== hash(JSON.stringify(snapshot))) throw new Error('授权的资料已变化，请重新选择。');
   if (d.provider !== 'local' && approval !== d.fingerprint) throw new Error('请确认模型连接、发送范围和调用上限。');
 }
@@ -74,7 +80,7 @@ function checkPermission(p,d,settings,approval) {
 function post(p,d,request,summary,provider,extra={}) {
   const session = p.sessions.find(s=>s.id===d.sessionId) || addSession(p,d.stage,'研究讨论');
   d.sessionId = session.id;
-  const receipt = addArtifact(p,session,{inputs:[],provider,module:'discussion',request,
+  const receipt = addArtifact(p,session,{inputs:[],provider,module:null,request,
     body:{ title:'专家讨论', summary, discussionId:d.id, refs:[], product:false, points:[], methods:[], ...extra }});
   return receipt.id;
 }
@@ -171,7 +177,7 @@ export function decideDiscussion(p,form) {
         const c=getClip(p,r.clipId);
         if(c.revision!==r.revision || ['withdrawn','stale'].includes(clipStatus(p,c))) throw new Error('依据已变化，请重新讨论。');
       } else {
-        const source=sourceIdentity(p,{kind:'evidence',id:r.evidenceId});
+        const source=sourceIdentity(p,{kind:r.originalId?'original':'evidence',id:r.originalId||r.evidenceId});
         if(source.version!==r.version || source.nextId || source.excluded) throw new Error('证据已变化，请重新讨论。');
       }
     }

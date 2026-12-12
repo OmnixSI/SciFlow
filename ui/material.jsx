@@ -7,7 +7,7 @@ import Alert from '@mui/material/Alert';
 import AppBar from '@mui/material/AppBar';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Chip from '@mui/material/Chip';
+import { paths } from './glyphs.mjs';
 import CssBaseline from '@mui/material/CssBaseline';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
@@ -16,12 +16,12 @@ import IconButton from '@mui/material/IconButton';
 import LinearProgress from '@mui/material/LinearProgress';
 import ListItemButton from '@mui/material/ListItemButton';
 import Paper from '@mui/material/Paper';
-import Stack from '@mui/material/Stack';
+import { islandMarkup } from './island-widget.mjs';
 import Typography from '@mui/material/Typography';
 import { createTheme, ThemeProvider } from '@mui/material/styles';
 import { stages } from '../src/flow.mjs';
 
-const font = '"HarmonyOS Sans SC Black", "PingFang SC", "Microsoft YaHei", sans-serif';
+const font = '-apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "HarmonyOS Sans SC Black", sans-serif';
 const theme = createTheme({
   cssVariables: { nativeColor: true },
   palette: {
@@ -37,10 +37,10 @@ const theme = createTheme({
   typography: {
     fontFamily: font,
     fontSize: 14,
-    fontWeightLight: 900,
-    fontWeightRegular: 900,
-    fontWeightMedium: 900,
-    fontWeightBold: 900,
+    fontWeightLight: 350,
+    fontWeightRegular: 400,
+    fontWeightMedium: 550,
+    fontWeightBold: 700,
     button: { fontSize: '0.8125rem', textTransform: 'none' },
   },
   shape: { borderRadius: 10 },
@@ -91,22 +91,6 @@ function paint(parent, children) {
   ));
 }
 
-const navigationIcons = {
-  conversation: 'M5 3.5h10a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H9L4.2 17v-2.6A2 2 0 0 1 3 12.5v-7a2 2 0 0 1 2-2Zm2 4h6m-6 3h4',
-  topic: 'M14 8.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 1 1 11 0Zm-1.5 4 4.5 4.5',
-  method: 'M7 3h6m-5 0v5l-5 7.5Q2 17 5 17h10q3 0 2-1.5L12 8V3M6 12h8',
-  figure: 'M3 3v14h14M6 12l3-4 3 2 4-6M14 4h2v2',
-  writing: 'M4 16.5l4-.8 9-9-3-3-9 9-.8 4Zm8-11 3 3M10 17h7',
-  review: 'M5 3h10v14H5zM8 6h4m-4 5 1.5 1.5L13 9',
-  archive: 'M3 3h14v4H3zM4 7v10h12V7m-8 3h4',
-  overview: 'M3.5 4.5h5v5h-5zm8 0h5v5h-5zm-8 8h5v5h-5zm8 0h5v5h-5z',
-  team: 'M10 2.8a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.4ZM4.5 13.1a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.4Zm11 0a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.4ZM5.5 13.3l3.3-6.1m2.4 0 3.3 6.1m-7.8 2h6.6',
-  knowledge: 'M10 5.4C8.2 3.8 5.8 3.7 2.8 4.2v11.4c2.7-.5 5.2-.4 7.2 1.2 2-1.6 4.5-1.7 7.2-1.2V4.2c-3-.5-5.4-.4-7.2 1.2Zm0 0v11.4',
-  webBoard: 'M3.3 4.4h13.4v9.1H3.3zm6.7 9.2v3M7 16.6h6',
-  modules: 'm10 3 7 4-7 4-7-4zm-7 7.7 7 4 7-4m-14 3.7 7 4 7-4',
-  settings: 'M4 5h12M4 10h12M4 15h12M8 3v4m4 1v4m-4 1v4',
-};
-
 function LineIcon({ path, size = 17 }) {
   return <svg aria-hidden="true" viewBox="0 0 20 20" width={size} height={size} fill="none"
     stroke="currentColor" strokeWidth="1.45" strokeLinecap="round" strokeLinejoin="round">
@@ -129,81 +113,124 @@ function WindowControls() {
   </div>;
 }
 
-function Navigation({ view, project, projects, job, version, caseCount }) {
-  const navigate = (id, title, extra = null) => (
-    <ListItemButton key={id} component="button" type="button"
-      role={undefined} selected={view === id} aria-current={view === id ? 'page' : undefined}
-      data-do="navigate" data-id={id} className="nav-item">
-      {navigationIcons[id] && <LineIcon path={navigationIcons[id]} />}
-      <span className="nav-text">{title}</span>{extra}
+function Icon({name, size=18}) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true"
+    stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={paths[name]} /></svg>;
+}
+
+const navGlyphs = {
+  topic:'search', method:'flask', figure:'plot', writing:'pen', review:'review', archive:'box',
+  conversation:'chat', route:'route', library:'folder', innovation:'search', learning:'book',
+  knowledge:'book', settings:'settings', modules:'layers', overview:'grid', webBoard:'screen', team:'branch',
+};
+function ToolButton({label,icon,action,id,className='',children, ...props}) {
+  return <button type="button" className={'sf-tool '+className} title={label} aria-label={label} data-do={action} data-id={id}
+    {...props}><Icon name={icon}/>{children}</button>;
+}
+
+function Navigation({ view, project:p, projects, job, version, ui }) {
+  const [closed, setClosed] = React.useState(false);
+  const active = view === 'conversation' ? ui.chatStage || p?.sessions.at(-1)?.stage || 'topic' : view;
+  const navigate = (id, title, extra = null, icon = navGlyphs[id], action = 'navigate') => (
+    <ListItemButton key={id} component="button" type="button" aria-label={title} title={title}
+      role={undefined} selected={active === id} aria-current={active === id ? 'page' : undefined}
+      data-do={action} data-id={id} className="nav-item">
+      <Icon name={icon}/><span className="nav-text">{title}</span>{extra}
     </ListItemButton>
   );
+  const done=Object.keys(p?.selected||{}).length;
+  const count=p?.clips?.filter(x=>x.status!=='withdrawn').length;
+  const subtitle = p?.demo ? '教学示例' : '本机项目';
   return (
-    <Box component="aside" className="sidebar">
-      {project && <div className="project-switch">
-        <label htmlFor="project-choice">当前项目</label>
-        <select key={project.id} id="project-choice" data-change="project" defaultValue={project.id}>
+    <Box component="aside" className="sidebar" aria-label="研究导航">
+      {p ? <div className="project-switch" title={p.name}>
+        <span className="project-symbol"><Icon name="folder" size={22}/></span>
+        <div className="project-label"><b>{p.name}</b><span>{subtitle} · {done} / 6 阶段</span></div><Icon name="down" size={16}/>
+        <select key={p.id} id="project-choice" aria-label="切换研究项目" data-change="project" defaultValue={p.id}>
           {projects.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
         </select>
-      </div>}
+      </div> : <ToolButton icon="folder" label="新建研究项目" action="new" className="new-project"><b>新建研究项目</b></ToolButton>}
       <Box component="nav" className="side-nav" aria-label="科研工作流">
-        {navigate('overview', '项目路线')}
-        {project && navigate('conversation', '研究会话')}
-        {navigate('team', '命题协作')}
-        {navigate('knowledge', '本地知识库')}
-        <div className="nav-label">研究阶段</div>
-        <div className="nav-stages">{stages.map(stage => {
-          const complete = Boolean(project?.selected[stage.id]);
-          const running = job?.stage === stage.id;
-          return navigate(stage.id, stage.title, <span role="img"
-            className={'dot ' + (running ? 'active' : complete ? 'done' : 'pending')}
-            aria-label={running ? '正在运行' : complete ? '已有交接' : '待完成'} />);
-        })}</div>
+        {p && <ToolButton icon="bulb" id="new" label="探索创新点" action="labStudy" className="nav-start">
+          <span className="nav-text">探索创新点</span><Icon name="plus"/>
+        </ToolButton>}
+        {!p && navigate('overview','开始研究')}
+        {p && <><button type="button" className="nav-label" onClick={()=>setClosed(!closed)} aria-expanded={!closed}>
+          研究阶段<Icon name={closed?'right':'down'} size={15}/></button>
+          <div className={'nav-stages'+(closed?' stages-folded':'')}><div>
+            {stages.map(stage => {
+              const complete = Boolean(p.selected[stage.id]);
+              const running = job?.stage === stage.id;
+              return navigate(stage.id, stage.title, <span role="img"
+                className={'dot ' + (running ? 'active' : complete ? 'done' : 'pending')}
+                aria-label={running ? '正在运行' : complete ? '已有交接' : '待完成'} />);
+            })}
+          </div></div></>}
         <div className="side-rule" />
-        {navigate('webBoard', '网页设备连接')}
-        {navigate('modules', '模块库', caseCount > 0 ? <span className="nav-count">{caseCount}</span> : null)}
-        {navigate('settings', '设置')}
+        <div className="nav-label">项目工具</div>
+        {p && <>
+          {navigate('clips','保留夹',count?<span className="nav-count">{count}</span>:null,'clip','labClips')}
+          {navigate('innovation','查新与可行性')}
+          {navigate('learning','我的学习')}
+        </>}
+        <details className="more-tools" open={['knowledge','modules','webBoard','team','overview'].includes(view)}>
+          <summary aria-label="更多工具" title="更多工具"><Icon name="more"/><span>更多工具</span><Icon name="down" size={15}/></summary>
+          <div className="tool-submenu">
+            {p && navigate('overview','交接历史')}
+            {navigate('team','命题协作')}
+            {navigate('knowledge','本地知识库')}
+            {navigate('webBoard','网页设备连接')}
+            {navigate('modules','模块与技能')}
+          </div>
+        </details>
       </Box>
-      <div className="sidebar-bottom"><span className="dot done" aria-hidden="true" />本地工作区<span>{version}</span></div>
+      <div className="sidebar-footer">{navigate('settings','设置与外观')}
+        <div className="sidebar-bottom">
+          <span className="owner-symbol">{p?.actor?.slice(0,1)||'研'}</span>
+          <div><strong>{p?.actor||'研究者'}</strong><small>{p?subtitle:'本地工作区'} · {version}</small></div>
+          <span className="dot done" title="本地工作区" />
+        </div>
+      </div>
     </Box>
   );
 }
 
-export function paintWorkspace(parent, { view, content, project, projects, job, version, caseCount }) {
+export function paintWorkspace(parent, { view, content, project, projects, job, version, ui, island, drawer }) {
   const complete = Object.keys(project?.selected ?? {}).length;
-  const title = stages.find(stage => stage.id === view)?.title ??
-    ({ overview: '项目路线', conversation: '研究会话', settings: '设置', modules: '模块库', knowledge: '本地知识库', team: '命题协作', webBoard: '网页设备连接' })[view] ?? '项目路线';
+  const mainTabs = [['conversation','研讨'], ['route','路线'], ['library','成果']];
+  parent.classList.toggle('folded',ui.folded === true);
+  parent.classList.toggle('has-drawer',!!drawer);
   paint(parent, <>
     <CssBaseline />
     <AppBar component="header" color="inherit" elevation={0} position="static" className="topbar">
       <div className="title-origin">
         <WindowControls />
         <div className="brand">
-          <img className="brand-icon" src="/web/public/favicon.svg" width={28} height={28} alt="" />
+          <img className="brand-icon" src="/web/public/sciflow-pigeon.png" width={36} height={36} alt="" />
           <strong>SciFlow</strong><span>研路</span>
         </div>
+        <ToolButton icon="fold" label={ui.folded?'展开侧栏':'折叠侧栏'} action="labFold" aria-expanded={!ui.folded}/>
       </div>
-      <div className="toolbar">
-        <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }} className="crumb">
-          <Typography component="span" color="text.secondary" variant="body2">工作区</Typography>
-          <span aria-hidden="true">›</span>
-          <Typography component="span" variant="body2">{title}</Typography>
-        </Stack>
-        <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }} className="toolbar-actions">
-          {project && <Chip size="small" variant="outlined" className="top-progress"
-            label={complete + ' / ' + stages.length + ' 阶段'} />}
-          <Button data-do="openWindow" data-id={view} variant="text">在新窗口打开</Button>
-          <Button data-do="new" variant="outlined">新建项目</Button>
-          {job && <Button data-do="stop" color="error" variant="contained" disabled={job.stopping}>
-            {job.stopping ? '正在停止…' : '停止运行'}
-          </Button>}
-          {!job && project && <Button data-do="auto" variant="contained">
-            {complete === stages.length ? '检查流程' : '自动推进'}
-          </Button>}
-        </Stack>
+      {project && <nav className="surface-tabs" aria-label="主工作区">
+        {mainTabs.map(([id,title])=><ToolButton key={id} icon={navGlyphs[id]} label={title} aria-current={view===id?'page':undefined}
+          action="navigate" id={id}><span>{title}</span></ToolButton>)}
+      </nav>}
+      <div className="title-island" dangerouslySetInnerHTML={{__html:islandMarkup(island,!!ui.islandOpen)}}/>
+      <div className="sf-toolbar">
+        {project && (job ?
+          <ToolButton icon="pause" label="停止运行" action="stop" disabled={job.stopping}/> :
+          <ToolButton icon="play" label={complete===6?'检查流程':'自动推进'} action="auto" className="sf-auto">
+            <span>{complete===6?'检查流程':'自动推进'}</span>
+          </ToolButton>)}
+        <ToolButton icon="plus" label="新建项目" action="new" />
+        <span className="tool-divider"/>
+        <ToolButton icon={document.documentElement.dataset.scheme==='dark'?'sun':'moon'} label="切换浅色与深色" action="labScheme"/>
+        <ToolButton icon="settings" label="设置" action="navigate" id="settings"/>
+        {project && <ToolButton icon="dock" label={drawer?'收起详情':'打开保留夹'} action="labDrawer" aria-expanded={!!drawer}/>}
+        <ToolButton icon="window" label="在新窗口打开" action="openWindow" id={view}/>
       </div>
     </AppBar>
-    <Navigation {...{ view, project, projects, job, version, caseCount }} />
+    <Navigation {...{ view, project, projects, job, version, ui }} />
     <div className="workspace" data-view={view}>
       {job && <Paper square elevation={0} role="status" className="jobbar">
         <LinearProgress aria-label="正在执行" />
@@ -213,6 +240,7 @@ export function paintWorkspace(parent, { view, content, project, projects, job, 
         <div className="page-content" dangerouslySetInnerHTML={{ __html: content }} />
       </Box>
     </div>
+    {drawer && <aside className="inspector" aria-label="查看研究资料" dangerouslySetInnerHTML={{__html:drawer}}/>}
   </>);
 }
 

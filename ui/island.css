@@ -1,0 +1,55 @@
+
+/* Shared between the restricted desktop widget and the workspace title bar. */
+.floating-island { margin:0; width:100vw; height:100vh; overflow:hidden; background:transparent; }
+#float { height:100%; display:flex; justify-content:center; align-items:flex-start; }
+.island-shell {
+  -webkit-app-region:no-drag; app-region:no-drag;
+  --island-gold:#ffc566; width:226px; border-radius:28px; background:linear-gradient(128deg,#302c29,#191716);
+  color:#fffbf6; font:500 13px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+  box-shadow:0 6px 19px #2f170c26,inset 0 0 0 1px #ffffff10; user-select:none; overflow:hidden;
+  transition:width .23s cubic-bezier(.2,.8,.2,1),background .2s,box-shadow .2s; isolation:isolate;
+}
+.island-shell * { box-sizing:border-box; }
+.island-shell.is-expanded { width:336px; box-shadow:0 18px 45px #2f170c40,inset 0 0 0 1px #ffffff24; }
+.island-shell button {
+  display:flex; align-items:center; justify-content:center; cursor:pointer; color:inherit; background:transparent;
+  font:inherit; white-space:nowrap; border:0; min-height:32px; padding:5px 10px; gap:8px; border-radius:12px;
+}
+.island-shell button:hover { background:#ffffff14; }
+.island-shell button:focus-visible { outline:2px solid var(--island-gold); outline-offset:-3px; }
+.island-indicator { display:flex; align-items:center; }
+button.island-main { flex:1; height:46px; justify-content:flex-start; gap:12px; min-width:0; padding:0 16px; border-radius:28px; touch-action:none; }
+.island-main .progress-title { flex:1; text-align:left; overflow:hidden; text-overflow:ellipsis; }
+.island-main strong { font-weight:600; color:#efe5d6; font-size:12px; font-variant-numeric:tabular-nums; }
+.island-meter { width:18px; flex:none; transform:rotate(-90deg); }
+.island-meter circle { fill:none; stroke:#ffffff42; stroke-width:2.4px; stroke-linecap:round; }
+.island-meter circle:last-child { stroke:var(--island-gold); transition:stroke-dasharray .35s; }
+.pulse-lines { display:inline-flex; align-items:center; gap:3px; height:21px; }
+.pulse-lines i { width:2.5px; height:10px; border-radius:4px; background:var(--island-gold); }
+.pulse-lines i:nth-child(2) { height:18px; animation-delay:-.3s; }
+.pulse-lines i:nth-child(3) { height:13px; animation-delay:-.5s; }
+.pulse-lines i:nth-child(4) { height:16px; animation-delay:-.1s; }
+.is-working:not(.still) .pulse-lines i { animation-name:islandWave; animation-duration:.8s; animation-iteration-count:infinite; animation-direction:alternate; }
+@keyframes islandWave { to { transform:scaleY(.45); } }
+.island-details { padding:0 14px 14px; animation:islandOpen .19s ease-out; }
+@keyframes islandOpen { from { opacity:.5; transform:translateY(-6px); } }
+.island-tabs,.island-actions { display:flex; gap:5px; }
+.island-tabs { border-radius:13px; padding:3px; background:#ffffff17; }
+.island-tabs button { flex:1; font-size:12px; }
+.island-tabs button[aria-pressed=true] { background:#ffffff27; }
+.island-list { margin:8px 4px 12px; max-height:148px; overflow:auto; scrollbar-width:thin; }
+.island-list > div { display:flex; align-items:center; gap:9px; min-height:35px; color:#f4eee6; font-size:13px; }
+.island-list > div + div { border-top:1px solid #ffffff14; }
+.island-list svg { color:var(--island-gold); }
+.island-list b { margin-left:auto; font-size:12px; font-weight:500; color:var(--island-gold); }
+.island-actions button { background:#ffffff15; min-height:36px; flex:1; }
+.island-actions .island-primary { background:var(--island-gold); color:#321c0a; font-weight:650; }
+.island-actions .island-primary:hover { background:#ffd590; }
+.floating-island .island-shell { width:100%; min-height:54px; transition:none; }
+.floating-island .island-shell.is-expanded { min-height:100%; }
+.floating-island .island-indicator { min-height:54px; padding-right:7px; }
+.floating-island .island-main { padding:0 5px; gap:8px; }
+.floating-island .grab-island { -webkit-app-region:drag; app-region:drag; display:flex; align-items:center; padding:12px 10px 12px 17px; }
+.floating-island:not([data-material="实色"]) .island-shell { background:#110f0eee; }
+@media(prefers-reduced-motion:reduce) { .island-shell, .island-shell * { transition:none !important; animation:none !important; } }
+.island-shell.still,.island-shell.still * { transition:none; animation:none; }

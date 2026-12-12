@@ -74,7 +74,7 @@ function locate(p, ref) {
     }
     case 'idea': {
       const research = byId(p.investigations, id);
-      const direction = byId(research.directions, ref.directionId);
+      const direction = byId([...research.directions,...(research.previousDirections??[]).flat()], ref.directionId);
       return { ref: { ...key, directionId: direction.id }, title: research.question, stage: 'topic',
         text: [direction.title, direction.gap, direction.pilot, direction.falsifier].filter(Boolean).join('\n'),
         locator: '创新讨论 · ' + direction.id };

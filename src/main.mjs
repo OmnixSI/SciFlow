@@ -5,6 +5,7 @@ import path from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
+import { applyMaterial, createIsland, usesMaterial } from './desktop-island.mjs';
 import { performWork, readWork, researchView } from './workbench.mjs';
 import { indexExport } from './library.mjs';
 import { freezeStudy } from './learning.mjs';
@@ -33,7 +34,7 @@ import { BoardConnector, boardOrigin } from './board-connector.mjs';
 import { appearanceVariables, normalizeAppearance, resolveAppearance, validateAppearance } from './appearance.mjs';
 
 let window, store, semanticSearch, keysFile, boardConnector, account = '', claudeAccount = '', job = null, notice = null, lastExport = '';
-let tray;
+let tray, island, mainMaterial='solid';
 // File-system access is scoped to one project and one app session.
 // Only the native chooser supplies paths. Never serialize them in the project.
 const libraryFolders = new Map();
@@ -43,6 +44,8 @@ const windowViews = new Set(['overview', 'route', 'library', 'learning', 'innova
 const mac = process.platform === 'darwin';
 const mascotPath = fileURLToPath(new URL('../web/public/sciflow-pigeon.png', import.meta.url));
 const views = new Map([
+  ['/ui/island.html','text/html'], ['/ui/island.css','text/css'], ['/ui/island.mjs','text/javascript'],
+  ['/ui/island-widget.mjs','text/javascript'], ['/ui/glyphs.mjs','text/javascript'], ['/ui/workbench.css','text/css'],
   ['/ui/index.html', 'text/html'], ['/ui/style.css', 'text/css'], ['/ui/atlas.css', 'text/css'],
   ['/web/public/favicon.svg', 'image/svg+xml'], ['/web/public/sciflow-pigeon.png', 'image/png'],
   ['/ui/bundle.mjs', 'text/javascript'], ['/ui/fonts/HarmonyOS_Sans_SC_Black.ttf', 'font/ttf'],
@@ -87,7 +90,7 @@ function projection() {
     knowledge: knowledgeList(store.state), semantic: semanticAvailable(),
     skills: listSkills(store), job: job ? { text: job.text, stage: job.stage, since:job.since, stopping: job.controller.signal.aborted } : null,
     boardConnector: boardConnector?.view() ?? null,
-    notice, lastExport, version: app.getVersion(), caseCount: catalog.cases.length,
+    island:island?.snapshot(mainMaterial), notice, lastExport, version: app.getVersion(), caseCount: catalog.cases.length,
     waits, research:store.active ? researchView(store.active,waits) : null,
     checks: store.active?.guidedReview ? {
       evidence: activeEvidenceDecision(store.active), review: activeReviewDecision(store.active),
@@ -97,6 +100,7 @@ function projection() {
 }
 
 function refresh() {
+  island?.update();
   const state = projection();
   for (const current of windows) {
     if (!current.isDestroyed()) current.webContents.send('sciflow:state', state);
@@ -463,6 +467,7 @@ async function dispatch(action, form, owner) {
       form.projectId && form.projectId !== store.active?.id) {
     throw new Error('当前项目已切换，请回到原项目再提交任务。');
   }
+  if (action === 'island') return island.command(form.op,form.value);
   if (action === 'researchRead') return readWork(store,form);
   if (action === 'listSessionFiles') {
     const p = store.active;
@@ -483,7 +488,9 @@ async function dispatch(action, form, owner) {
         transparent:form.display.transparent !== false, private:form.display.private === true };
     });
     const palette = resolveAppearance(appearance);
-    for (const current of windows) if (!current.isDestroyed()) current.setBackgroundColor(palette.wash);
+    for (const current of windows) if (!current.isDestroyed()) {
+      current.setBackgroundColor(usesMaterial() && store.state.settings.display?.transparent!==false ? '#00000000' : palette.wash);
+    }
     return;
   }
   if (action === 'windowControl') {
@@ -966,12 +973,13 @@ function hideWorkspaceWindow(current) {
   current.hide();
 }
 
-function openWorkspaceWindow(view = 'overview', separate = false) {
+function openWorkspaceWindow(view = 'conversation', separate = false) {
   if (!separate && window && !window.isDestroyed()) return showWorkspaceWindow(window);
   const current = new BrowserWindow({
-    width: 1450, height: 940, minWidth: 950, minHeight: 660,
+    width: 1450, height: 940, minWidth: 720, minHeight: 560,
     title: 'SciFlow · 研路', icon: mascotPath, frame: false, roundedCorners: true, show: false,
-    backgroundColor: resolveAppearance(store.state.settings.appearance).wash, autoHideMenuBar: true,
+    transparent: mac, backgroundColor: usesMaterial() && store.state.settings.display?.transparent!==false ?
+      '#00000000' : resolveAppearance(store.state.settings.appearance).wash, autoHideMenuBar: true,
     webPreferences: { preload: fileURLToPath(new URL('./preload.cjs', import.meta.url)),
       contextIsolation: true, sandbox: true, nodeIntegration: false },
   });
@@ -980,10 +988,16 @@ function openWorkspaceWindow(view = 'overview', separate = false) {
   current.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   current.webContents.on('will-navigate', event => event.preventDefault());
   current.webContents.session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
-  current.once('ready-to-show', () => current.show());
+  current.once('ready-to-show', () => {
+    if (current.isDestroyed()) return;
+    mainMaterial=applyMaterial(current,usesMaterial());
+    current.show();
+    refresh();
+  });
   current.on('closed', () => {
     forgetHiddenWindow(current);
     windows.delete(current);
+    if (!windows.size) island?.close();
     if (window === current) window = windows.values().next().value;
   });
   current.loadURL('sciflow://workspace/ui/index.html?view=' + encodeURIComponent(view));
@@ -993,6 +1007,7 @@ app.whenReady().then(() => {
   const root = app.getPath('userData');
   if (!app.requestSingleInstanceLock({ root })) { app.quit(); return; }
   store = new Store(path.join(root, 'research'));
+  island=createIsland({store,job:()=>job,restore:restoreWorkspace,cancel:()=>job?.controller.abort(),refresh,icon:mascotPath});
   semanticSearch = makeSemanticSearch(store.root);
   keysFile = path.join(root, 'credentials', mac ? 'deepseek.keychain' : 'deepseek.dpapi');
   boardConnector = new BoardConnector({
@@ -1036,7 +1051,7 @@ app.whenReady().then(() => {
     if (!windows.has(owner) || event.senderFrame !== event.sender.mainFrame) return { ok: false };
     try {
       const value = await dispatch(action, form, owner);
-      if (!['researchRead', 'listSessionFiles', 'previewSessionFile', 'downloadSessionFile'].includes(action)) refresh();
+      if (!['island','researchRead', 'listSessionFiles', 'previewSessionFile', 'downloadSessionFile'].includes(action)) refresh();
       return { ok: true, value };
     } catch (error) {
       return { ok: false, error: clean(error.message || '操作失败', 600) };

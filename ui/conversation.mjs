@@ -1,4 +1,5 @@
 import { stages, providerNames } from '../src/flow.mjs';
+import { glyph } from './glyphs.mjs';
 import { messageBody } from './message-body.mjs';
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c =>
@@ -28,9 +29,10 @@ function attachment(file, artifactId) {
     tool('previewSessionFile', '预览', 'eye') + tool('downloadSessionFile', '下载', 'download') + '</div>';
 }
 
-const bubble = (role, source) => '<div class="chat-bubble chat-' + role + '"><div class="message-body">' +
+const bubble = (role, source, id) => '<div class="chat-bubble chat-' + role + '"><div class="message-body"'+
+  (id?' data-source="'+esc(JSON.stringify({kind:role==='user'?'request':'response',id}))+'"':'')+'>' +
   messageBody(source) + '</div></div>';
-const author = '<span class="chat-author"><img src="/web/public/favicon.svg" width="20" height="20" alt="">SciFlow</span>';
+const author = '<span class="chat-author"><img src="/web/public/sciflow-pigeon.png" width="30" height="30" alt=""><b>研路</b><span>·　主会话</span></span>';
 
 export function conversationSample() {
   return bubble('user', '帮我核对主峰对应的车速。') + author +
@@ -51,10 +53,14 @@ function options(rows, selected) {
     '>' + esc(label) + '</option>').join('');
 }
 
+function ctxNext(data,stage) {
+  return data.research?.next?.text || stage.text;
+}
+
 export function conversation(data, ui, artifactPanel) {
   const project = data.project;
   const stage = stages.find(item => item.id === ui.chatStage) || stages[0];
-  const sessions = project.sessions.filter(s => s.stage === stage.id);
+  const sessions = project.sessions.filter(s => s.stage === stage.id && !s.archivedAt);
   const session = sessions.find(s => s.id === ui.agents[stage.id]) ?? sessions.at(-1);
   const messages = session?.messages ?? [];
   const artifacts = new Map(project.artifacts.map(a => [a.id, a]));
@@ -63,17 +69,30 @@ export function conversation(data, ui, artifactPanel) {
   const rows = messages.map(item => {
     const artifact = artifacts.get(item.artifactId);
     const response = item.response || artifact?.body.summary;
-    return '<article class="chat-turn">' + (item.request ? bubble('user', item.request) : '') +
-      (response ? author + bubble('assistant', response) : '') +
-      (artifact ? receipt(artifact, artifactPanel) + '<div class="chat-files" data-files-for="' + esc(artifact.id) + '"></div>' : '') +
+    const d=project.discussions?.find(d=>d.id===artifact?.body.discussionId);
+    const chip=(label,op,iconName,branch)=>'<button type="button" data-do="'+op+'" data-id="'+esc(d?.id)+
+      '" data-file="'+esc(branch?.id)+'" class="discussion-chip '+(branch?.role || '')+'">'+glyph(iconName,16)+esc(label)+'</button>';
+    let detail=artifact?receipt(artifact,artifactPanel)+'<div class="chat-files" data-files-for="'+esc(artifact.id)+'"></div>':'';
+    if(d) {
+      const label=b=>b.status==='done'?(b.readAt && b.readAt>=b.messages.at(-1)?.at?'已读':'已返回'):b.status==='failed'?'待重试':'待处理';
+      detail='<div class="discussion-strip">'+d.branches.map(b=>chip(b.name+' · '+label(b),'labDiscussion',b.role==='data'?'plot':
+        b.role==='skeptic'?'review':b.role==='reader'?'book':'branch',b)).join('')+'</div>'+
+        '<div class="chat-branches">'+chip('查看交接记录','labDiscussion','branch')+
+        (!d.decision && d.status!=='running'?chip('本人决定','labDecide','check'):'')+'</div>';
+    }
+    return '<article class="chat-turn">' + (item.request ? bubble('user', item.request,artifact?.id) : '') +
+      (response ? author + bubble('assistant', response,artifact?.id) : '') + detail +
       '</article>';
   }).join('');
   const pending = handoffs.map(task => '<article class="chat-turn">' + bubble('user', task.request) +
     '<div class="chat-pending">等待 Claude Code 回填<button type="button" class="btn text" data-do="readClaude" data-id="' +
     esc(task.id) + '">查看任务</button><button type="button" class="btn ghost" data-do="importClaude" data-id="' +
     esc(task.id) + '">回填结果</button></div></article>').join('');
-  const starter = '<div class="chat-empty"><img src="/web/public/favicon.svg" width="48" height="48" alt="">' +
-    '<h1>' + esc(stage.title) + '</h1><p>' + esc(stage.text) + '</p></div>';
+  const starter = '<div class="chat-empty"><img src="/web/public/sciflow-pigeon.png" width="70" height="70" alt="">' +
+    '<h1>' + esc(project.question || project.name) + '</h1><p>' + esc(ctxNext(data,stage)) + '</p>' +
+    '<div class="chat-start-actions"><button type="button" data-do="labStudy">'+glyph('bulb')+'探索方向</button>'+
+    '<button type="button" data-do="labPlan">'+glyph('branch')+'安排专家</button>'+
+    '<button type="button" data-do="navigate" data-id="'+stage.id+'">'+glyph('arrow')+esc(stage.title)+'</button></div></div>';
   const id = esc(session?.id);
   const active = session?.pendingRequest ? '<div class="chat-sending">' +
     bubble('user', session.pendingRequest) + (session.status === 'running' ? '<span class="chat-pending">正在处理…</span>' :
@@ -81,23 +100,27 @@ export function conversation(data, ui, artifactPanel) {
     '</div>' : '';
   return '<section class="conversation" aria-label="研究会话" data-key="' + esc(key) +
     '" data-chat-session="' + id + '" data-chat-stage="' + stage.id + '">' +
-    '<header class="chat-head"><div class="chat-selectors"><select data-change="chatStage" aria-label="研究阶段">' +
-    options(stages.map(s => [s.id, s.title]), stage.id) + '</select>' +
+    '<header class="chat-head"><div class="chat-selectors">'+glyph('branch')+'<select data-change="chatStage" aria-label="研究阶段">' +
+    options(stages.map(s => [s.id, s.title]), stage.id) + '</select><span>/</span>' +
     '<select data-change="agent" aria-label="选择研究会话"' + (sessions.length ? '' : ' disabled') + '>' +
     (sessions.length ? options(sessions.map(s => [s.id, s.name]), session.id) : '<option>新会话</option>') +
-    '</select></div><div class="chat-tools"><button type="button" data-do="newAgent" data-id="' + stage.id + '">' +
-    icon('plus') + '新会话</button><button type="button" data-do="navigate" data-id="' + stage.id + '">' +
-    icon('tools') + '阶段工具</button></div></header>' +
+    '</select></div><div class="chat-tools"><button type="button" data-do="labSessionHistory" title="查找会话">'+glyph('search',16)+'</button>'+
+    '<button type="button" data-do="labDiscussions">'+glyph('clock',16)+'<span>专家记录</span></button>'+
+    '<details class="sf-menu"><summary aria-label="更多会话操作">'+glyph('more')+'</summary><div>'+
+    '<button type="button" data-do="newAgent" data-id="' + stage.id + '">' + icon('plus') + '新会话</button>'+
+    '<button type="button" data-do="navigate" data-id="' + stage.id + '">' + icon('tools') + '阶段工具</button>'+
+    '<button type="button" data-do="prepareClaude" data-id="'+id+'">'+glyph('open')+'Claude Code 交接</button>'+
+    '<button type="button" data-do="runStage" data-id="'+id+'">'+glyph('play')+'生成阶段候选</button>'+
+    '</div></details></div></header>' +
     '<div class="chat-scroll" role="log" tabindex="0" aria-label="消息记录"><div class="chat-flow">' +
     (session?.inherited ? '<details class="chat-inherited"><summary>已继承上游摘要</summary>' +
       messageBody(session.inherited.summary) + '</details>' : '') + (rows || pending || active ? rows + pending : starter) +
     active + '</div></div>' +
-    '<div class="chat-dock"><form class="chat-composer"><textarea rows="1" id="chat-input" maxlength="2200" required aria-label="研究任务" ' +
-    'placeholder="继续研究，输入问题或任务…"></textarea><div class="chat-composer-row">' +
-    '<span class="chat-provider">' + esc(providerNames[project.provider] || providerNames.local) + '</span>' +
-    '<button type="button" data-do="prepareClaude" data-id="' + id + '">Claude Code 交接</button>' +
-    '<button type="button" data-do="runStage" data-id="' + id + '">生成阶段候选</button>' +
-    '<span class="chat-key-hint">Shift + Enter 换行</span>' +
+    '<div class="chat-dock"><form class="chat-composer"><button type="button" class="chat-more" data-do="labMaterials" title="研究材料与工具" aria-label="研究材料与工具">'+icon('plus')+'</button>'+
+    '<textarea rows="1" id="chat-input" maxlength="2200" required aria-label="研究任务" ' +
+    'placeholder="继续追问，或 @ 一位专家…" title="Shift + Enter 换行"></textarea><div class="chat-composer-row">' +
+    '<button type="button" class="model-hint" data-do="labModel" title="模型连接">'+esc(project.provider==='local'?'本机规则':providerNames[project.provider])+'</button>'+
+    '<button type="button" data-do="labPlan" title="安排专家">'+glyph('branch',16)+'专家'+glyph('down',13)+'</button>' +
     '<button class="chat-send" aria-label="发送任务" title="发送任务" type="submit"' + (data.job ? ' disabled' : '') + '>' +
     icon('enter') + '</button></div></form></div></section>';
 }
@@ -178,6 +201,7 @@ export function attachChat(previous, data, call, onError) {
     event.preventDefault();
     const request = input.value.trim();
     if (!request || form.querySelector('.chat-send').disabled) return;
+    if (/^[@＠]/.test(request)) { form.querySelector('[data-do=labPlan]').click(); return; }
     form.querySelector('.chat-send').disabled = true;
     drafts.delete(key);
     input.value = '';

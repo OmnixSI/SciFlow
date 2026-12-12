@@ -3,7 +3,7 @@ import { addClip, clipImpact, clipStatus, linkPassage, linkedPassages, markRevis
 import { dataRows, readSource } from './sources.mjs';
 import { decideDiscussion, planDiscussion, runDiscussion } from './discussion.mjs';
 import { promptFor } from './expert-reply.mjs';
-import { acceptDirection, analysisFor, designStudy, discussIdeas, getInvestigation, importNeighbour,
+import { acceptDirection, addDirection, analysisFor, designStudy, discussIdeas, getInvestigation, importNeighbour,
   judgeNovelty, runInvestigation, scoreRecord, studyPayload } from './innovation.mjs';
 import { addLessonFeedback, learningSummary, recordLesson } from './learning.mjs';
 import { setExhibit, verifyHandoff } from './publication-links.mjs';
@@ -90,7 +90,7 @@ const changes = {
   reviewClip, linkPassage, unlinkPassage:(p,f) => unlinkPassage(p,f.id),
   revision:(p,f) => markRevision(p,f.id,f.next,f.reason),
   decide:decideDiscussion, plan:(p,f,store) => planDiscussion(p,f,store.state.settings),
-  study:designStudy, compare:scoreRecord, neighbour:importNeighbour, direction:acceptDirection,
+  study:designStudy, compare:scoreRecord, neighbour:importNeighbour, direction:acceptDirection, addDirection,
   lesson:recordLesson, feedback:addLessonFeedback, exhibit:setExhibit,
   verify:(p,f,store) => verifyHandoff(store,p,f), copy:(p,f,store) => keepCopy(store,p,f.id),
   checkResponse:reviewResponse, archiveSession:setSessionState, readBranch:recordRequest,
@@ -109,6 +109,17 @@ export async function performWork(store,form,host) {
   const guard = () => {
     if (current(store,form) !== project || host.busy()) throw new Error('项目已更新，请重新选择。');
   };
+  if (op==='plan' && Array.isArray(form.originalIds) && form.originalIds.length) {
+    if (form.originalIds.length>10) throw new Error('一次最多选择 10 份材料。');
+    const originals=[];
+    for (const originalId of new Set(form.originalIds)) {
+      const src=await readSource(store,project,{kind:'original',id:originalId});
+      if (src.text.length>24000 || src.text.endsWith('[正文已截断]')) throw new Error('原件超出发送范围，请改选高亮或原文卡。');
+      originals.push({originalId,text:src.text,version:src.version,textHash:hash(src.text)});
+    }
+    guard();
+    return store.project(projectId,p=>planDiscussion(p,form,store.state.settings,originals));
+  }
   if (Object.hasOwn(changes,op)) return store.project(projectId,p => changes[op](p,form,store));
   if (op === 'clip' || op === 'relink') {
     const source = await readSource(store,project,form.ref,true);
