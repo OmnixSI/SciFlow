@@ -1092,7 +1092,14 @@ async function handle(name, id, fileId) {
       if (figure?.body?.figure) {
         const canvas = document.createElement('canvas');
         drawPlot(canvas, figure.body.figure, 2160, 1140);
-        image = { artifactId: figure.id, png: canvas.toDataURL('image/png') };
+        image = { artifactId: figure.id, png: canvas.toDataURL('image/png'), extra: [] };
+        if (name === 'exportReview') for (const entry of p.exhibits ?? []) {
+          if (entry.artifactId === figure.id) continue;
+          const item = output(entry.artifactId);
+          if (!item?.body.figure) throw new Error('找不到固定的图件。');
+          drawPlot(canvas, item.body.figure, 2160, 1140);
+          image.extra.push({ artifactId:item.id, png:canvas.toDataURL('image/png') });
+        }
       }
       return call(name, { image, draftId: p.draft?.id });
     }

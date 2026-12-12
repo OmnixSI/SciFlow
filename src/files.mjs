@@ -6,6 +6,9 @@ import { calculateColumn } from './csv-calculation.mjs';
 import { comparePairedColumns } from './group-comparison.mjs';
 import { activeEvidenceDecision, activeReviewDecision, usableEvidence } from './research-decisions.mjs';
 import { matchesLocation } from './reading.mjs';
+import { archiveSnapshot, stateMarkdown } from './handoff.mjs';
+import { exhibitArtifacts } from './publication-links.mjs';
+import { linkedPassages } from './clips.mjs';
 
 export function fileBytes(file, limit) {
   if (!fs.statSync(file).isFile() || fs.statSync(file).size > limit) throw new Error('该文件类型或大小超出当前支持范围。');
@@ -206,6 +209,8 @@ function indexedManuscript(p, withImage) {
 
 export function exportProject(store, project, directory, image) {
   if (!project.selected.archive || !project.draft) throw new Error('先运行到归档阶段，再导出研究包。');
+  if (linkedPassages(project).some(x => x.state !== 'current')) throw new Error('请先核对正文中已变更的依据。');
+  const exhibits = exhibitArtifacts(project);
   const evidenceDecision = project.guidedReview ? activeEvidenceDecision(project) : null;
   const reviewDecision = project.guidedReview ? activeReviewDecision(project) : null;
   if (project.guidedReview && (!evidenceDecision || !reviewDecision?.approved)) {
@@ -229,7 +234,13 @@ export function exportProject(store, project, directory, image) {
   const docs = indexed(project) ? indexedManuscript(project, withImage) : manuscript(project);
   put('稿件.md', docs.md);
   put('稿件.html', docs.html);
-  put('研究记录.json', JSON.stringify(project, null, 2));
+  put('研究记录.json', JSON.stringify(archiveSnapshot(project), null, 2));
+  put('STATE.md', stateMarkdown(project));
+  for (const [index, artifact] of exhibits.entries()) {
+    if (index === 0) continue;
+    const fig = artifact.body.figure;
+    put('绘图-' + (index + 1) + '.py', pythonScript(fig, fig.dataId + '.csv'));
+  }
   if (project.claims?.length) put('claims.json', JSON.stringify({ schema: 1, claims: project.claims }, null, 2));
   if (project.guidedReview) {
     put('证据筛选.json', JSON.stringify(evidenceDecision, null, 2));

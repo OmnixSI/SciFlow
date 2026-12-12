@@ -1,0 +1,108 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import JSZip from 'jszip';
+import { createCanvas } from '@napi-rs/canvas';
+import { Store } from '../src/store.mjs';
+import { demoProject, exportProject, verifyBundle } from '../src/files.mjs';
+import { checkPoint, activeLesson, recordLesson, freezeStudy } from '../src/learning.mjs';
+import { saveDraft } from '../src/domain.mjs';
+import { runStage, stageWait } from '../src/workflow.mjs';
+import { readSource } from '../src/sources.mjs';
+import { addClip, reviewClip, linkPassage, linkedPassages } from '../src/clips.mjs';
+import { paperFromProject, reviewFiles } from '../src/paper-export.mjs';
+import { verifyHandoff, setExhibit } from '../src/publication-links.mjs';
+import { drawPlot } from '../ui/plots.mjs';
+
+function setup(t){
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'sciflow-taught-'));
+  t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+  const store=new Store(dir);
+  const p=demoProject(store);
+  p.links=[{from:p.methods[0].id,to:p.methods[1].id,reason:'工况一致',test:'固定温度分组'}];
+  freezeStudy(p,{plan:'配对留出温度工况。按预定阈值判定。',purpose:'核对误差',tolerance:'1%'});
+  store.update(s=>{s.projects.push(p);s.active=p.id;});
+  const run=stage=>runStage(store,p.id,stage,{autoPick:true},{progress(){}},new AbortController().signal);
+  const update=f=>store.project(p.id,f);
+  return {store,p,run,update,dir};
+}
+
+test('three learning gates require original quotes, an own prediction, and an independent recalculation tied to current versions',async t=>{
+  const {store,p,run,update}=setup(t);
+  update(x=>{x.learning=true;});
+  const reason={reasoning:'同一温度条件下，比较的是同一传感器的两种误差。',boundary:'若复算误差变大，则不支持原预测。'};
+  await assert.rejects(run('topic'),/本人判断/);
+  const response={stage:'topic',...reason,evidenceId:p.evidence[0].id,quote:'未写过的判断'};
+  assert.throws(()=>recordLesson(store.active,response),/不一致/);
+  update(x=>recordLesson(x,{...response,quote:'同一传感器'}));
+  await run('topic');
+  assert.match(stageWait(store.active,'method'),/预判/);
+  update(x=>recordLesson(x,{...reason,stage:'method',holdout:'独立的一批观测'}));
+  assert.ok(activeLesson(store.active,'method'));
+  update(x=>freezeStudy(x,{plan:'冻结第二次小试',deviation:'新加基线'}));
+  assert.equal(activeLesson(store.active,'method'),null);
+  assert.equal(store.active.protocolHistory.length,1);
+  update(x=>recordLesson(x,{...reason,stage:'method',holdout:'第三批观测'}));
+  for(const phase of ['method','figure','writing','review']) await run(phase);
+  await assert.rejects(run('archive'),/独立核算/);
+  const q=checkPoint(store.active);
+  assert.throws(()=>recordLesson(store.active,{...reason,stage:'archive',answer:999}),/差值/);
+  update(x=>recordLesson(x,{...reason,stage:'archive',answer:q.second-q.first}));
+  await run('archive');
+  const entry=update(x=>verifyHandoff(store,x,{stage:'figure',id:x.selected.figure,reason:'复查单位和配对口径。'}));
+  assert.ok(entry.checks.includes('图表单位'));
+  const copy=structuredClone(store.active);
+  copy.artifacts.find(a=>a.id===copy.selected.figure).body.figure.points[0].y=100;
+  assert.throws(()=>verifyHandoff(store,copy,{stage:'figure',id:copy.selected.figure}),/摘要/);
+});
+
+function imageOf(a) {
+  const canvas=createCanvas(1000,470);
+  drawPlot(canvas,a.body.figure);
+  return {artifactId:a.id,png:canvas.toDataURL('image/png')};
+}
+test('Word and slides share multiple figures, tables and sentence evidence with per-figure reproduction scripts',async t=>{
+  const {store,p,run,update,dir}=setup(t);
+  await run('topic'); await run('method');
+  const first=await run('figure');
+  update(x=>setExhibit(x,{id:first.id,purpose:'对比两组误差',caption:'修正前后的误差比较'}));
+  update(x=>{x.plot={...p.plot,mark:'line',compareY:''};});
+  const second=await run('figure');
+  await run('writing');
+  const source=await readSource(store,store.active,{kind:'evidence',id:p.evidence[0].id});
+  const c=update(x=>addClip(x,source,{type:'evidence',quote:'同一传感器',note:'PRIVATE_ANNOTATION'}));
+  update(x=>reviewClip(x,{id:c.id,status:'adopted',claim:'采用配对观测',reason:'已检查数据说明'}));
+  const methods=store.active.draft.sections.find(r=>r.key==='methods').text;
+  const firstSentence=methods.slice(0,methods.indexOf('。')+1);
+  assert.ok(firstSentence);
+  update(x=>linkPassage(x,{clipId:c.id,section:'methods',quote:firstSentence}));
+  const image={...imageOf(second),extra:[imageOf(first)]};
+  assert.throws(()=>paperFromProject(store.active,imageOf(second)),/附图/);
+  const paper=paperFromProject(store.active,image);
+  assert.equal(paper.figures.length,2);
+  assert.equal(paper.tables.length,2);
+  assert.ok(paper.sections.find(s=>s.key==='methods').paragraphs[0].startsWith(firstSentence.slice(0,-1)+'[1]。'));
+  const files=await reviewFiles(store,store.active,image);
+  assert.ok(files['绘图-2.py'] && files['图件-2.png']);
+  assert.doesNotMatch(files['审阅依据.json'],/PRIVATE_ANNOTATION/);
+  const word=await JSZip.loadAsync(files['论文审阅稿.docx'],{checkCRC32:true});
+  const xml=await word.file('word/document.xml').async('string');
+  assert.equal((xml.match(/<w:tbl>/g)||[]).length,2);
+  assert.equal((xml.match(/<wp:inline/g)||[]).length,2);
+  const slides=await JSZip.loadAsync(files['学术汇报.pptx'],{checkCRC32:true});
+  const all=(await Promise.all(slides.file(/ppt\/slides\/slide\d+.xml$/).map(f=>f.async('string')))).join('');
+  assert.match(all,/修正前后的误差比较/);
+  await run('review');await run('archive');
+  const bundle=exportProject(store,store.active,dir);
+  assert.ok(verifyBundle(bundle)>6);
+  assert.match(fs.readFileSync(path.join(bundle,'STATE.md'),'utf8'),/六阶段采用版本/);
+  assert.doesNotMatch(fs.readFileSync(path.join(bundle,'研究记录.json'),'utf8'),/PRIVATE_ANNOTATION/);
+  const next=structuredClone(store.active.draft);
+  saveDraft(store.active,next);
+  assert.equal(linkedPassages(store.active)[0].state,'current');
+  next.sections.find(x=>x.key==='methods').text='修订后句子已完全替换。';
+  saveDraft(store.active,next);
+  assert.equal(linkedPassages(store.active)[0].state,'stale');
+});

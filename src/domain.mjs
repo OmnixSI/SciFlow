@@ -17,7 +17,7 @@ export function addEvent(project, title, detail = '', stage = '') {
   project.events.unshift({ id: newId('evt'), at: now(), title, detail, stage });
 }
 
-export function newProject({ name, route, question, scope, hypothesis, actor, demo = false, guided }) {
+export function newProject({ name, route, question, scope, hypothesis, actor, demo = false, guided, learning }) {
   const project = {
     id: newId('project'), name: requireText(name, '项目名', 100), route: route === 'B' ? 'B' : 'A',
     question: clean(question, 500), scope: clean(scope, 1500), hypothesis: clean(hypothesis, 2000),
@@ -28,6 +28,7 @@ export function newProject({ name, route, question, scope, hypothesis, actor, de
     comments: [], submission: { status: '本地候选', note: '' }, contributions: [],
     sessions: [], artifacts: [], selected: {}, events: [], claudeHandoffs: [],
   };
+  if (learning === 'on' && !demo) project.learning = true;
   if (guided === 'on' && !demo) project.guidedReview = true;
   addEvent(project, demo ? '创建教学样例' : '创建研究项目', '入口 ' + project.route, 'topic');
   return project;

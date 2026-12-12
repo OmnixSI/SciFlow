@@ -6,6 +6,8 @@ import { usableEvidence, inspectResearchDraft } from './research-decisions.mjs';
 import { paperChecks } from './paper-plan.mjs';
 import { paperWord } from './paper-word.mjs';
 import { paperSlides } from './paper-slides.mjs';
+import { exhibitArtifacts, withCitations } from './publication-links.mjs';
+import { getClip, linkedPassages } from './clips.mjs';
 import { plotLabels } from './series.mjs';
 
 const format = value => String(Number(value.toPrecision(7)));
@@ -63,39 +65,45 @@ export function paperFromProject(project, image) {
       !/^data:image\/png;base64,[\w+/=]+$/.test(image.png)) throw new Error('请重新生成当前版本的图件。');
   const conflicts = inspectResearchDraft(project).filter(issue => issue.severity === '冲突');
   if (conflicts.length) throw new Error(conflicts[0].text);
-  const figure = artifact.body.figure;
+  const exhibits = exhibitArtifacts(project);
   const cards = new Map(usableEvidence(project).map(card => [card.id, card]));
   const sources = [];
   const numbers = new Map();
+  const numberFor = (id, clip) => {
+    if (!cards.has(id)) {
+      if (id !== artifact.id && id !== project.selected.topic) throw new Error('有引用未关联当前证据，请核对 ' + id);
+      return null;
+    }
+    const card = cards.get(id);
+    const locator = clip?.page ? '第 ' + clip.page + ' 页' : card.locator;
+    const identity = JSON.stringify([id,locator]);
+    if (!numbers.has(identity)) {
+      sources.push(referenceRecord(project, { ...card, locator, excerpt:clip?.quote || card.excerpt }));
+      numbers.set(identity, sources.length);
+    }
+    return numbers.get(identity);
+  };
   const sections = draft.sections.map(section => {
-    const citations = [];
-    for (const id of section.refs) {
-      if (!cards.has(id)) {
-        if (id !== artifact.id && id !== project.selected.topic) throw new Error('有引用未关联当前证据，请核对 ' + id);
-        continue;
-      }
-      if (!numbers.has(id)) {
-        sources.push(referenceRecord(project, cards.get(id)));
-        numbers.set(id, sources.length);
-      }
-      citations.push(numbers.get(id));
-    }
-    const paragraphs = section.text.split(/\n+/).map(p => p.trim()).filter(Boolean);
-    if (!paragraphs.length) throw new Error('请补齐' + sectionNames[section.key] + '正文。');
-    if (citations.length) {
-      const last = paragraphs.pop();
-      paragraphs.push(last.replace(/([。.!?！？]?)$/u, '[' + citations.join(',') + ']$1'));
-    }
+    if (!section.text.trim()) throw new Error('请补齐' + sectionNames[section.key] + '正文。');
+    const paragraphs = withCitations(project,section,numberFor).split(/\n+/).map(p => p.trim()).filter(Boolean);
     return { key: section.key, heading: section.key === 'discussion' ? '讨论' : sectionNames[section.key], paragraphs };
   });
   if (draft.conclusion) sections.push({ key: 'conclusion', heading: '结论', paragraphs: [draft.conclusion] });
-  const labels = plotLabels(figure);
-  const caption = figure.source + '工况下' + labels.legend.join('与') + '随' + labels.x + '的变化' +
-    (figure.previewLimited ? '（抽样显示，统计按全部有效配对计算）' : '');
+  const figures = exhibits.map((item,n) => {
+    const png = n ? image.extra?.find(x=>x.artifactId===item.id)?.png : image.png;
+    if (typeof png !== 'string' || png.length>10*1024*1024 || !/^data:image\/png;base64,[\w+/=]+$/.test(png)) {
+      throw new Error('附图与已选版本不一致，请重新生成。');
+    }
+    const figure = item.body.figure;
+    const labels = plotLabels(figure);
+    const caption = project.exhibits?.find(x=>x.artifactId===item.id)?.caption ||
+      figure.source + '工况下' + labels.legend.join('与') + '随' + labels.x + '的变化' +
+      (figure.previewLimited ? '（抽样显示，统计按全部有效配对计算）' : '');
+    return { caption, png: Buffer.from(png.split(',')[1], 'base64') };
+  });
   return { title: draft.title || project.question || project.name, abstract: draft.abstract,
     keywords: (draft.keywords ?? '').split(/[;；,，]/).map(word => word.trim()).filter(Boolean),
-    sections, tables: [summaryTable(figure)], equations: equationList(project, figure),
-    figures: [{ caption, png: Buffer.from(image.png.split(',')[1], 'base64') }],
+    sections, tables: exhibits.map(a => summaryTable(a.body.figure)), equations: equationList(project, artifact.body.figure), figures,
     references: sources.map(record => record.citation), sources };
 }
 
@@ -110,16 +118,30 @@ export async function reviewFiles(store, project, image) {
   const figure = selectedArtifact(project, 'figure').body.figure;
   const dataset = project.datasets.find(d => d.id === figure.dataId && d.digest === figure.dataHash);
   if (!dataset || !/^[a-zA-Z0-9_-]+$/.test(dataset.id)) throw new Error('图件与数据版本不一致。');
-  const csv = store.getBlob(dataset.digest);
-  const record = {
+  const extras = {};
+  const figures = exhibitArtifacts(project).map((artifact,i)=>{
+    const fig = artifact.body.figure;
+    const data = project.datasets.find(x=>x.id===fig.dataId && x.digest===fig.dataHash);
+    if (!data || !/^[a-zA-Z0-9_-]+$/.test(data.id)) throw new Error('图件与数据版本不一致。');
+    const suffix = i ? '-' + (i+1) : '';
+    extras['图件'+suffix+'.png'] = paper.figures[i].png;
+    extras['data/'+data.id+'.csv'] = store.getBlob(data.digest);
+    extras['绘图'+suffix+'.py'] = pythonScript(fig,data.id+'.csv');
+    return {artifactId:artifact.id,checksum:artifact.checksum,datasetId:data.id,sha256:data.digest,
+      caption:paper.figures[i].caption,purpose:project.exhibits?.find(x=>x.artifactId===artifact.id)?.purpose};
+  });
+  const passages = linkedPassages(project).map(link=>{
+    const c=getClip(project,link.clipId);
+    return { section:link.section, start:link.start, end:link.end, statement:link.quote, type:c.type,
+      source:c.ref, version:c.version, locator:c.locator, page:c.page, offset:c.start, digest:c.digest };
+  });
+  const record = { figures, passages,
     draftId: project.draft.id, purpose: project.draft.purpose, figureId: project.selected.figure,
     data: dataset, sources: paper.sources, checks: paperChecks(project), comments: project.comments,
     sections: project.draft.sections.map(({ key, refs }) => ({ key, refs })),
     skills: selectedArtifact(project, 'writing').module,
   };
-  return { ...await officeFiles(paper), '审阅依据.json': JSON.stringify(record, null, 2),
-    '图件.png': paper.figures[0].png, ['data/' + dataset.id + '.csv']: csv,
-    '绘图.py': pythonScript(figure, dataset.id + '.csv') };
+  return { ...await officeFiles(paper), '审阅依据.json': JSON.stringify(record, null, 2), ...extras };
 }
 
 // Stage the complete set on the destination volume, including a digest for every deliverable.

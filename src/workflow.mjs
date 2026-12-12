@@ -1,3 +1,4 @@
+import { learningBlocker } from './learning.mjs';
 import { stages, sectionNames, sourceNames } from './flow.mjs';
 import { addArtifact, addEvent, addSession, adopt, basis, clean, computeFigure, currentInputs, inputsMatch,
   newId, now, selectedArtifact, stageIndex } from './domain.mjs';
@@ -21,7 +22,7 @@ export function stageWait(project, stage) {
   if (stage === 'figure' && !project.plot) return '在分析与出图明确选择研究结果列，或从输入生成计算列。';
   if (stage === 'review' && !project.draft) return '先生成可编辑稿件。';
   if (stage === 'archive' && project.guidedReview && !activeReviewDecision(project)?.approved) return '研究者需确认当前稿件的内审结论和适用范围。';
-  return '';
+  return learningBlocker(project, stage);
 }
 
 export function defaultPlot(dataset) {
@@ -136,7 +137,7 @@ function brief(project, stage, inputs) {
 }
 
 const instructionsByStage = {
-  topic: '无题时给一条候选研究问题、可证伪假设和验证边界。有题时核对论断。独立查新请找近邻与冲突，列出仍需核读的原文。给新颖性、可证伪性和数据可行性各 0–5 分并解释证据。题名与 DOI 元数据不能证明查新结论。',
+  topic: '无题时给一条候选研究问题、可证伪假设和验证边界。有题时核对论断。独立查新请找近邻与冲突，列出仍需核读的原文。给新颖性、可证伪性和数据可行性的证据与缺口，给出可行的小试和需要补充的条件。题名与 DOI 元数据不能证明查新结论。',
   method: '为各项实验指定论证职责、对照、指标、输入、输出、单位、适用条件和最小失败判据。区分探索性比较与预先计划的验证。',
   figure: '先核对列含义和单位。plot 只能用 datasets 中的 id 和 numeric 列，mark 取 line、scatter 或 bar。并列柱用 compareY 指明同单位对照列。单位未知时留空。',
   writing: writingPrinciples + '\n请提供 title、abstract、keywords（分号隔开的字符串）、conclusion、purpose（实验职责）及 sections。refs 只用输入证据和交接产物 id，不在正文手写引用序号。' +
@@ -280,7 +281,9 @@ function requireCurrentSkills(store, stage, original) {
 
 export function adoptCandidate(store, project, id) {
   const candidate = project.artifacts.find(item => item.id === id);
-  if (candidate?.module) requireCurrentSkills(store, candidate.stage, candidate.module);
+  const blocker = candidate && learningBlocker(project, candidate.stage);
+  if (blocker) throw new Error(blocker);
+  if (candidate?.module && candidate.body.product) requireCurrentSkills(store, candidate.stage, candidate.module);
   adopt(project, id);
 }
 

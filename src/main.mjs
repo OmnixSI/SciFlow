@@ -5,6 +5,7 @@ import path from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
+import { freezeStudy } from './learning.mjs';
 import { Store, writeAtomic } from './store.mjs';
 import { stages, providerNames, sectionNames, sourceNames } from './flow.mjs';
 import { addArtifact, addEvent, addSession, adopt, basis, clean, compatibility, currentInputs, hash, invalidate,
@@ -143,18 +144,6 @@ function archiveResearchDecision(p, state, kind, decision, text, boundary, citat
     { kind: 'decision', key: decision.id, projectId: p.id, stage: kind === '证据取舍' ? 'topic' : 'review', artifactId: decision.id });
 }
 
-function freezePlan(p, plan) {
-  if (!p.methods.length) throw new Error('先登记本研究的方法。');
-  if (p.methods.length > 1 && !p.links.length) throw new Error('多方法研究需要说明方法之间的连接。');
-  const text = requireText(plan, '验证方案与失败判据', 5000);
-  invalidate(p, 'method', '冻结了新方案');
-  p.protocol = {
-    id: newId('plan'), at: now(), plan: text, links: structuredClone(p.links), methods: structuredClone(p.methods),
-    kind: p.datasets.length ? '探索性 · 冻结时已有登记数据' : '预先计划 · 冻结时尚无登记数据',
-  };
-  addEvent(p, '冻结验证方案', p.protocol.id + ' · ' + p.protocol.kind, 'method');
-}
-
 async function retrieveLiterature(id, signal) {
   let count = 0;
   while (true) {
@@ -203,6 +192,7 @@ async function automatic(id, signal, alreadyScanned = false) {
   if (store.active.route === 'B' && store.active.scope && !store.active.question) {
     const candidate = await runStage(store, id, 'topic', { adviceOnly: true,
       request: '从研究范围和已有文献推导一条可证伪候选。' }, io, signal);
+    if (store.active.learning) { tell('已生成选题建议。请本人核对候选方向，再进入查新。'); return; }
     if (candidate.body.question && candidate.body.hypothesis) {
       const reviewer = store.project(id, p => addSession(p, 'topic', 'T4 独立查新', candidate.sessionId, 'summary'));
       const review = await runStage(store, id, 'topic', { sessionId: reviewer.id, adviceOnly: true,
@@ -241,13 +231,13 @@ async function automatic(id, signal, alreadyScanned = false) {
       continue;
     }
     io.progress(stage.id, '自动推进 · ' + stage.title);
-    if (stage.id === 'archive' && audit) {
+    if (stage.id === 'archive' && audit && !p.learning) {
       verifySources(store, p);
       store.project(id, archiveCandidate);
       p = store.active;
     }
-    if (stage.id === 'method' && p.links.length && !p.protocol) {
-      store.project(id, item => freezePlan(item, item.links.map(link => link.reason + '\n' + link.test).join('\n\n')));
+    if (stage.id === 'method' && !p.learning && p.links.length && !p.protocol) {
+      store.project(id, item => freezeStudy(item, { plan: item.links.map(link => link.reason + '\n' + link.test).join('\n\n') }));
       p = store.active;
     }
     const blocker = stageWait(p, stage.id);
@@ -327,13 +317,14 @@ const projectActions = {
     const condition = compatibility(from, to);
     const exception = condition === '接口一致' ? '' : requireText(form.exception, '单位、变量映射或保留条件', 1500);
     p.links.push({ id: newId('link'), from: from.id, to: to.id, reason, test, condition, exception, actor: p.actor, at: now() });
+    if (p.protocol) (p.protocolHistory ??= []).push(p.protocol);
     p.protocol = null;
     invalidate(p, 'method', '学生调整方法连接');
     contribution(p, 'method', '组合「' + from.title + ' → ' + to.title + '」：' + reason + '。验证：' + test);
     addEvent(p, '研究者连接方法', from.title + ' → ' + to.title, 'method');
   },
   freeze(p, form) {
-    freezePlan(p, form.plan);
+    freezeStudy(p, form);
     contribution(p, 'method', '确定验证方案与失败判据：' + p.protocol.plan);
   },
   simulate(p, form) {

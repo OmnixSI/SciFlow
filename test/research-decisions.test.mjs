@@ -118,7 +118,8 @@ test('the archived decision and grouped result must agree with their adopted sou
   assert.equal(stageWait(project, 'archive'), '');
   selected(project, 'archive', {});
   const exported = exportProject(store, project, root);
-  assert.equal(verifyBundle(exported), 9);
+  assert.equal(verifyBundle(exported), 10);
+  assert.ok(fs.existsSync(path.join(exported, "STATE.md")));
 
   const decisionPath = path.join(exported, '内审判断.json');
   const incorrect = JSON.parse(fs.readFileSync(decisionPath, 'utf8'));
