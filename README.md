@@ -2,16 +2,16 @@
 
 SciFlow 是面向 Windows 和 macOS 的本地科研工作台。把文献原文、证据卡、实验数据、稿件与每次修订放在同一个项目里，沿着六个阶段跟踪研究进度与依据。
 
-## 下载 0.5.4
+## 下载
 
-| 系统 | 软件包 | 使用方式 |
+[0.5.4 源码](https://github.com/OmnixSI/SciFlow/tree/v0.5.4)已上线，安装包待发布。当前可下载 0.5.3。
+
+| 系统 | 0.5.3 软件包 | 使用方式 |
 | --- | --- | --- |
-| Windows x64 | [下载便携 EXE](https://github.com/OmnixSI/SciFlow/releases/download/v0.5.4/SciFlow-0.5.4-Windows-x64.exe) | 下载后双击运行 |
-| macOS 13+ · Apple Silicon | [下载 ZIP](https://github.com/OmnixSI/SciFlow/releases/download/v0.5.4/SciFlow-0.5.4-macOS-arm64.zip) | 用系统归档实用工具解压，再打开 SciFlow.app |
+| Windows x64 | [下载便携 EXE](https://github.com/OmnixSI/SciFlow/releases/download/v0.5.3/SciFlow-0.5.3-Windows-x64.exe) | 下载后双击运行 |
+| macOS 13+ · Apple Silicon | [下载 ZIP](https://github.com/OmnixSI/SciFlow/releases/download/v0.5.3/SciFlow-0.5.3-macOS-arm64-preview.zip) | 用系统归档实用工具解压，再打开 SciFlow.app |
 
-Windows 包未作 Authenticode 签名。macOS 包使用临时签名，发布前已检查签名和包结构，尚未做 Apple 公证及 Mac 实机启动测试。更新前可备份本地研究资料。
-
-[发布说明与源码](https://github.com/OmnixSI/SciFlow/releases/tag/v0.5.4) · [SHA-256 校验值](https://github.com/OmnixSI/SciFlow/releases/download/v0.5.4/SHA256SUMS.txt) · [其他版本](https://github.com/OmnixSI/SciFlow/releases)
+[全部版本](https://github.com/OmnixSI/SciFlow/releases)
 
 ## 0.5.4 新功能
 
