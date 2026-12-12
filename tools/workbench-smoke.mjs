@@ -104,6 +104,7 @@ try {
     await until('document.querySelector(".trial-values")');
     await run('document.querySelector(".pilot-card").scrollIntoView({behavior:"instant",block:"center"})');
     await calm(page);
+    assert.deepEqual(await run('[...document.querySelectorAll(".trial-percent")].map(c=>c.innerText)'),['-10%','0%','+10%']);
     await capture('15-pilot');
     const tested=(await action('init')).project.investigations[0].pilots[0];
     assert.deepEqual(tested.checks.map(r=>r.value),[3.6,4,4.4]);

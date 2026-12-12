@@ -134,16 +134,14 @@ export function innovation(ctx) {
     const top='<div class="surface-head">'+row(glyph('bulb')+'<b>创新研讨</b><span>/</span>'+
       '<select aria-label="切换查新计划" data-lab-change="study">'+all().map((s,i)=>option(s.id,'计划 '+(i+1)+' · '+time(s.at),d.id)).join('')+'</select>')+
       row(small('查新计划','labScope',d.id,'clock')+small('新计划','labStudy','','plus'))+'</div>';
-    const assessment=assessor?card('AI 评阅意见 · 待核对','<p>'+e(assessor.advice)+'</p><blockquote>'+e(assessor.counter)+'</blockquote>'+
-      note(assessor.next)+(d.pilots?.length ? note(assessor.pilotDigest ?
-        '评阅依据包含试算第 '+(d.pilots.findIndex(trial=>trial.digest===assessor.pilotDigest)+1)+' 版。':'本次评阅没有附上试算表。'):'')+
+    const assessment=assessor?card('AI 评阅意见 · 待核对',pilot.review(d,a.modelStale)+
       row(assessor.refs.map(k=>small(d.records.find(x=>x.id===k)?.title,'labNeighbour',d.id,'link',false,k)).join('')),
       tag(a.modelStale?'材料已变更':providerNames[assessor.provider],a.modelStale?'amber':'')):'';
     const summary='<div class="research-summary">'+
       '<article><div class="mini-title">'+glyph('plot')+'可行性</div><h3>'+e(a.decision)+'</h3><p>'+e(missing||'研究条件已登记，需本人核对证据边界。')+'</p>'+
       small('查看资源和边界','labCriteria',d.id,'right')+'</article>'+
       '<article><div class="mini-title">'+glyph('flask')+'最小验证</div><h3>'+e(d.endpoint || '确定可量化的主要终点')+'</h3><p>'+
-      e(assessor&&!a.modelStale?assessor.next:d.directions[0]?.pilot)+'</p>'+row(small('参数试算','labTrial',d.id,'plot')+small('与方法专家讨论','labPilot',d.id,'branch'))+'</article></div>';
+      e(pilot.nextStep(d,a.modelStale))+'</p>'+row(small('参数试算','labTrial',d.id,'plot')+small('与方法专家讨论','labPilot',d.id,'branch'))+'</article></div>';
     return top+'<div class="research-pad"><div class="study-heading"><div><div class="mini-title">'+glyph('bulb')+
       e((d.online?'公开索引与本机':'本机范围')+' · '+runState[d.status])+'</div><h1>'+e(d.question)+'</h1>'+
       note('去重后 '+d.records.length+' 条 · 已核读 '+a.checked+' 篇 · 待核 '+a.pending+' 篇 · 未完成 '+a.failures.length+' 项')+

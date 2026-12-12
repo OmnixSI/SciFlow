@@ -57,7 +57,8 @@ export function checkedPilot(study,digest) {
   const current=study.pilots?.at(-1);
   if(!current || !digest || current.digest!==digest) throw new Error('试算版本已变化，请重新核对。');
   const {raw,...data}=calculatePilot(current);
-  if (data.digest!==digest || JSON.stringify(data.checks)!==JSON.stringify(current.checks)) {
+  if (data.digest!==digest || JSON.stringify(data.columns)!==JSON.stringify(current.columns) ||
+      JSON.stringify(data.checks)!==JSON.stringify(current.checks)) {
     throw new Error('试算未通过复算，请核对输入表格和计算式。');
   }
   return data;

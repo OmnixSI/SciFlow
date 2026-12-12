@@ -1,5 +1,10 @@
 // Keep author-defined input, recomputation and advice visibly separate.
+import {deviationPercent,reviewSections} from '../src/pilot-report.mjs';
 const format=n=>String(Number(n.toPrecision(9)));
+const percent=(row,target)=>{
+  const pct=deviationPercent(row.value,target);
+  return pct==null?'—':(pct>0?'+':'')+format(pct)+'%';
+};
 export function pilotTools(ctx,study,model) {
   const {escape:e,field,fieldPair,formDialog,small,save,note,tag,row,card,time}=ctx;
 
@@ -22,7 +27,7 @@ export function pilotTools(ctx,study,model) {
   }
 
   function table(trial) {
-    const titles=[...trial.columns,'计算值','偏差','核对'];
+    const titles=[...trial.columns,'计算值','偏差','相对偏差','核对'];
     const numeric=n=>'<td title="'+e(String(n))+'">'+e(format(n))+'</td>';
     return '<h3>'+e(trial.title)+'</h3>'+
       '<div class="pilot-rule"><code>'+e(trial.formula)+'</code><strong>预测　'+e(format(trial.expected))+
@@ -30,7 +35,9 @@ export function pilotTools(ctx,study,model) {
       '<div class="matrix-scroll"><table class="nearby trial-values"><thead><tr>'+
       titles.map(t=>'<th scope="col">'+e(t)+'</th>').join('')+'</tr></thead><tbody>'+
       trial.checks.map(c=>'<tr>'+c.inputs.map(numeric).join('')+numeric(c.value)+numeric(c.delta)+
+        '<td class="trial-percent">'+e(percent(c,trial.expected))+'</td>'+
         '<td>'+tag(c.outside?'超出':'范围内',c.outside?'amber':'green')+'</td></tr>').join('')+'</tbody></table></div>'+
+      note(trial.expected===0?'预测值为零，相对偏差无定义。按绝对容差核对。':'相对偏差 = (计算值 − 预测值) ÷ |预测值| × 100%。按绝对容差核对。')+
       note('本机公式试算 · '+time(trial.at)+' · SHA-256 '+trial.digest.slice(0,16)+'…');
   }
   function panel(d) {
@@ -42,5 +49,33 @@ export function pilotTools(ctx,study,model) {
       (previous.length?'<details><summary>查看先前版本 · '+previous.length+'</summary>'+previous.map(table).join('')+'</details>':''),
       tag(t.checks.length+' 组 · '+t.checks.filter(c=>c.outside).length+' 组超出','amber'),'pilot-card');
   }
-  return {panel,actions:{labTrial:entry,labTrialAdvice:(id,digest)=>model(id,true,digest)}};
+  function review(d,stale) {
+    const a=d.assessment;
+    if(!a) return '';
+    const {visible,inspect}=reviewSections(a);
+    const version=d.pilots?.findIndex(t=>t.digest===a.pilotDigest)??-1;
+    const trial=d.pilots?.[version];
+    const paragraph=x=>'<div class="trial-comment"><strong>'+e(x.label)+'</strong><p>'+e(x.text)+'</p></div>';
+    const modelText=visible.map(paragraph).join('')+
+      (inspect.length?'<details class="trial-unverified"><summary>AI 原话含数值，展开核对 · '+inspect.length+' 项</summary>'+
+        note('这些数值未通过公式核验。请逐项对照本机试算，确认单位、分母与范围。')+
+        inspect.map(paragraph).join('')+'</details>':'');
+    const report=trial ? '<div class="trial-summary"><strong>本机试算 · 第 '+(version+1)+' 版　'+
+      trial.checks.filter(c=>c.outside).length+' / '+trial.checks.length+' 组超出容差</strong>'+
+      '<div class="trial-badges">'+trial.checks.map((c,i)=>'<span>第 '+(i+1)+' 组　<b>'+e(format(c.value))+
+        '</b>　'+e(percent(c,trial.expected))+'</span>').join('')+'</div></div>' :
+      (a.pilotDigest ? note('找不到本次评阅使用的试算版本，请重新核对。') :
+        d.pilots?.length?note('本次评阅没有附上试算表。'):'');
+    const body=report+modelText;
+    return stale?'<details class="trial-unverified"><summary>材料已变更，查看旧版评阅</summary>'+body+'</details>':body;
+  }
+
+  function nextStep(d,stale) {
+    const t=d.pilots?.at(-1);
+    if(t) return '本机试算第 '+d.pilots.length+' 版，共 '+t.checks.length+' 组，'+
+      t.checks.filter(c=>c.outside).length+' 组超出容差。';
+    const next=!stale && !d.assessment?.pilotDigest && d.assessment?.next;
+    return next?'AI 建议，待核对 · '+next:d.directions[0]?.pilot;
+  }
+  return {panel,review,nextStep,actions:{labTrial:entry,labTrialAdvice:(id,digest)=>model(id,true,digest)}};
 }

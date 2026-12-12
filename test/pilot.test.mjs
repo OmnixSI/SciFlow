@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {newProject} from '../src/domain.mjs';
 import {calculatePilot, checkedPilot} from '../src/pilot.mjs';
 import {addPilot, designStudy, studyPayload, analysisFor} from '../src/innovation.mjs';
+import {deviationPercent, pilotForReview, reviewSections} from '../src/pilot-report.mjs';
+import {pilotTools} from '../ui/pilot.mjs';
 import {readWork} from '../src/workbench.mjs';
 
 const base = {
@@ -56,4 +58,49 @@ test('a trial is versioned, can be included by digest and never silently changes
   assert.equal(p.datasets.length,0);
   d.pilots[1].checks[0].value=99;
   assert.throws(()=>checkedPilot(d,second.digest),/复算/);
+});
+
+test('percentage deviations use the absolute target, handle zeros and overflow, and leave the signed pilot intact',()=>{
+  const pilot=calculatePilot(base);
+  const data=pilotForReview(checkedPilot({pilots:[pilot]},pilot.digest));
+  assert.deepEqual(data.checks.map(c=>c.deviationPercent),[-10,0,10]);
+  assert.equal(pilot.checks[0].deviationPercent,undefined);
+  assert.equal(data.digest,pilot.digest);
+  assert.equal(deviationPercent(-2,-4),50);
+  assert.equal(deviationPercent(4,0),null);
+  assert.equal(deviationPercent(0,-0),null);
+  assert.equal(deviationPercent(Number.MAX_VALUE,Number.MIN_VALUE),null);
+  assert.equal(deviationPercent(-Number.MAX_VALUE,Number.MAX_VALUE),-200);
+  assert.equal(deviationPercent(NaN,1),null);
+  assert.throws(()=>checkedPilot({pilots:[{...pilot,columns:['a','b','c']}]},pilot.digest),/复算/);
+});
+
+test('a model percentage mistake cannot overwrite the independent results or appear in a summary as an observation',()=>{
+  const trial=calculatePilot(base);
+  const assessment={pilotDigest:trial.digest,advice:'动压比偏离 -3.99% 和 +4.00%。',counter:'缺少实测验证。',next:'试加 ±8.0% 扰动 <img>'};
+  const sections=reviewSections(assessment);
+  assert.deepEqual(sections.inspect.map(x=>x.key),['advice','next']);
+  assert.deepEqual(sections.visible.map(x=>x.key),['counter']);
+  const d={assessment,pilots:[trial]};
+  const ui=pilotTools({escape:s=>String(s).replaceAll('<','&lt;'),note:s=>s});
+  const html=ui.review(d,false), at=html.indexOf('<details');
+  assert.ok(at>0);
+  assert.match(html.slice(0,at),/2 \/ 3 组超出容差/);
+  assert.match(html.slice(0,at),/-10%.*\+10%/);
+  assert.match(html.slice(0,at),/缺少实测验证/);
+  assert.doesNotMatch(html.slice(0,at),/3\.99%|4\.00%|8\.0%/);
+  assert.match(html.slice(at),/-3\.99%/);
+  assert.doesNotMatch(html,/<img|<details[^>]*\bopen\b/);
+  assert.doesNotMatch(ui.nextStep(d,false),/8\.0%/);
+  assert.match(ui.review(d,true),/^<details[^>]*><summary>材料已变更/);
+  assert.deepEqual(reviewSections({...assessment,advice:'高出百分之十',counter:'两倍',next:'约４０％'}).visible,[]);
+  assert.equal(reviewSections({...assessment,pilotDigest:''}).visible.length,3);
+});
+
+test('an earlier model review identifies its own trial even after the author changes the prediction',()=>{
+  const before=calculatePilot(base),after=calculatePilot({...base,expected:0});
+  const d={pilots:[before,after],assessment:{pilotDigest:before.digest,advice:'请验证。'}};
+  const ui=pilotTools({escape:String,note:String});
+  assert.match(ui.review(d,true),/本机试算 · 第 1 版.*-10%/);
+  assert.match(ui.nextStep(d,true),/第 2 版.*3 组超出容差/);
 });

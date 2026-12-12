@@ -592,5 +592,14 @@ canvas.file-figure,#chart { cursor:crosshair; }
 .pilot-rule code { white-space:pre-wrap; overflow-wrap:anywhere; }
 .pilot-card .trial-values { font-variant-numeric:tabular-nums; }
 .pilot-card .trial-values td,.pilot-card .trial-values th { text-align:right; width:auto; white-space:nowrap; }
-.pilot-card .trial-values td:nth-last-child(3) { color:var(--accent-dark); font-weight:700; }
+.pilot-card .trial-values td:nth-last-child(4) { color:var(--accent-dark); font-weight:700; }
 .pilot-card details { margin-top:15px; }
+
+.trial-summary { margin:14px 0; padding:15px 16px; border-radius:14px; background:var(--faint); font-size:14px; line-height:1.6; }
+.trial-badges { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; font-size:13px; font-variant-numeric:tabular-nums; }
+.trial-badges span { padding:5px 11px; border:1px solid var(--line); background:var(--paper); border-radius:10px; overflow-wrap:anywhere; }
+.trial-badges b { color:var(--accent-dark); }
+.trial-comment { margin:14px 0; font-size:14px; line-height:1.7; overflow-wrap:anywhere; }
+.trial-comment p { margin:3px 0; white-space:pre-wrap; }
+.trial-unverified { margin:12px 0; border:1px solid var(--line); border-radius:12px; padding:12px; font-size:14px; }
+.trial-unverified > summary { font-weight:600; color:var(--accent-dark); cursor:pointer; }

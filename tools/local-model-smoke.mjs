@@ -163,6 +163,9 @@ try {
     assert.equal(review.project.evidence.length,1);
     console.log(JSON.stringify(advice));
     await run('[...document.querySelectorAll("h2")].find(x=>x.innerText.includes("AI 评阅意见")).scrollIntoView({behavior:"instant",block:"center"})');
+    assert.deepEqual(await run('[...document.querySelectorAll(".trial-percent")].map(c=>c.innerText)'),['-10%','0%','+10%']);
+    assert.equal(await run('document.querySelector(".trial-summary")?.innerText.includes("2 / 3 组超出容差")'),true);
+    assert.equal(await run('document.querySelectorAll(".trial-unverified[open]").length'),0);
     await capture('model-advice');
     await run('document.querySelector(".study-heading").scrollIntoView({behavior:"instant",block:"center"})');
     await click('[data-island=expand]');
