@@ -1,0 +1,2 @@
+a993f8b3db455ed586eeb98e83f4dc1acffba527c910cc0318b7fe8a747acaf9  SciFlow-0.5.4-Windows-x64.exe
+a8639827a429932440a52fb74f96ede8eb0c67e4a9689fdb4cf0c29df126fb95  SciFlow-0.5.4-macOS-arm64.zip
