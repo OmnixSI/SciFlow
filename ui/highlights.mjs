@@ -1,3 +1,4 @@
+import { currentCards, currentDatasets } from '../src/revisions.mjs';
 import { sectionNames } from '../src/flow.mjs';
 import { glyph } from './glyphs.mjs';
 
@@ -226,14 +227,19 @@ export function highlights(ctx) {
       if (!pick) throw new Error('请重新划选原句。');
       await save('relink',{...pick,id});modal.close();
     },
-    labRevision:id=>{
-      const collection=[ctx.p.datasets,ctx.p.evidence].find(items=>items.some(x=>x.id===id));
-      const choices=collection.filter(x=>x.id!==id&&!ctx.p.revisions?.some(r=>r.previous===x.id)).map(x=>[x.id,(x.title||x.name)+' · '+x.id]);
+    labRevision:async id=>{
+      const impact=await read('revisionImpact',{id});
+      const collection=ctx.p.datasets.some(x=>x.id===id)?currentDatasets(ctx.p):currentCards(ctx.p);
+      const choices=collection.filter(x=>!impact.materials.includes(x.id)&&!ctx.p.revisions?.some(r=>r.next===x.id)).map(x=>[x.id,(x.title||x.name)+' · '+x.id]);
       if (!choices.length) throw new Error('请先登记另一份同类型的新材料。');
-      const linked=(ctx.p.clips??[]).filter(c=>(c.datasetId||c.ref.id)===id);
-      formDialog('标明新版本',note('影响 '+linked.length+' 条高亮。旧材料保留，相关证据需重新核对。')+
+      const needs=impact.stages.map(s=>ctx.stageOf(s).short);
+      formDialog('标明新版本',note('旧版和已生成的产物会保留，更新前请检查引用范围。')+
+        '<div class="row wrap">'+tag(impact.clips.length+' 条高亮')+tag(impact.figures.length+' 张图')+
+        tag((impact.materials.length-1)+' 份派生数据')+tag(impact.discussions.length+' 次讨论')+'</div>'+
+        note('影响稿段　'+(impact.sections.map(s=>sectionNames[s]).join('、')||'无'))+
+        note(needs.length?'直接引用　'+needs.join('、')+'。从'+needs[0]+'开始复核后续交接。':'没有已采用的阶段直接使用这份材料。')+
         field('next','取代当前版本的材料','',{choices})+field('reason','修正内容与原因','',{required:true,area:true}),
-        f=>save('revision',{id,...f}),{submit:'标明并检查影响'});
+        f=>save('revision',{id,impact:impact.checksum,...f}),{submit:'确认更新版本'});
     },
   };
   return { list,actions,showSource,passageButtons,reset(){removePopup();savedSelection=null;} };

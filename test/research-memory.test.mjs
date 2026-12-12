@@ -6,8 +6,12 @@ import path from 'node:path';
 import { Store } from '../src/store.mjs';
 import { demoProject } from '../src/files.mjs';
 import { addArtifact, addSession, computeFigure, hash, saveDraft } from '../src/domain.mjs';
+import { currentDatasets } from '../src/revisions.mjs';
+import { archiveSnapshot, stateMarkdown } from '../src/handoff.mjs';
+import { addressedExperts } from '../src/expert-roles.mjs';
+import { exhibitArtifacts } from '../src/publication-links.mjs';
 import { readSource, sourcePage } from '../src/sources.mjs';
-import { addClip, clipImpact, reviewClip, linkPassage, clipStatus, relinkClip, markRevision } from '../src/clips.mjs';
+import { addClip, clipImpact, reviewClip, linkPassage, clipStatus, relinkClip, markRevision, revisionImpact } from '../src/clips.mjs';
 
 function fixture(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sciflow-clips-'));
@@ -119,4 +123,83 @@ test('source reader preserves page and position and rejects a text selection spa
   markRevision(p,old.id,later.id,'新增观测');
   assert.equal(clipStatus(p,c),'saved');
   assert.throws(()=>markRevision(p,later.id,old.id,'循环'),/循环|已有|版本/);
+});
+
+test('a replaced input follows derived columns and figures while unrelated clips, drafts and decisions survive', async t => {
+  const { p, store, a } = fixture(t);
+  const src = p.datasets[0];
+  const alt = { ...src, id:'replacement', digest:hash('new-condition') };
+  const other = { ...src, id:'unrelated' };
+  const calc = { ...src, id:'derived', calculation:{ inputId:src.id } };
+  const calc2 = { ...src, id:'final', calculation:{ inputId:calc.id } };
+  p.datasets.push(alt, other, calc2, calc);
+  p.selected.figure = a.id;
+  saveDraft(p,{ sections:[{key:'results',text:'原数据。',refs:[a.id]},{key:'discussion',text:'留出组。'}] });
+  const paper=addArtifact(p,addSession(p,'writing','当前报告'),{inputs:[{id:a.id}],provider:'local',
+    body:{title:'稿件',summary:'已核对',draft:p.draft}});
+  p.selected.writing=paper.id;
+  const clip = async d => {
+    const s = await readSource(store,p,{kind:'row',id:d.id,row:2});
+    return addClip(p,s,{type:'result',quote:s.text});
+  };
+  const stable = await clip(other);
+  const c = await clip(calc2);
+  reviewClip(p,{id:c.id,status:'adopted',claim:'该点可复现',reason:'比对原始行'});
+  linkPassage(p,{clipId:c.id,section:'results',quote:'原数据。'});
+  const preview = revisionImpact(p,src.id);
+  assert.deepEqual(preview.materials,[src.id,calc.id,calc2.id]);
+  assert.deepEqual(preview.sections,['results']);
+  assert.deepEqual(preview.figures,[a.id]);
+  assert.throws(()=>markRevision(p,src.id,calc.id,'循环'),/派生/);
+  assert.equal(p.revisions.length,0);
+  p.discussions = [{id:'check',references:[{clipId:c.id}]}];
+  assert.throws(()=>markRevision(p,src.id,alt.id,'重新标定',preview.checksum),/影响范围/);
+  const impact = markRevision(p,src.id,alt.id,'重新标定',revisionImpact(p,src.id).checksum);
+  assert.deepEqual(impact.discussions,['check']);
+  assert.equal(p.selected.figure,undefined);
+  assert.equal(p.plot,null);
+  assert.equal(p.draft.stale,true);
+  assert.equal(p.draft.sections.find(s=>s.key==='discussion').text,'留出组。');
+  assert.equal(clipStatus(p,c),'stale');
+  assert.equal(clipStatus(p,stable),'saved');
+  assert.match(stateMarkdown(p),/本人采用 0 条/);
+  assert.deepEqual(currentDatasets(p).map(d=>d.id),['replacement','unrelated']);
+  p.selected.figure=a.id;
+  assert.throws(()=>exhibitArtifacts(p),/主图/);
+  delete p.selected.figure;
+  const corrected={...calc2,id:'v2',calculation:{inputId:alt.id}};
+  p.datasets.push(corrected);
+  markRevision(p,calc2.id,corrected.id,'重新运行计算式');
+  const source=await readSource(store,p,{kind:'row',id:corrected.id,row:2});
+  relinkClip(p,c.id,source);
+  assert.equal(clipStatus(p,c),'saved');
+  assert.equal(c.history[0].ref.id,calc2.id);
+});
+
+test('new versions of unused CSVs preserve the active graph, manual approvals and reversibility', t=>{
+  const {p,a}=fixture(t);
+  p.selected.figure=a.id;
+  p.datasets.push({id:'A',name:'A.csv'}, {id:'B',name:'B.csv'});
+  const before=structuredClone(p.selected);
+  const impact=markRevision(p,'A','B','更新附表');
+  assert.deepEqual(impact.stages,[]);
+  assert.deepEqual(p.selected,before);
+  assert.equal(exhibitArtifacts(p)[0].id,a.id);
+});
+
+test('expert addresses are explicit and private copies cannot leak through the archive thread', t=>{
+  const {p,a}=fixture(t);
+  assert.deepEqual(addressedExperts('＠数值复核 @反证审查 @数值复核：核对 a@example.com'),
+    {roles:['data','skeptic'],question:'核对 a@example.com'});
+  assert.deepEqual(addressedExperts('我的疑问 @数值复核').roles,[]);
+  assert.deepEqual(addressedExperts('@database').roles,[]);
+  const session=p.sessions[0];
+  const privateCopy=addArtifact(p,session,{inputs:[],provider:'local',request:'私下讨论的原句',
+    body:{summary:'未采纳的分支',discussionId:'discussion-1'}});
+  const other=addSession(p,'figure','下一回合',session.id,'summary');
+  const snapshot=archiveSnapshot(p);
+  assert.ok(snapshot.artifacts.find(x=>x.id===a.id));
+  assert.equal(snapshot.sessions.find(s=>s.id===other.id).inherited,null);
+  assert.doesNotMatch(JSON.stringify(snapshot),/私下讨论的原句|未采纳的分支/);
+  assert.ok(p.artifacts.find(x=>x.id===privateCopy.id));
 });

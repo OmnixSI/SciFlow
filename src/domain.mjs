@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
+import { currentDatasets, currentCards } from './revisions.mjs';
 import { stages, sectionNames, sourceNames } from './flow.mjs';
 
 export const newId = prefix => prefix + '-' + randomUUID().replaceAll('-', '').slice(0, 12);
@@ -104,11 +105,13 @@ export function adopt(project, id) {
 }
 
 export function basis(p, stage) {
+  const evidence = currentCards(p);
+  const datasets = currentDatasets(p);
   const data = {
-    topic: [p.route, p.question, p.scope, p.hypothesis, p.t5, p.searchPlan, p.searches, p.papers, p.evidence, p.topicNote],
-    method: [p.methods, p.links, p.protocol, p.datasets.map(({ id, kind, digest, description }) => ({ id, kind, digest, description }))],
-    figure: [p.plot, p.datasets.map(({ id, digest }) => ({ id, digest }))],
-    writing: [p.journal, p.journalGuide, p.evidence],
+    topic: [p.route, p.question, p.scope, p.hypothesis, p.t5, p.searchPlan, p.searches, p.papers, evidence, p.topicNote],
+    method: [p.methods, p.links, p.protocol, datasets.map(({ id, kind, digest, description }) => ({ id, kind, digest, description }))],
+    figure: [p.plot, datasets.map(({ id, digest }) => ({ id, digest }))],
+    writing: [p.journal, p.journalGuide, evidence],
     review: [p.draft, p.comments],
     archive: [p.submission, p.comments, p.contributions],
   };
@@ -251,7 +254,7 @@ export function inspectDraft(project, draft = project.draft) {
   if (!draft) return [{ severity: '待补', section: '', text: '先生成一份可编辑稿件。' }];
   const issues = [];
   const figure = selectedArtifact(project, 'figure');
-  const known = new Set([...project.evidence.map(item => item.id), ...currentInputs(project, 'writing').map(item => item.id)]);
+  const known = new Set([...currentCards(project).map(item => item.id), ...currentInputs(project, 'writing').map(item => item.id)]);
   const result = draft.sections.find(part => part.key === 'results');
   if (!figure || !result?.refs.includes(figure?.id)) issues.push({ severity: '待补', section: 'results', text: '结果段需要关联当前图件版本。' });
   if (!project.journal || !project.journalGuide) issues.push({ severity: '待核', section: '', text: '补充目标期刊和作者指南，后续再确认版式。' });

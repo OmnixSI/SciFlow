@@ -8,3 +8,21 @@ export const expertRoles = {
   writer: { name: '论文写作', icon: 'pen', intent: '以问题、缺口、方法和最强结果组织句子，叙述与证据强度一致，列出可回查的来源。' },
   skeptic: { name: '反证审查', icon: 'review', intent: '独立检验替代解释与反例，提出能推翻当前主张的最小实验。' },
 };
+
+// Match only leading mentions. Quoted notes and email addresses inside the
+// question stay part of the text, and the consent screen is always required.
+export function addressedExperts(input) {
+  let question = String(input ?? '').trim();
+  const roles = new Set();
+  while (/^[@＠]/u.test(question)) {
+    const rest = question.slice(1).trimStart();
+    const match = Object.entries(expertRoles).find(([role, expert]) =>
+      rest.startsWith(expert.name) || (rest.startsWith(role) && !/[a-zA-Z]/.test(rest[role.length] ?? '')));
+    if (!match) break;
+    const [role, expert] = match;
+    roles.add(role);
+    question = rest.slice(rest.startsWith(expert.name) ? expert.name.length : role.length)
+      .replace(/^[，、,:：\s]+/u, '');
+  }
+  return { question, roles: [...roles] };
+}

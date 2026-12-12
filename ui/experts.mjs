@@ -1,4 +1,4 @@
-import { expertRoles } from '../src/expert-roles.mjs';
+import { expertRoles, addressedExperts } from '../src/expert-roles.mjs';
 import { providerNames, stages } from '../src/flow.mjs';
 import { glyph } from './glyphs.mjs';
 import { messageBody } from './message-body.mjs';
@@ -18,10 +18,11 @@ export function experts(ctx) {
     const p=ctx.p;
     const stage=options.stage||selectStage();
     const s=activeSession(stage);
-    const roles=options.roles || ['reader','skeptic'];
+    const addressed=addressedExperts(options.question ?? document.querySelector('#chat-input')?.value);
+    const roles=options.roles || (addressed.roles.length?addressed.roles:['reader','skeptic']);
     const cards=p.evidence.filter(c=>c.excerpt&&!p.revisions?.some(x=>x.previous===c.id));
     const clips=(p.clips??[]).filter(c=>!['stale','withdrawn'].includes(ctx.data.research.clips[c.id]));
-    const text=options.question ?? document.querySelector('#chat-input')?.value.trim() ?? '';
+    const text=addressed.question;
     const choices=Object.entries(expertRoles).map(([role,r])=>
       '<label class="expert-option"><input type="checkbox" name="role-'+role+'"'+(roles.includes(role)?' checked':'')+'>'+
       glyph(r.icon)+'<b>'+r.name+'</b><small>'+e(r.intent)+'</small></label>').join('');

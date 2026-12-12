@@ -101,7 +101,7 @@ export function route(ctx) {
       content(1,'负责人 · '+e(p.actor),'<h3>'+s.title+'</h3>'+row(tag(a?p.selected[id]===a.id?'当前采用':'历史版本':wait?'待准备':'可执行'))+
         note(s.text))+
       content(2,'关联产物',a?'<h3>'+e(a.body.title)+'</h3>'+note(a.body.summary.slice(0,300))+
-        '<code>'+e(a.checksum)+'</code>'+row(small('查看产物','labViewProduct',a.id,'folder')+
+        '<details><summary>SHA-256　<code>'+e(a.checksum.slice(0,12))+'…</code></summary><code>'+e(a.checksum)+'</code></details>'+row(small('查看产物','labViewProduct',a.id,'folder')+
           a.inputs.map(x=>small('上游 · '+stageOf(x.stage).short,'labOrigin',x.id,'link')).join('')):note(wait||'等待生成成果。'))+
       content(3,'任务与工具',note(message?.request||s.text)+
         (a?tag(providerNames[a.provider]||a.provider):'')+
@@ -122,10 +122,14 @@ export function route(ctx) {
       map.classList.toggle('is-tracing',!!element);
       for(const w of wires) w.classList.toggle('trace',w===element);
     }
+    if (!wires.some(w=>w.dataset.key===ui.routeLock)) delete ui.routeLock;
     for(const wire of wires) {
       const clear=()=>{if (!ui.routeLock) focus(null);};
-      wire.onmouseenter=wire.onfocusin=()=>{if(!ui.routeLock)focus(wire);};
-      wire.onmouseleave=wire.onfocusout=clear;
+      const trace=()=>{if(!ui.routeLock)focus(wire);};
+      wire.addEventListener('mouseenter',trace);
+      wire.addEventListener('focusin',trace);
+      wire.addEventListener('mouseleave',clear);
+      wire.addEventListener('focusout',clear);
       wire.onclick=()=>{ui.routeLock=wire.dataset.key;focus(wire);};
       if(ui.routeLock===wire.dataset.key) focus(wire);
     }

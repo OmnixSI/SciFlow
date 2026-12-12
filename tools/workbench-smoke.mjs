@@ -47,8 +47,10 @@ try {
     await until('document.querySelector("#app").classList.contains("folded")');
     await click(button('labFold'));
     await click(nav('conversation'));
-    await click(button('labPlan'));
-    await input(page,'question','恒密度下，风速加倍时如何核对动压的增幅？');
+    await run('(()=>{const box=document.querySelector("#chat-input");box.value="@原文核对 @反证审查 恒密度下，风速加倍时如何核对动压的增幅？";box.dispatchEvent(new Event("input",{bubbles:true}));box.form.requestSubmit();})()');
+    await until(dialog+'.querySelector("[name=question]")');
+    assert.equal(await run(dialog+'.querySelector("[name=question]").value'),'恒密度下，风速加倍时如何核对动压的增幅？');
+    assert.deepEqual(await run('[...'+dialog+'.querySelectorAll("[name^=role-]:checked")].map(x=>x.name)'),['role-reader','role-skeptic']);
     await click('#dialog input[name^=card-]');
     await calm(page);
     await capture('11-consent');

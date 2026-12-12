@@ -41,6 +41,9 @@ test('three offline rounds rank evidence, preserve boundaries, require human com
   assert.ok(report.directions.length>=2);
   const pick=report.records[0];
   const form={id:report.id,recordId:pick.id,object:'已有',approach:'不同',metric:'未说明',result:'部分增量',reason:'研究对象相同，留出策略不同。'};
+  assert.throws(()=>scoreRecord(store.active,{...form,metric:'未读到'}),/未读到/);
+  assert.throws(()=>scoreRecord(store.active,{...form,result:'本轮未见相同设计'}),/差异/);
+  assert.throws(()=>scoreRecord(store.active,{...form,approach:'已有',metric:'已有'}),/差异/);
   scoreRecord(store.active,form);
   assert.equal(analysisFor(store.active,report).novelty,'部分增量');
   assert.throws(()=>acceptDirection(store.active,{id:d.id,directionId:report.directions[0].id}),/本人/);

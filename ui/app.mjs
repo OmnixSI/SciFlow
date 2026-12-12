@@ -1,3 +1,4 @@
+import { currentDatasets } from '../src/revisions.mjs';
 import { workspaceShell } from './shell-actions.mjs';
 import { workbench } from './workbench.mjs';
 import { literatureAtlas, researchJourney } from './literature-atlas.mjs';
@@ -785,7 +786,7 @@ function changeLink(p) {
 }
 
 function changePlot(p, comparison = false) {
-  const datasets = p.datasets.filter(item => item.numeric.length >= 2);
+  const datasets = currentDatasets(p).filter(item => item.numeric.length >= 2);
   if (!datasets.length) throw new Error('先登记至少含两个数值列的 CSV。');
   const dataset = datasets.find(item => item.id === ui.plotData) ?? datasets.find(item => item.id === p.plot?.dataId) ?? datasets[0];
   ui.plotData='';
@@ -819,7 +820,7 @@ function changePlot(p, comparison = false) {
 }
 
 function changeDerivation(p) {
-  const datasets = p.datasets.filter(item => item.numeric.length);
+  const datasets = currentDatasets(p).filter(item => item.numeric.length);
   if (!datasets.length) throw new Error('先登记含数值列的原始 CSV。');
   const dataset = datasets.at(-1);
   const columnOptions = ds => ds.numeric.map(name => [name, name]);

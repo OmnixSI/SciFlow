@@ -11,6 +11,7 @@ import { indexExport } from './library.mjs';
 import { freezeStudy } from './learning.mjs';
 import { Store, writeAtomic } from './store.mjs';
 import { stages, providerNames, sectionNames, sourceNames } from './flow.mjs';
+import { currentCards, currentDatasets } from './revisions.mjs';
 import { addArtifact, addEvent, addSession, adopt, basis, clean, compatibility, currentInputs, hash, invalidate,
   newId, newProject, now, pythonScript, requireText, selectedArtifact } from './domain.mjs';
 import { catalog, chooseSkill, installSkill, listSkills, skillSource } from './modules.mjs';
@@ -138,7 +139,7 @@ function mergeData(project, data) {
     throw new Error('这一版 CSV 已登记在同一数据类型下。');
   }
   project.datasets.push(data);
-  invalidate(project, 'method', '数据版本更新');
+  // Import is additive. The selected protocol stays frozen until the new file is used.
   addEvent(project, sourceNames[data.kind] + ' CSV 已登记', data.name + ' · ' + data.count + ' 行', 'method');
 }
 
@@ -342,10 +343,10 @@ const projectActions = {
       y: 'deflection_mm', yUnit: 'mm', mark: 'line' });
   },
   derive(p, form) {
-    const input = p.datasets.find(item => item.id === form.dataId);
+    const input = currentDatasets(p).find(item => item.id === form.dataId);
     if (!input || !input.numeric.includes(form.x)) throw new Error('请选择输入数据和显式横轴。');
     const unit = requireText(form.unit, '结果列单位（无量纲请注明）', 40);
-    const evidence = p.evidence.find(item => item.id === form.evidenceId);
+    const evidence = currentCards(p).find(item => item.id === form.evidenceId);
     if (form.evidenceId && !evidence) throw new Error('计算式所引用的证据卡已经不存在。');
     const result = calculateColumn(store.getBlob(input.digest).toString('utf8'), form);
     if (result.used.some(column => !input.numeric.includes(column))) throw new Error('计算式引用的列须含有效数值。');
@@ -364,7 +365,7 @@ const projectActions = {
     return (existing ?? data).id;
   },
   plot(p, form) {
-    const data = p.datasets.find(item => item.id === form.dataId);
+    const data = currentDatasets(p).find(item => item.id === form.dataId);
     if (!data || !data.numeric.includes(form.x) || !data.numeric.includes(form.y) || form.x === form.y) {
       throw new Error('请选择两个不同的数值列。');
     }
@@ -375,7 +376,9 @@ const projectActions = {
     }
     p.plot = { dataId: form.dataId, x: form.x, y: form.y, mark, ...(compareY ? { compareY } : {}),
       xUnit: clean(form.xUnit, 40), yUnit: clean(form.yUnit, 40) };
-    invalidate(p, 'figure', '绘图配置修改');
+    const refs = selectedArtifact(p, 'method')?.body.datasetRefs;
+    const newInput = refs && !refs.some(x => x.id === data.id && x.digest === data.digest);
+    invalidate(p, newInput ? 'method' : 'figure', newInput ? '采用了新数据，请更新方法交接' : '绘图配置修改');
   },
   compare(p, form) {
     const minGroup = Number(form.minGroup);
@@ -744,7 +747,7 @@ async function dispatch(action, form, owner) {
           card.doi = paper.doi;
         }
         p.evidence.push(card);
-        invalidate(p, 'topic', '新增证据卡');
+        if (p.guidedReview) invalidate(p, 'topic', '证据池变更，请重新确认筛选范围');
         addEvent(p, '记录原文证据', card.title + ' · ' + card.locator, 'topic');
         return true;
       });

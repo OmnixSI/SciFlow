@@ -1,4 +1,5 @@
 import { addEvent, clean, hash, invalidate, newId, now, requireText } from './domain.mjs';
+import { currentCards } from './revisions.mjs';
 import { registerPapers } from './reading.mjs';
 import { askProvider } from './providers.mjs';
 import { combineNeighbours, localNeighbours, queryIndex, evidenceDigest } from './literature-index.mjs';
@@ -130,7 +131,8 @@ export async function runInvestigation(store,projectId,id,options,io,signal) {
 }
 
 function evidenceFor(p,r) {
-  const c=p.evidence.find(card=>card.id===r.evidenceId || (r.paperId && card.paperId===r.paperId) ||
+  const cards=currentCards(p);
+  const c=cards.find(card=>card.id===r.evidenceId) || cards.find(card=>(r.paperId && card.paperId===r.paperId) ||
     (card.doi && r.doi && card.doi.toLowerCase()===r.doi.toLowerCase()));
   if(!c?.locator || !c.excerpt || p.revisions?.some(x=>x.previous===c.id) ||
     p.papers.some(x=>x.id===c.paperId && x.status==='排除')) return null;
@@ -148,6 +150,11 @@ export function scoreRecord(p,form) {
   if(!['高度重合','部分增量','本轮未见相同设计','资料不足'].includes(form.result)) throw new Error('请记录与原文的差异。');
   if(form.result==='高度重合' && ![form.object,form.approach,form.metric].every(x=>x==='已有')) {
     throw new Error('确认高度重合前，请核对研究对象、方法与指标是否均已覆盖。');
+  }
+  const checks=[form.object,form.approach,form.metric];
+  if(['本轮未见相同设计','部分增量'].includes(form.result) && (!checks.includes('不同') ||
+      checks.includes('未读到') || (form.result==='本轮未见相同设计' && checks.includes('未说明')))) {
+    throw new Error('请列出原文中可核对的差异。关键内容未读到时请选“资料不足”。');
   }
   const entry={ id:newId('comparison'),recordId:r.id,object:form.object,approach:form.approach,metric:form.metric,
     result:form.result,reason:requireText(form.reason,'对照依据与适用范围',1800),at:now(),actor:p.actor,
@@ -169,8 +176,10 @@ export function analysisFor(p,d) {
   const checked=records.filter(row=>row.review);
   const findings=checked.map(r=>r.review.result);
   const pending=records.length-checked.length;
+  const complete=[1,2,3].every(round=>latest.some(x=>x.index!=='本机' && x.round===round && x.status==='done'))
+    && latest.some(x=>x.index==='cites' && x.status==='done');
   const novelty=findings.includes('高度重合')?'高度重合':findings.includes('部分增量')?'部分增量':
-    !pending && d.online && d.status==='done' && !failures.length && findings.length &&
+    complete && !pending && d.online && d.status==='done' && !failures.length && findings.length &&
       findings.every(x=>x==='本轮未见相同设计')?'本轮未见相同设计':'资料不足';
   const criteria=[
     ['数据授权',d.rights==='available',d.rights==='missing'?'尚未获得授权':'先确认采集、分析和公开范围'],
@@ -180,13 +189,13 @@ export function analysisFor(p,d) {
     ['设备与方法',!!d.resources,'确认设备、算力和所需技能'],
     ['工期与费用',!!d.time,'用一次小试估算耗时和费用'],
     ['风险与伦理',!!d.risks,'核对隐私、伦理许可和失败风险'],
-    ['检索覆盖',d.online && d.status==='done' && !failures.length && checked.length>0 && !pending,'补查失败的来源并核读题录'],
+    ['检索覆盖',complete && d.online && d.status==='done' && !failures.length && checked.length>0 && !pending,'补查失败的来源并核读题录'],
   ].map(([title,ok,next])=>({title,ok,next}));
   const decision=d.rights==='missing'||!d.endpoint||!d.data?'先补条件':novelty==='高度重合'?'调整研究问题':
     criteria.every(x=>x.ok) && novelty!=='资料不足'?'建议立项':'先做小试';
   const fingerprint=hash(JSON.stringify([scopeOf(d),records,d.log.length,d.directions]));
   return {novelty,decision,criteria,failures,records,pending,checked:checked.length, fingerprint,
-    noCitationSeed:d.online && !d.log.some(x=>x.index==='cites'),modelStale:!!d.assessment && d.assessment.version!==fingerprint};
+    noCitationSeed:d.online && !latest.some(x=>x.index==='cites' && x.status==='done'),modelStale:!!d.assessment && d.assessment.version!==fingerprint};
 }
 
 export function importNeighbour(p,form) {

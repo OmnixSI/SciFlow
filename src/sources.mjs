@@ -1,3 +1,4 @@
+import { affectedSources } from './revisions.mjs';
 import { clean, hash, parseCsv } from './domain.mjs';
 import { sectionNames } from './flow.mjs';
 import { readKnowledgeFile } from './knowledge.mjs';
@@ -104,7 +105,8 @@ export function sourceIdentity(p, ref) {
   }
   const excluded = ['original','evidence'].includes(ref.kind) && p.papers.some(x =>
     x.status === '排除' && (x.id === p.evidence.find(c => c.id === id)?.paperId || (item.doi && x.doi === item.doi)));
-  return { ...item, version, nextId, excluded };
+  const derivedFromPast = !!item.datasetId && !nextId && affectedSources(p).has(id);
+  return { ...item, version, nextId, excluded: excluded || derivedFromPast };
 }
 
 export async function readSource(store, p, ref, withLayout = false) {

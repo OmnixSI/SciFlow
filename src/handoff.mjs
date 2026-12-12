@@ -1,6 +1,6 @@
 import { stages,sectionNames } from './flow.mjs';
 import { selectedArtifact } from './domain.mjs';
-import { linkedPassages } from './clips.mjs';
+import { clipStatus, linkedPassages } from './clips.mjs';
 import { activeLesson, gates } from './learning.mjs';
 
 const line = text => String(text??'').replace(/[\r\n\t]+/g,' ').replace(/[\\\x60*_[\]#|~<>]/g,'\\$&');
@@ -21,7 +21,7 @@ export function nextTask(p,waits={}) {
 
 export function stateMarkdown(p,waits={}) {
   const action=nextTask(p,waits);
-  const adopted=(p.clips??[]).filter(c=>c.status==='adopted');
+  const adopted=(p.clips??[]).filter(c=>clipStatus(p,c)==='adopted');
   const data=stages.map(s=>{
     const a=selectedArtifact(p,s.id);
     return '- '+s.title+'　'+(a?line(a.body.title)+' · '+line(a.id)+' · SHA-256 '+a.checksum:'等待交接');
@@ -41,11 +41,21 @@ export function stateMarkdown(p,waits={}) {
 // rejected alternatives, raw expert messages and local file paths stay in the store.
 export function archiveSnapshot(p) {
   const copy=structuredClone(p);
+  // The main thread also has compact copies of expert replies. Strip both
+  // representations so that rejected material cannot reappear in the export.
+  const privateReceipts = new Set(copy.artifacts.filter(a => a.body.discussionId).map(a => a.id));
+  copy.artifacts = copy.artifacts.filter(a => !privateReceipts.has(a.id));
+  for (const session of copy.sessions) {
+    session.artifactIds = session.artifactIds.filter(id => !privateReceipts.has(id));
+    session.messages = session.messages.filter(m => !privateReceipts.has(m.artifactId));
+    if (privateReceipts.has(session.inherited?.artifactId)) session.inherited = null;
+  }
   delete copy.discussions;
   delete copy.investigations;
   delete copy.lessons;
   delete copy.assets;
-  copy.events = copy.events.filter(event => !event.private);
+  copy.events = copy.events.filter(event => !event.private &&
+    ![...privateReceipts].some(id => event.detail?.includes(id)));
   if (copy.clips) {
     const linked=new Set(linkedPassages(p).filter(x=>x.state==='current').map(x=>x.clipId));
     copy.clips=copy.clips.filter(c=>linked.has(c.id)).map(c=>({

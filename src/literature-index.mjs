@@ -1,3 +1,4 @@
+import { currentCards } from './revisions.mjs';
 import { clean, hash, newId } from './domain.mjs';
 import { alexPaper, scholarPaper, crossrefPaper, doiOf, receive } from './open-literature.mjs';
 
@@ -115,7 +116,7 @@ export async function localNeighbours(p,query,plan,semantic,signal) {
   const all=p.papers.map(row=>({paperId:row.id,doi:row.doi,title:row.title,year:row.year,
     authors:row.authors,venue:row.venue,openAlexId:row.openAlexId,referencedWorks:row.referencedWorks,
     retracted:!!row.retracted,excluded:row.status==='排除',origin:'本机题录'}));
-  for(const card of p.evidence){
+  for(const card of currentCards(p)){
     const paper=all.find(x=>x.paperId===card.paperId || (doiOf(x.doi) && doiOf(x.doi)===doiOf(card.doi)));
     if(p.revisions?.some(x=>x.previous===card.id)) continue;
     all.push({ ...paper,title:card.title,doi:card.doi||paper?.doi,origin:'本机摘录',evidenceId:card.id,

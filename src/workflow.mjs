@@ -1,3 +1,4 @@
+import { currentDatasets } from './revisions.mjs';
 import { learningBlocker } from './learning.mjs';
 import { stages, sectionNames, sourceNames } from './flow.mjs';
 import { addArtifact, addEvent, addSession, adopt, basis, clean, computeFigure, currentInputs, inputsMatch,
@@ -18,8 +19,9 @@ export function stageWait(project, stage) {
   if (stage === 'method' && !project.methods.length) return '登记至少一张方法卡。';
   if (stage === 'method' && project.methods.length > 1 && !project.links.length) return '在 S5 连接多张方法卡，说明接口、组合理由与最小验证。';
   if (stage === 'method' && !project.protocol) return '冻结一版验证方案，记录实验前后的数据可见性。';
-  if (stage === 'method' && !project.datasets.length) return '登记至少一份实测、仿真或教学 CSV。';
+  if (stage === 'method' && !currentDatasets(project).length) return '登记至少一份实测、仿真或教学 CSV。';
   if (stage === 'figure' && !project.plot) return '在分析与出图明确选择研究结果列，或从输入生成计算列。';
+  if (stage === 'figure' && !currentDatasets(project).some(d => d.id === project.plot.dataId)) return '作图来源已更新，请重新计算或选择当前数据。';
   if (stage === 'review' && !project.draft) return '先生成可编辑稿件。';
   if (stage === 'archive' && project.comments.some(x => x.requiresCheck && !x.closedAt)) return '请先复核关闭待处理的返修意见。';
   if (stage === 'archive' && project.guidedReview && !activeReviewDecision(project)?.approved) return '研究者需确认当前稿件的内审结论和适用范围。';
@@ -115,7 +117,7 @@ function brief(project, stage, inputs) {
     latestCandidates: project.artifacts.filter(item => item.stage === 'topic' && item.body.question).slice(-2).map(item =>
       ({ id: item.id, question: item.body.question, hypothesis: item.body.hypothesis, assessment: item.body.summary })) });
   if (stage === 'method' || stage === 'writing') Object.assign(data, { methods: project.methods, plan: project.protocol, links: project.links });
-  if (stage === 'figure' || stage === 'method') data.datasets = project.datasets.map(({ id, kind, name, numeric, count }) => ({ id, kind, name, numeric, count }));
+  if (stage === 'figure' || stage === 'method') data.datasets = currentDatasets(project).map(({ id, kind, name, numeric, count }) => ({ id, kind, name, numeric, count }));
   if (stage === 'writing' || stage === 'review') {
     const figure = selectedArtifact(project, 'figure')?.body.figure;
     if (figure) {
@@ -206,7 +208,7 @@ function localAdvice(p, stage, request) {
       { title: '比较误差与检查边界', input: '配对数据', inputUnit: '同一量纲', output: '比较结果', outputUnit: '见指标定义', conditions: '保留基线并记录遗漏、异常值与不适用工况。' },
     ] };
   if (stage === 'figure') return { ...common, summary: '已按数值列识别可用图形。核对横轴顺序、纵轴含义与单位后可应用。',
-    plot: p.plot ?? defaultPlot(p.datasets.at(-1)) };
+    plot: p.plot ?? defaultPlot(currentDatasets(p).at(-1)) };
   if (stage === 'review') return { ...common, summary: '根据稿件当前版本完成本地一致性检查。', points: inspectResearchDraft(p).map(item => item.text) };
   return { ...common, summary: '已记录任务「' + clean(request, 150) + '」。本地模式按项目当前输入检查证据与交接，可在模型连接中启用生成式协助。' };
 }
@@ -220,13 +222,13 @@ function product(store, p, stage, inputs, advice) {
   if (stage === 'topic' && p.claims?.length) result.claims = p.claims.map(({ id, statement, status, falsifier }) =>
     ({ id, statement, status, falsifier }));
   if (stage === 'method') {
-    result.datasetRefs = p.datasets.map(({ id, digest }) => ({ id, digest }));
+    result.datasetRefs = currentDatasets(p).map(({ id, digest }) => ({ id, digest }));
     result.summary = (p.links.length ? p.links.map(link => link.reason + '；验证：' + link.test).join('\n') :
       p.methods.map(card => card.title + ' · ' + card.conditions).join('\n')) +
-      '\n冻结方案 ' + p.protocol.id + '，登记 ' + p.datasets.map(item => sourceNames[item.kind] + '「' + item.name + '」').join('、') + '。';
+      '\n冻结方案 ' + p.protocol.id + '，登记 ' + currentDatasets(p).map(item => sourceNames[item.kind] + '「' + item.name + '」').join('、') + '。';
   }
   if (stage === 'figure') {
-    const dataset = p.datasets.find(item => item.id === p.plot.dataId);
+    const dataset = currentDatasets(p).find(item => item.id === p.plot.dataId);
     if (!dataset) throw new Error('找不到作图数据。');
     const raw = store.getBlob(dataset.digest).toString('utf8');
     result.figure = computeFigure(raw, dataset, p.plot);

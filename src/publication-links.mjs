@@ -1,12 +1,17 @@
 import { addEvent, clean, hash, inputsMatch, invalidate, newId, now, requireText, selectedArtifact } from './domain.mjs';
+import { affectedSources, usesSource } from './revisions.mjs';
 import { getClip, linkedPassages } from './clips.mjs';
 
 export function exhibitArtifacts(p) {
   const primary = selectedArtifact(p,'figure');
+  const stale = affectedSources(p);
+  if (primary && (hash(JSON.stringify(primary.body)) !== primary.checksum || usesSource(primary, stale))) {
+    throw new Error('主图来源已变化，请重新计算并核对图件。');
+  }
   const additional = (p.exhibits ?? []).filter(x=>x.artifactId!==primary?.id).map(x=>{
     const a=p.artifacts.find(item=>item.id===x.artifactId);
     if(!a?.body.figure || hash(JSON.stringify(a.body))!==x.checksum || a.checksum!==x.checksum ||
-       p.revisions?.some(change=>change.previous===a.body.figure.dataId)) {
+       usesSource(a,stale)) {
       throw new Error('附图来源已变化，请先检查或移除该图。');
     }
     return a;
@@ -23,7 +28,7 @@ export function setExhibit(p,form) {
     if(match<0) throw new Error('该图已从稿件移除。');
     list.splice(match,1);
   } else {
-    if(hash(JSON.stringify(a.body))!==a.checksum || p.revisions?.some(x=>x.previous===a.body.figure.dataId)) {
+    if(hash(JSON.stringify(a.body))!==a.checksum || usesSource(a,affectedSources(p))) {
       throw new Error('请选择来源仍有效的图件。');
     }
     if(!inputsMatch(p,'figure',a.inputs) && form.checked!=='on') throw new Error('旧输入的图件需要本人确认对照口径和适用性。');
@@ -48,6 +53,7 @@ export function verifyHandoff(store,p,form) {
   verify(hash(JSON.stringify(item.body))===item.checksum,'产物摘要');
   verify(inputsMatch(p,item.stage,item.inputs) && item.inputs.every(dep=>
     hash(JSON.stringify(selectedArtifact(p,dep.stage)?.body))===dep.checksum),'上游交接');
+  verify(!usesSource(item,affectedSources(p)),'输入来源版本');
   const refs=item.body.datasetRefs ?? [];
   for(const ref of refs) verify(hash(store.getBlob(ref.digest))===ref.digest, '数据文件 '+ref.id);
   const sources=p.evidence.filter(ev=>item.evidenceIds?.includes(ev.id));

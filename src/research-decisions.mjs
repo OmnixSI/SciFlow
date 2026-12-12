@@ -1,3 +1,4 @@
+import { currentCards } from './revisions.mjs';
 import { linkedPassages } from './clips.mjs';
 import { clean, hash, inspectDraft, newId, now, requireText, selectedArtifact } from './domain.mjs';
 import { comparisonResultLines } from './group-comparison.mjs';
@@ -14,7 +15,7 @@ function locatePaper(project, evidence) {
 }
 
 export function usableEvidence(project) {
-  return project.evidence.filter(evidence => {
+  return currentCards(project).filter(evidence => {
     if (!project.guidedReview && !evidence.auto) return true;
     if (!evidence.url && !evidence.doi && !evidence.attachment) return false;
     const paper = locatePaper(project, evidence);
@@ -25,7 +26,7 @@ export function usableEvidence(project) {
 function evidenceVersion(project) {
   return hash(JSON.stringify([
     project.question, project.scope, project.hypothesis, project.searchPlan,
-    project.searches, project.papers, project.evidence,
+    project.searches, project.papers, currentCards(project),
   ]));
 }
 

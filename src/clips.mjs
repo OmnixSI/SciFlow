@@ -1,5 +1,6 @@
 import { addEvent, clean, hash, invalidate, newId, now, requireText } from './domain.mjs';
-import { sectionNames } from './flow.mjs';
+import { affectedSources, usesSource } from './revisions.mjs';
+import { sectionNames, stages } from './flow.mjs';
 import { sourceIdentity, sourcePage } from './sources.mjs';
 
 const labels = ['idea', 'evidence', 'counter', 'result', 'decision', 'todo'];
@@ -25,8 +26,8 @@ function selection(text, form) {
 
 function anchor(p, source, form) {
   const live = sourceIdentity(p, source.ref);
-  if (source.version !== live.version || (form.version && form.version !== source.version) || live.nextId) {
-    throw new Error('原件版本已变化，请先查看新版本。');
+  if (source.version !== live.version || (form.version && form.version !== source.version) || live.nextId || live.excluded) {
+    throw new Error('原件版本或筛选已变化，请先查看新版本或重新计算。');
   }
   const { text, excluded, nextId, ...identity } = source;
   const range = selection(text, form);
@@ -162,14 +163,48 @@ export function unlinkPassage(p, id) {
   addEvent(p, '移除稿段关联', entry.clipId, 'writing');
 }
 
+export function revisionImpact(p, id) {
+  if (![...p.datasets, ...p.evidence].some(x => x.id === id) || p.revisions?.some(r => r.previous === id)) {
+    throw new Error('请选择仍在使用的材料版本。');
+  }
+  const ids = affectedSources(p, [id]);
+  const selected = stages.map(s => p.artifacts.find(a => a.id === p.selected[s.id])).filter(Boolean);
+  const direct = selected.filter(a => usesSource(a, ids));
+  const figures = new Set([p.selected.figure, ...(p.exhibits ?? []).map(e => e.artifactId)].filter(Boolean));
+  const plots = p.artifacts.filter(a => figures.has(a.id) && ids.has(a.body.figure?.dataId));
+  const citations = (p.clips ?? []).filter(c => ids.has(c.datasetId || c.ref.id) && c.status !== 'withdrawn');
+  const clipIds = new Set(citations.map(c => c.id));
+  const refs = new Set([...ids, ...plots.map(a => a.id)]);
+  const chapters = p.draft?.sections.filter(section => section.refs?.some(ref => refs.has(ref))) ?? [];
+  const impact = {
+    materials: [...ids], clips: [...clipIds], figures: plots.map(a => a.id),
+    sections: [...new Set([...chapters.map(s => s.key), ...linkedPassages(p)
+      .filter(link => clipIds.has(link.clipId)).map(link => link.section)])],
+    discussions: (p.discussions ?? []).filter(d => d.references?.some(r =>
+      clipIds.has(r.clipId) || ids.has(r.evidenceId || r.originalId))).map(d => d.id),
+    stages: direct.map(a => a.stage), artifacts: direct.map(a => a.id),
+  };
+  return { ...impact, checksum: hash(JSON.stringify([p.draft?.id, impact])) };
+}
+
 // Replacement is explicit. Importing a second CSV of a similar name is not a revision.
-export function markRevision(p, previous, next, reason) {
+export function markRevision(p, previous, next, reason, checksum) {
   const revisions = p.revisions ??= [];
   const sameType = [p.datasets,p.evidence].some(rows => rows.some(r => r.id === previous) && rows.some(r => r.id === next));
   if (!sameType || next === previous || revisions.some(x => x.previous === previous || x.previous === next || x.next === next)) {
     throw new Error('请指定两个不同且没有循环关系的当前版本。');
   }
-  revisions.push({ previous, next, reason: requireText(reason,'更新说明',1000), at:now(), actor:p.actor });
-  for (const clip of p.clips ?? []) if ((clip.datasetId || clip.ref.id) === previous) flagPassages(p, clip.id);
+  const impact = revisionImpact(p, previous);
+  if (checksum && impact.checksum !== checksum) throw new Error('影响范围已变化，请重新查看。');
+  if (affectedSources(p).has(next) || impact.materials.includes(next)) {
+    throw new Error('派生于旧版的计算结果不能用来替换原件，请登记新材料。');
+  }
+  revisions.push({ previous, next, reason: requireText(reason,'更新说明',1000), at:now(), actor:p.actor, impact });
+  // Only a handoff with a direct dependency invalidates its downstream chain.
+  // A clip used just in the margin never discards an unrelated figure or draft.
+  const first = impact.stages[0] || (impact.sections.length || impact.figures.length ? 'review' : '');
+  if (first) invalidate(p, first, '来源已更新，请复核相关交接');
+  if (impact.materials.includes(p.plot?.dataId)) p.plot = null;
   addEvent(p,'标明材料的新版本',previous + ' → ' + next);
+  return impact;
 }

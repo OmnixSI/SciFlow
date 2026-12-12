@@ -1,11 +1,12 @@
 import { addEvent, clean, hash, invalidate, newId, now, requireText, selectedArtifact } from './domain.mjs';
+import { currentCards } from './revisions.mjs';
 import { linkedPassages } from './clips.mjs';
 
 export const gates = { topic:'对照原文', method:'预判实验', archive:'独立核算' };
 
 function version(p,stage) {
   const inputs={
-    topic:[p.question,p.scope,p.hypothesis,p.evidence,p.papers.map(r=>[r.id,r.status])],
+    topic:[p.question,p.scope,p.hypothesis,currentCards(p),p.papers.map(r=>[r.id,r.status])],
     method:[p.question,p.hypothesis,p.protocol,p.methods,p.links],
     archive:[p.draft?.id,p.selected.figure,p.comments,p.selected.review,linkedPassages(p).map(x=>[x.id,x.state])],
   };

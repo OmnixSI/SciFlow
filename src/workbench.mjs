@@ -1,5 +1,5 @@
 import { addEvent, hash, invalidate, now, requireText } from './domain.mjs';
-import { addClip, clipImpact, clipStatus, linkPassage, linkedPassages, markRevision, relinkClip, reviewClip, unlinkPassage } from './clips.mjs';
+import { addClip, clipImpact, clipStatus, linkPassage, linkedPassages, markRevision, revisionImpact, relinkClip, reviewClip, unlinkPassage } from './clips.mjs';
 import { dataRows, readSource } from './sources.mjs';
 import { decideDiscussion, planDiscussion, runDiscussion } from './discussion.mjs';
 import { promptFor } from './expert-reply.mjs';
@@ -45,6 +45,7 @@ export async function readWork(store,form) {
     case 'rows': return dataRows(store,p,form.id,form.from,form.limit);
     case 'preview': return previewLibrary(store,p,form);
     case 'impact': return clipImpact(p,form.id);
+    case 'revisionImpact': return revisionImpact(p,form.id);
     case 'state': return stateMarkdown(p,waitsFor(p));
     case 'prompts': {
       const messages = prompts(p,form);
@@ -88,7 +89,7 @@ function recordRequest(p,form) {
 
 const changes = {
   reviewClip, linkPassage, unlinkPassage:(p,f) => unlinkPassage(p,f.id),
-  revision:(p,f) => markRevision(p,f.id,f.next,f.reason),
+  revision:(p,f) => markRevision(p,f.id,f.next,f.reason,requireText(f.impact,'更新前的影响范围',100)),
   decide:decideDiscussion, plan:(p,f,store) => planDiscussion(p,f,store.state.settings),
   study:designStudy, compare:scoreRecord, neighbour:importNeighbour, direction:acceptDirection, addDirection,
   lesson:recordLesson, feedback:addLessonFeedback, exhibit:setExhibit,
