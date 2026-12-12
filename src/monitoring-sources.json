@@ -1,0 +1,889 @@
+[
+  {
+    "rank": 1,
+    "doi": "10.3390/s26134323",
+    "title": "Vibration-Based Machine Learning Model Training for Railway Bridge Health Monitoring",
+    "url": "https://doi.org/10.3390/s26134323",
+    "openUrls": [
+      "https://europepmc.org/articles/PMC13363863?pdf=render"
+    ],
+    "pmcid": "PMC13363863",
+    "year": 2026,
+    "authors": [
+      "Alaggio R",
+      "Asad M",
+      "Cirella R",
+      "Costantini S",
+      "De Gasperis G"
+    ]
+  },
+  {
+    "rank": 2,
+    "doi": "10.1038/s41598-026-49413-2",
+    "title": "Computational modeling of vehicle-bridge interaction with experimental validation under moving loads for structural health monitoring",
+    "url": "https://doi.org/10.1038/s41598-026-49413-2",
+    "openUrls": [
+      "https://europepmc.org/articles/PMC13272645?pdf=render"
+    ],
+    "pmcid": "PMC13272645",
+    "year": 2026,
+    "authors": [
+      "Valašková V",
+      "Kotrasova K"
+    ]
+  },
+  {
+    "rank": 3,
+    "doi": "10.1038/s41598-026-57860-0",
+    "title": "Dynamic monitoring of railway bridges via coupling digital twins with deep reinforcement learning",
+    "url": "https://doi.org/10.1038/s41598-026-57860-0",
+    "openUrls": [
+      "https://europepmc.org/articles/PMC13558655?pdf=render"
+    ],
+    "pmcid": "PMC13558655",
+    "year": 2026,
+    "authors": [
+      "Xu X",
+      "He G",
+      "Liu C",
+      "Ding X"
+    ]
+  },
+  {
+    "rank": 5,
+    "doi": "10.1038/s41598-026-57072-6",
+    "title": "Comfort-oriented stiffness sensitivity assessment of long-span cable-stayed bridges based on vehicle-bridge coupled vibration analysis",
+    "url": "https://doi.org/10.1038/s41598-026-57072-6",
+    "openUrls": [
+      "https://europepmc.org/articles/PMC13493923?pdf=render"
+    ],
+    "pmcid": "PMC13493923",
+    "year": 2026,
+    "authors": [
+      "Wu F",
+      "Fan Y",
+      "Ye N",
+      "Yuan J",
+      "Zhou H",
+      "Dai Q"
+    ]
+  },
+  {
+    "rank": 6,
+    "doi": "10.3390/s25123752",
+    "title": "Drive-By Bridge Damage Identification Using Successive Variational Modal Decomposition and Vehicle Acceleration Response",
+    "url": "https://doi.org/10.3390/s25123752",
+    "openUrls": [
+      "https://europepmc.org/articles/PMC12196870?pdf=render"
+    ],
+    "pmcid": "PMC12196870",
+    "year": 2025,
+    "authors": [
+      "Jiang X",
+      "Ma K",
+      "Wu J",
+      "Li Z"
+    ]
+  },
+  {
+    "rank": 7,
+    "doi": "10.1371/journal.pone.0355597",
+    "title": "Data-driven rapid assessment of bridge responses under mixed traffic with restricted overloaded vehicles using machine learning",
+    "url": "https://doi.org/10.1371/journal.pone.0355597",
+    "openUrls": [
+      "https://europepmc.org/articles/PMC13460622?pdf=render"
+    ],
+    "pmcid": "PMC13460622",
+    "year": 2026,
+    "authors": [
+      "Luo B",
+      "Li Q",
+      "Wang J",
+      "Wang G",
+      "Wu J",
+      "Wang Z",
+      "Zhan C"
+    ]
+  },
+  {
+    "rank": 8,
+    "doi": "10.3390/s26216948",
+    "title": "Sensor-Informed Finite Element Model Updating of a Railway Bridge Using Hybrid Differential Evolution-Levenberg-Marquardt Optimisation: A Case Study",
+    "url": "https://doi.org/10.3390/s26216948",
+    "openUrls": [
+      "https://europepmc.org/articles/PMC13766512?pdf=render"
+    ],
+    "pmcid": "PMC13766512",
+    "year": 2026,
+    "authors": [
+      "Bui HN",
+      "Matos JC",
+      "Dang SN",
+      "Nguyen NTC"
+    ]
+  },
+  {
+    "rank": 9,
+    "doi": "10.3390/s26206612",
+    "title": "Leveraging Bridge Scour Detection by Multi-Model Machine Learning and Drive-By Data",
+    "url": "https://doi.org/10.3390/s26206612",
+    "openUrls": [
+      "https://europepmc.org/articles/PMC13709149?pdf=render"
+    ],
+    "pmcid": "PMC13709149",
+    "year": 2026,
+    "authors": [
+      "Tola S",
+      "Tinoco J",
+      "OBrien EJ",
+      "Matos JC"
+    ]
+  },
+  {
+    "rank": 10,
+    "doi": "10.3390/s26051681",
+    "title": "Stochastic Vehicle Load Simulation for Small- and Medium-Span Bridges Based on Weigh-in-Motion Monitoring",
+    "url": "https://doi.org/10.3390/s26051681",
+    "openUrls": [
+      "https://europepmc.org/articles/PMC12986828?pdf=render"
+    ],
+    "pmcid": "PMC12986828",
+    "year": 2026,
+    "authors": [
+      "Fan P",
+      "Wu G",
+      "Zhou Z",
+      "Wu B",
+      "Liu X"
+    ]
+  },
+  {
+    "rank": 13,
+    "doi": "10.3390/s26113339",
+    "title": "Cross-Modal Graph Attention for Bridge SHM Data Imputation",
+    "url": "https://doi.org/10.3390/s26113339",
+    "openUrls": [
+      "https://europepmc.org/articles/PMC13259367?pdf=render"
+    ],
+    "pmcid": "PMC13259367",
+    "year": 2026,
+    "authors": [
+      "Xiong J",
+      "Hu L",
+      "Meng X",
+      "An X",
+      "Xie Y"
+    ]
+  },
+  {
+    "rank": 14,
+    "doi": "10.1038/s41598-025-95884-0",
+    "title": "Refined modeling and coupled vibration analysis of the sleeper lifting device in long span bridges under temperature and train dynamics",
+    "url": "https://doi.org/10.1038/s41598-025-95884-0",
+    "openUrls": [
+      "https://europepmc.org/articles/PMC11968966?pdf=render"
+    ],
+    "pmcid": "PMC11968966",
+    "year": 2025,
+    "authors": [
+      "Zhang Z",
+      "Zhang Y",
+      "Mao J",
+      "Khan M",
+      "Wang K",
+      "Jin L",
+      "Xu S",
+      "Yu Z"
+    ]
+  },
+  {
+    "rank": 15,
+    "doi": "10.3390/s24041060",
+    "title": "Estimating Bridge Natural Frequencies Based on Modal Analysis of Vehicle-Bridge Synchronized Vibration Data",
+    "url": "https://doi.org/10.3390/s24041060",
+    "openUrls": [
+      "https://europepmc.org/articles/PMC10891791?pdf=render"
+    ],
+    "pmcid": "PMC10891791",
+    "year": 2024,
+    "authors": [
+      "Mudahemuka E",
+      "Miyagi M",
+      "Shin R",
+      "Kaneko N",
+      "Okada Y",
+      "Yamamoto K"
+    ]
+  },
+  {
+    "rank": 16,
+    "doi": "10.3390/s24051684",
+    "title": "Condition Monitoring of Railway Bridges Using Vehicle Pitch to Detect Scour",
+    "url": "https://doi.org/10.3390/s24051684",
+    "openUrls": [
+      "https://europepmc.org/articles/PMC10933975?pdf=render"
+    ],
+    "pmcid": "PMC10933975",
+    "year": 2024,
+    "authors": [
+      "McGeown C",
+      "Hester D",
+      "OBrien EJ",
+      "Kim CW",
+      "Fitzgerald P",
+      "Pakrashi V"
+    ]
+  },
+  {
+    "rank": 18,
+    "doi": "10.1177/00368504261449990",
+    "title": "A novelty mode decomposition method and its application in dynamic characteristic identification of bridge GNSS monitoring data",
+    "url": "https://doi.org/10.1177/00368504261449990",
+    "openUrls": [
+      "https://europepmc.org/articles/PMC13180215?pdf=render"
+    ],
+    "pmcid": "PMC13180215",
+    "year": 2026,
+    "authors": [
+      "Wang X",
+      "Luo L",
+      "Liu J"
+    ]
+  },
+  {
+    "rank": 19,
+    "doi": "10.1038/s41467-026-76935-0",
+    "title": "Bridge health monitoring using existing telecommunication fiber-optic networks",
+    "url": "https://doi.org/10.1038/s41467-026-76935-0",
+    "openUrls": [
+      "https://europepmc.org/articles/PMC13586185?pdf=render"
+    ],
+    "pmcid": "PMC13586185",
+    "year": 2026,
+    "authors": [
+      "Liu J",
+      "Aggarwal J",
+      "Hwang D",
+      "Lee J",
+      "Wu Y",
+      "Yin F",
+      "Li H",
+      "Santi P",
+      "Sohn H",
+      "Biondi B",
+      "Ratti C",
+      "Noh HY"
+    ]
+  },
+  {
+    "rank": 20,
+    "doi": "10.12688/openreseurope.22915.2",
+    "title": "A crowdsensing platform for structural health monitoring of rural bridge infrastructure",
+    "url": "https://doi.org/10.12688/openreseurope.22915.2",
+    "openUrls": [
+      "https://europepmc.org/articles/PMC13612994?pdf=render"
+    ],
+    "pmcid": "PMC13612994",
+    "year": 2026,
+    "authors": [
+      "Tantaroudas ND",
+      "Zamora-Sanchez D",
+      "Armijo JA",
+      "López-Villarragut E",
+      "Arakistain I",
+      "Katika T",
+      "Tsimiklis G",
+      "Amditis A"
+    ]
+  },
+  {
+    "rank": 21,
+    "doi": "10.3390/s26165170",
+    "title": "Drive-By Time-Varying Feature Extraction for Bridge Damage Detection Using Second-Order Synchrosqueezing Transform",
+    "url": "https://doi.org/10.3390/s26165170",
+    "openUrls": [
+      "https://europepmc.org/articles/PMC13517325?pdf=render"
+    ],
+    "pmcid": "PMC13517325",
+    "year": 2026,
+    "authors": [
+      "Gao M",
+      "Zhu X",
+      "Li J"
+    ]
+  },
+  {
+    "rank": 22,
+    "doi": "10.1038/s41598-025-93595-0",
+    "title": "A multi-parameters assessment method and prediction model for ground vibration under the high-speed railway bridge",
+    "url": "https://doi.org/10.1038/s41598-025-93595-0",
+    "openUrls": [
+      "https://europepmc.org/articles/PMC11937397?pdf=render"
+    ],
+    "pmcid": "PMC11937397",
+    "year": 2025,
+    "authors": [
+      "Yuan W",
+      "Jia B",
+      "Zhou Z",
+      "Zhang J",
+      "An P"
+    ]
+  },
+  {
+    "rank": 24,
+    "doi": "10.3390/s26216915",
+    "title": "A Gated Multi-Objective Learning-to-Optimize Framework for Fault-Tolerant Sensor Placement in Bridge Structural Health Monitoring",
+    "url": "https://doi.org/10.3390/s26216915",
+    "openUrls": [
+      "https://europepmc.org/articles/PMC13766321?pdf=render"
+    ],
+    "pmcid": "PMC13766321",
+    "year": 2026,
+    "authors": [
+      "Najem O",
+      "Benbrahim M",
+      "Kabbaj MN",
+      "Boumhidi J"
+    ]
+  },
+  {
+    "rank": 26,
+    "doi": "10.3390/s26206661",
+    "title": "Optimal Sensor Placement for Bridge Structural Health Monitoring: A Systematic Review with Bibliometric Analysis and Methodological Quality Assessment",
+    "url": "https://doi.org/10.3390/s26206661",
+    "openUrls": [
+      "https://europepmc.org/articles/PMC13709381?pdf=render"
+    ],
+    "pmcid": "PMC13709381",
+    "year": 2026,
+    "authors": [
+      "Rodríguez Wlack GL",
+      "Fuentes N",
+      "Peña Fritz Á",
+      "Crawford B",
+      "Soto R"
+    ]
+  },
+  {
+    "rank": 27,
+    "doi": "10.3390/s26113293",
+    "title": "A Digital Twin Framework for Structural Health Monitoring of Existing Large-Span Bridges",
+    "url": "https://doi.org/10.3390/s26113293",
+    "openUrls": [
+      "https://europepmc.org/articles/PMC13259037?pdf=render"
+    ],
+    "pmcid": "PMC13259037",
+    "year": 2026,
+    "authors": [
+      "Tran MQ",
+      "Sousa HS",
+      "Matos JC",
+      "Dang SN",
+      "Nguyen HX"
+    ]
+  },
+  {
+    "rank": 28,
+    "doi": "10.3390/s26051603",
+    "title": "Risks Related to Advanced Bridge Monitoring Technologies",
+    "url": "https://doi.org/10.3390/s26051603",
+    "openUrls": [
+      "https://europepmc.org/articles/PMC12987237?pdf=render"
+    ],
+    "pmcid": "PMC12987237",
+    "year": 2026,
+    "authors": [
+      "Miške M",
+      "Daponte P",
+      "De Vito L",
+      "Figuli L"
+    ]
+  },
+  {
+    "rank": 29,
+    "doi": "10.3390/s26185930",
+    "title": "Review of Multi-Scale Bridge Monitoring: An Information-Centric Framework Integrating Ground-Penetrating Radar, Distributed Optical-Fibre Sensing, and Satellite Remote Sensing for Bridge Digital Twins",
+    "url": "https://doi.org/10.3390/s26185930",
+    "openUrls": [
+      "https://europepmc.org/articles/PMC13611653?pdf=render"
+    ],
+    "pmcid": "PMC13611653",
+    "year": 2026,
+    "authors": [
+      "Zou L",
+      "Li Y",
+      "Munisami K",
+      "Nico G",
+      "Alani AM"
+    ]
+  },
+  {
+    "rank": 34,
+    "doi": "10.1038/s41598-025-14743-0",
+    "title": "Driving safety evaluation of vehicles on curved bridges under frequent seismic excitations",
+    "url": "https://doi.org/10.1038/s41598-025-14743-0",
+    "openUrls": [
+      "https://europepmc.org/articles/PMC12518804?pdf=render"
+    ],
+    "pmcid": "PMC12518804",
+    "year": 2025,
+    "authors": [
+      "Wu T",
+      "He Z",
+      "Yin Z",
+      "Guo Z",
+      "Yao G",
+      "Wang B"
+    ]
+  },
+  {
+    "rank": 36,
+    "doi": "10.1038/s41598-026-52536-1",
+    "title": "Study on the mechanical behavior of ballastless track continuous welded rail on multi-span simply supported steel truss bridge for mixed passenger and freight railway",
+    "url": "https://doi.org/10.1038/s41598-026-52536-1",
+    "openUrls": [
+      "https://europepmc.org/articles/PMC13376611?pdf=render"
+    ],
+    "pmcid": "PMC13376611",
+    "year": 2026,
+    "authors": [
+      "Xu H",
+      "Xie K",
+      "Chen J",
+      "Liu W",
+      "Lin H"
+    ]
+  },
+  {
+    "rank": 37,
+    "doi": "10.3390/s26134153",
+    "title": "Few-Shot Cross-Bridge Damage Diagnosis from Vibration Sensor Signals via Siamese Contrastive Pretraining with Self-Calibrated Convolution",
+    "url": "https://doi.org/10.3390/s26134153",
+    "openUrls": [
+      "https://europepmc.org/articles/PMC13364452?pdf=render"
+    ],
+    "pmcid": "PMC13364452",
+    "year": 2026,
+    "authors": [
+      "Hu Z",
+      "He W",
+      "Li H",
+      "Wu Y"
+    ]
+  },
+  {
+    "rank": 38,
+    "doi": "10.1371/journal.pone.0336973",
+    "title": "A novel bridge wind-induced vibration response prediction algorithm based on temporal convolution network",
+    "url": "https://doi.org/10.1371/journal.pone.0336973",
+    "openUrls": [
+      "https://europepmc.org/articles/PMC12928600?pdf=render"
+    ],
+    "pmcid": "PMC12928600",
+    "year": 2026,
+    "authors": [
+      "Qu Y",
+      "Bai X",
+      "Zhu T",
+      "Zuo S"
+    ]
+  },
+  {
+    "rank": 39,
+    "doi": "10.1038/s41598-025-28157-5",
+    "title": "Simulation of the additional damping characteristics of underwater heave plates for mitigating long-span bridges vibration",
+    "url": "https://doi.org/10.1038/s41598-025-28157-5",
+    "openUrls": [
+      "https://europepmc.org/articles/PMC12739140?pdf=render"
+    ],
+    "pmcid": "PMC12739140",
+    "year": 2025,
+    "authors": [
+      "An W",
+      "Xu F",
+      "Wang M"
+    ]
+  },
+  {
+    "rank": 41,
+    "doi": "10.3390/s26134043",
+    "title": "Strain-Based Monitoring Methodology and Numerical Validation for the Evaluation of Transverse Connection Condition in Precast Multi-Girder Bridges",
+    "url": "https://doi.org/10.3390/s26134043",
+    "openUrls": [
+      "https://europepmc.org/articles/PMC13364045?pdf=render"
+    ],
+    "pmcid": "PMC13364045",
+    "year": 2026,
+    "authors": [
+      "Zheng W",
+      "Wei H",
+      "Jiang J",
+      "Li W"
+    ]
+  },
+  {
+    "rank": 46,
+    "doi": "10.3390/s26134274",
+    "title": "Design and Field Validation of an Offline Synchronized Multi-Sensor DAQ System for Bridge Structural Health Monitoring",
+    "url": "https://doi.org/10.3390/s26134274",
+    "openUrls": [
+      "https://europepmc.org/articles/PMC13364325?pdf=render"
+    ],
+    "pmcid": "PMC13364325",
+    "year": 2026,
+    "authors": [
+      "Alandí G",
+      "Real JI",
+      "Mateo S",
+      "Cabezas RA"
+    ]
+  },
+  {
+    "rank": 48,
+    "doi": "10.3390/s26185957",
+    "title": "Design, Development, and Laboratory Validation of a Low-Cost Multi-Sensor System for Bridge Structural Health Monitoring with Scour-Related Environmental Sensing",
+    "url": "https://doi.org/10.3390/s26185957",
+    "openUrls": [
+      "https://europepmc.org/articles/PMC13611220?pdf=render"
+    ],
+    "pmcid": "PMC13611220",
+    "year": 2026,
+    "authors": [
+      "Bidone M",
+      "Aimar M",
+      "Civera M",
+      "Carullo A",
+      "Vallan A"
+    ]
+  },
+  {
+    "rank": 55,
+    "doi": "10.3390/s26144381",
+    "title": "TDMA-Based LoRa IoT Architecture with FreeRTOS for Real-Time Multi-Node Bridge Structural Health Monitoring",
+    "url": "https://doi.org/10.3390/s26144381",
+    "openUrls": [
+      "https://europepmc.org/articles/PMC13416702?pdf=render"
+    ],
+    "pmcid": "PMC13416702",
+    "year": 2026,
+    "authors": [
+      "Ngo TB",
+      "Le QH",
+      "Vu NQ",
+      "Luong XC",
+      "Pham QB",
+      "Roberts T",
+      "Nguyen A"
+    ]
+  },
+  {
+    "rank": 56,
+    "doi": "10.3390/s26061963",
+    "title": "Development of a Low-Cost Passive Strain Sensor for Bridge Structural Health Monitoring",
+    "url": "https://doi.org/10.3390/s26061963",
+    "openUrls": [
+      "https://europepmc.org/articles/PMC13030251?pdf=render"
+    ],
+    "pmcid": "PMC13030251",
+    "year": 2026,
+    "authors": [
+      "Power HM",
+      "Shenton HW"
+    ]
+  },
+  {
+    "rank": 57,
+    "doi": "10.3390/s25123723",
+    "title": "Dynamic Monitoring of a Bridge from GNSS-RTK Sensor Using an Improved Hybrid Denoising Method",
+    "url": "https://doi.org/10.3390/s25123723",
+    "openUrls": [
+      "https://europepmc.org/articles/PMC12196671?pdf=render"
+    ],
+    "pmcid": "PMC12196671",
+    "year": 2025,
+    "authors": [
+      "Xiong C",
+      "Shang Z",
+      "Wang M",
+      "Lian S"
+    ]
+  },
+  {
+    "rank": 58,
+    "doi": "10.3390/ma18163903",
+    "title": "A Review on Comfort of Pedestrian Bridges Under Human-Induced Vibrations and Tuned Mass Damper Control Technologies",
+    "url": "https://doi.org/10.3390/ma18163903",
+    "openUrls": [
+      "https://europepmc.org/articles/PMC12387548?pdf=render"
+    ],
+    "pmcid": "PMC12387548",
+    "year": 2025,
+    "authors": [
+      "Zhang S",
+      "Wu B",
+      "Tang Y",
+      "Zhang H",
+      "Xu Z",
+      "Li G",
+      "Lu S"
+    ]
+  },
+  {
+    "rank": 60,
+    "doi": "10.1038/s41598-025-99530-7",
+    "title": "Study on dynamic responses and impact factors of long span deck type CFST arch bridge under vehicle loads",
+    "url": "https://doi.org/10.1038/s41598-025-99530-7",
+    "openUrls": [
+      "https://europepmc.org/articles/PMC12075565?pdf=render"
+    ],
+    "pmcid": "PMC12075565",
+    "year": 2025,
+    "authors": [
+      "Zeng Y",
+      "Yin N",
+      "Tan Y",
+      "Qi S",
+      "Tan H"
+    ]
+  },
+  {
+    "rank": 62,
+    "doi": "10.3390/s26113597",
+    "title": "A Hierarchical Sensor Data Fusion and Roving Sensor Network Framework for Structural Health Monitoring: Application to Bridge Retrofitting",
+    "url": "https://doi.org/10.3390/s26113597",
+    "openUrls": [
+      "https://europepmc.org/articles/PMC13259243?pdf=render"
+    ],
+    "pmcid": "PMC13259243",
+    "year": 2026,
+    "authors": [
+      "Dar E",
+      "Tufan T",
+      "Akalp S",
+      "Yardımcı F"
+    ]
+  },
+  {
+    "rank": 63,
+    "doi": "10.3390/s26103046",
+    "title": "Mechanical Property Evolution and Load Monitoring Method of Laminated Elastomeric Bridge Bearings Under Temperature Effects",
+    "url": "https://doi.org/10.3390/s26103046",
+    "openUrls": [
+      "https://europepmc.org/articles/PMC13210796?pdf=render"
+    ],
+    "pmcid": "PMC13210796",
+    "year": 2026,
+    "authors": [
+      "He M",
+      "Liu X",
+      "Deng N"
+    ]
+  },
+  {
+    "rank": 64,
+    "doi": "10.3390/s25247482",
+    "title": "Hybrid Time-Frequency Analysis for Micromobility-Based Indirect Bridge Health Monitoring",
+    "url": "https://doi.org/10.3390/s25247482",
+    "openUrls": [
+      "https://europepmc.org/articles/PMC12736772?pdf=render"
+    ],
+    "pmcid": "PMC12736772",
+    "year": 2025,
+    "authors": [
+      "Singh P",
+      "Agarwal H",
+      "Sadhu A"
+    ]
+  },
+  {
+    "rank": 65,
+    "doi": "10.1038/s41598-025-86572-0",
+    "title": "Dynamic characteristics and safe operation speed threshold of metro train passing through curved bridge considering resilient wheel",
+    "url": "https://doi.org/10.1038/s41598-025-86572-0",
+    "openUrls": [
+      "https://europepmc.org/articles/PMC11782482?pdf=render"
+    ],
+    "pmcid": "PMC11782482",
+    "year": 2025,
+    "authors": [
+      "Wu Y",
+      "Pu Q",
+      "Chen Z",
+      "Hong X",
+      "Wang X"
+    ]
+  },
+  {
+    "rank": 69,
+    "doi": "10.3390/s25113316",
+    "title": "A Novel Monitoring Method of Wind-Induced Vibration and Stability of Long-Span Bridges Based on Permanent Scatterer Interferometric Synthetic Aperture Radar Technology",
+    "url": "https://doi.org/10.3390/s25113316",
+    "openUrls": [
+      "https://europepmc.org/articles/PMC12157712?pdf=render"
+    ],
+    "pmcid": "PMC12157712",
+    "year": 2025,
+    "authors": [
+      "Ma J",
+      "Xue X",
+      "Zhi G",
+      "Zheng H",
+      "Zhu H"
+    ]
+  },
+  {
+    "rank": 71,
+    "doi": "10.1038/s41598-026-36808-4",
+    "title": "Hierarchical bayesian fusion of inspection and monitoring data for probabilistic bridge deterioration assessment",
+    "url": "https://doi.org/10.1038/s41598-026-36808-4",
+    "openUrls": [
+      "https://europepmc.org/articles/PMC12901241?pdf=render"
+    ],
+    "pmcid": "PMC12901241",
+    "year": 2026,
+    "authors": [
+      "Wang B",
+      "Chen K",
+      "Wang B"
+    ]
+  },
+  {
+    "rank": 73,
+    "doi": "10.3390/s26092786",
+    "title": "Development and Implementation of a Fully Customised System for Monitoring a Long-Span Cable-Stayed Bridge Undergoing Rehabilitation Works",
+    "url": "https://doi.org/10.3390/s26092786",
+    "openUrls": [
+      "https://europepmc.org/articles/PMC13165987?pdf=render"
+    ],
+    "pmcid": "PMC13165987",
+    "year": 2026,
+    "authors": [
+      "Relvas CO",
+      "Marulli G",
+      "Moutinho C",
+      "Caetano E"
+    ]
+  },
+  {
+    "rank": 74,
+    "doi": "10.1038/s44172-025-00544-w",
+    "title": "A computer vision and dynamic strain fusion approach for urban bridge weigh-in-motion",
+    "url": "https://doi.org/10.1038/s44172-025-00544-w",
+    "openUrls": [
+      "https://europepmc.org/articles/PMC12717240?pdf=render"
+    ],
+    "pmcid": "PMC12717240",
+    "year": 2025,
+    "authors": [
+      "Zhu Y",
+      "Wang Y",
+      "Gao C",
+      "Xiong W"
+    ]
+  },
+  {
+    "rank": 77,
+    "doi": "10.3390/s25082528",
+    "title": "A Roadmap for Ubiquitous Crowdsourced Mobile Sensing-Based Bridge Modal Identification",
+    "url": "https://doi.org/10.3390/s25082528",
+    "openUrls": [
+      "https://europepmc.org/articles/PMC12031573?pdf=render"
+    ],
+    "pmcid": "PMC12031573",
+    "year": 2025,
+    "authors": [
+      "Cronin L",
+      "Sen D",
+      "Marasco G",
+      "Dabbaghchian I",
+      "Benedetti L",
+      "Matarazzo T",
+      "Pakzad S"
+    ]
+  },
+  {
+    "rank": 79,
+    "doi": "10.1038/s41598-025-20126-2",
+    "title": "Spatiotemporal dependency data imputation for long-term health monitoring of concrete arch bridges",
+    "url": "https://doi.org/10.1038/s41598-025-20126-2",
+    "openUrls": [
+      "https://europepmc.org/articles/PMC12533120?pdf=render"
+    ],
+    "pmcid": "PMC12533120",
+    "year": 2025,
+    "authors": [
+      "Longji Z",
+      "Zhi Y",
+      "Jiaqing L",
+      "Wenhua L",
+      "Jingchun M"
+    ]
+  },
+  {
+    "rank": 83,
+    "doi": "10.1038/s41598-024-58795-0",
+    "title": "Experimental analysis of rotating bridge structural responses to existing railway train loads via time-frequency and Hilbert-Huang transform energy spectral analysis",
+    "url": "https://doi.org/10.1038/s41598-024-58795-0",
+    "openUrls": [
+      "https://europepmc.org/articles/PMC11006898?pdf=render"
+    ],
+    "pmcid": "PMC11006898",
+    "year": 2024,
+    "authors": [
+      "Liu X",
+      "Wu H",
+      "Zhao S",
+      "Yang X"
+    ]
+  },
+  {
+    "rank": 84,
+    "doi": "10.3390/s24072115",
+    "title": "Integration of Railway Bridge Structural Health Monitoring into the Internet of Things with a Digital Twin: A Case Study",
+    "url": "https://doi.org/10.3390/s24072115",
+    "openUrls": [
+      "https://europepmc.org/articles/PMC11013990?pdf=render"
+    ],
+    "pmcid": "PMC11013990",
+    "year": 2024,
+    "authors": [
+      "Armijo A",
+      "Zamora-Sánchez D"
+    ]
+  },
+  {
+    "rank": 89,
+    "doi": "10.3390/s25144398",
+    "title": "Time-Frequency Characteristics of Vehicle-Bridge Interaction System for Structural Damage Detection Using Multi-Synchrosqueezing Transform",
+    "url": "https://doi.org/10.3390/s25144398",
+    "openUrls": [
+      "https://europepmc.org/articles/PMC12297928?pdf=render"
+    ],
+    "pmcid": "PMC12297928",
+    "year": 2025,
+    "authors": [
+      "Gao M",
+      "Zhu X",
+      "Li J"
+    ]
+  },
+  {
+    "rank": 90,
+    "doi": "10.3390/s25237131",
+    "title": "Long-Term Performance Evaluation of an FRP Composite Road Bridge Using DFOS Monitoring System",
+    "url": "https://doi.org/10.3390/s25237131",
+    "openUrls": [
+      "https://europepmc.org/articles/PMC12694534?pdf=render"
+    ],
+    "pmcid": "PMC12694534",
+    "year": 2025,
+    "authors": [
+      "Kulpa M",
+      "Siwowski T",
+      "Rajchel M",
+      "Błazik-Borowa E",
+      "Jukowski M"
+    ]
+  }
+]

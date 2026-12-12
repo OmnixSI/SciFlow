@@ -56,6 +56,15 @@ def safe_path(name):
     return entry
 
 
+def bundle_version(version):
+    # Keep the full npm prerelease label in the ZIP and app.asar. Apple's
+    # CFBundleShortVersionString requires a numeric major.minor.patch.
+    core = re.split(r"[-+]", version, maxsplit=1)[0]
+    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", core):
+        raise ValueError("Expected a numeric major.minor.patch for the macOS bundle")
+    return core
+
+
 def stage_app(source, target, package, asar):
     modes, links = {}, {}
     for item in source.infolist():
@@ -93,8 +102,8 @@ def stage_app(source, target, package, asar):
         "CFBundleIdentifier": package["build"]["appId"],
         "CFBundleName": package["build"]["productName"],
         "CFBundleDisplayName": package["build"]["productName"],
-        "CFBundleShortVersionString": package["version"],
-        "CFBundleVersion": package["version"],
+        "CFBundleShortVersionString": bundle_version(package["version"]),
+        "CFBundleVersion": bundle_version(package["version"]),
         "LSApplicationCategoryType": package["build"]["mac"]["category"],
         "ElectronAsarIntegrity": {"Resources/app.asar": {"algorithm": "SHA256", "hash": asar_header_digest(asar)}},
     })
@@ -292,7 +301,9 @@ def validate_archive(output, arch, package, asar, links):
             raise ValueError("ZIP integrity check failed")
         plist = plistlib.loads(archive.read(CONTENTS + "Info.plist"))
         expected_id = package["build"]["appId"]
-        if plist["CFBundleIdentifier"] != expected_id or plist["CFBundleShortVersionString"] != package["version"]:
+        version = bundle_version(package["version"])
+        if (plist["CFBundleIdentifier"] != expected_id or
+                plist["CFBundleShortVersionString"] != version or plist["CFBundleVersion"] != version):
             raise ValueError("Unexpected app identity or version")
         if hashlib.sha256(archive.read(CONTENTS + "Resources/app.asar")).hexdigest() != file_digest(asar):
             raise ValueError("Mac and Windows application payloads differ")
@@ -323,7 +334,8 @@ def build(runtime, asar, signer, output_dir):
     if file_digest(runtime) != checksums.get(runtime.name):
         raise ValueError("Upstream Electron ZIP checksum differs")
     arch = match[2]
-    name = f'SciFlow-{package["version"]}-macOS-{arch}-preview.zip'
+    suffix = "" if "-preview." in package["version"] else "-preview"
+    name = f'SciFlow-{package["version"]}-macOS-{arch}{suffix}.zip'
     output = output_dir / name
     output_dir.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="sciflow-sign-", dir=output_dir) as folder:

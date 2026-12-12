@@ -5,6 +5,7 @@ import { sectionNames, sourceNames } from './flow.mjs';
 import { calculateColumn } from './csv-calculation.mjs';
 import { comparePairedColumns } from './group-comparison.mjs';
 import { activeEvidenceDecision, activeReviewDecision, usableEvidence } from './research-decisions.mjs';
+import { matchesLocation } from './reading.mjs';
 
 export function fileBytes(file, limit) {
   if (!fs.statSync(file).isFile() || fs.statSync(file).size > limit) throw new Error('该文件类型或大小超出当前支持范围。');
@@ -94,6 +95,99 @@ function manuscript(project) {
   return { md, html };
 }
 
+// Schema 1 bundles produced before automatic reading use the original renderer above.
+// Markdown content is literal text. Only generated anchors and validated local names are links.
+const mdText = value => esc(value).replace(/[\\\x60*_[\]#|~]/g, '\\$&')
+  .replace(/(^|\n)\s*([-+.]|\d+\.)(?=\s)/g, '$1\\$2');
+const indexed = p => p.machineArchive || p.evidence.some(card => card.auto);
+const doiName = value => String(value ?? '').trim().replace(/^https?:\/\/(?:dx\.)?doi\.org\//i, '');
+
+function attachmentPath(card) {
+  if (!/^[a-zA-Z0-9_-]+$/.test(card.id) || !/^\.[a-z0-9]+$/i.test(card.attachment.extension)) {
+    throw new Error('证据附件名称无效。');
+  }
+  return 'evidence/' + card.id + card.attachment.extension;
+}
+
+function reference(project, card, n) {
+  const doi = doiName(card.doi);
+  const paper = project.papers.find(p => card.paperId ? card.paperId === p.id :
+    doi && doiName(p.doi).toLowerCase() === doi.toLowerCase());
+  const authors = paper?.authors?.join('、');
+  const citation = [authors, paper?.year, paper?.title || card.title, paper?.venue].filter(Boolean).join(' · ');
+  const where = [card.relation, card.locator, card.auto ? '自动摘录' : '人工登记'].filter(Boolean).join(' · ');
+  const links = [];
+  if (/^10\.\d{4,9}\/[^\s<>?#\\]+$/i.test(doi) && !doi.split('/').some(part => ['.', '..'].includes(part))) {
+    const path = doi.split('/').map(encodeURIComponent).join('/').replace(/\(/g, '%28').replace(/\)/g, '%29');
+    links.push(['DOI ' + doi, 'https://doi.org/' + path]);
+  }
+  if (card.attachment) {
+    const page = card.attachment.extension === '.pdf' && card.locator.match(/第\s*(\d+)\s*页/);
+    links.push(['查看附件', attachmentPath(card) + (page ? '#page=' + page[1] : '')]);
+  }
+  const used = project.draft.sections.filter(s => s.refs.includes(card.id)).map(s => sectionNames[s.key]);
+  const usage = used.length ? '引用于' + used.join('、') : '补充资料 · 本稿未引用';
+  return {
+    html: '<article id="ref-' + n + '"><h3>[' + n + '] ' + esc(citation) + '</h3><p class="meta">' +
+      esc(where) + '</p><blockquote>' + esc(card.excerpt) + '</blockquote><p class="meta">' +
+      links.map(([label, href]) => '<a rel="noreferrer" href="' + esc(href) + '">' + esc(label) + '</a>').join(' · ') +
+      '</p><small>' + esc(usage) + ' · ' + esc(card.id) + '</small></article>',
+    md: '<a id="ref-' + n + '"></a>\n\n### [' + n + '] ' + mdText(citation) + '\n\n' + mdText(where) +
+      '\n\n> ' + mdText(card.excerpt).replace(/\n/g, '\n> ') + '\n\n' +
+      links.map(([label, href]) => '[' + mdText(label) + '](' + href + ')').join(' · ') +
+      '\n\n' + mdText(usage + ' · ' + card.id),
+  };
+}
+
+function indexedManuscript(p, withImage) {
+  const title = p.question || p.name;
+  const evidence = activeEvidenceDecision(p), review = activeReviewDecision(p);
+  const decision = (item, automatic) => item?.auto ? automatic : item ? '人工确认 · ' + item.actor : '未记录';
+  const status = '证据筛选 · ' + decision(evidence, '自动初筛') + '　内审 · ' + decision(review, '自动核验');
+  const cards = usableEvidence(p);
+  const indexes = new Map(cards.map((c, i) => [c.id, i + 1]));
+  const references = cards.map((card, i) => reference(p, card, i + 1));
+  const figure = selectedArtifact(p, 'figure')?.body.figure;
+  const caption = figure && ['图 1', figure.source, figure.y + ' 随 ' + figure.x + ' 的变化', figure.datasetName]
+    .filter(Boolean).join(' · ');
+  const subtitle = ['本地候选稿', p.journal, p.draft.id].filter(Boolean).join(' · ');
+  const note = '自动提取和规则核验仅供辅助。请回查原文、计算假设及适用范围。';
+  const html = ['<!doctype html><html lang="zh-CN"><meta charset="utf-8">',
+    '<meta name="viewport" content="width=device-width, initial-scale=1">',
+    '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; img-src \'self\'">',
+    '<title>' + esc(title) + '</title><style>',
+    'body{max-width:850px;margin:auto;padding:42px 5%;font:16px/1.8 system-ui,sans-serif;color:#21323b;overflow-wrap:anywhere}',
+    'h1,h2,h3{line-height:1.45}h2{margin-top:2em;border-bottom:1px solid #c9d7df}h3{font-size:1rem}',
+    'p,blockquote{white-space:pre-wrap}small,.meta,figcaption{color:#475e70;font-size:.9rem}a{color:#145895}',
+    'figure,blockquote{margin:1em 0}img{width:100%}blockquote{border-left:3px solid #477e83;padding:8px 15px;background:#f1f6f7}',
+    'article{padding:1em 0;border-bottom:1px solid #d6e0e5}article:target{background:#fff5cd}article,figure{break-inside:avoid}',
+    '</style><body id="top"><header><p class="meta">' + esc(subtitle) + '</p><h1>' + esc(title) +
+      '</h1><p>' + esc(status) + '</p><small>' + note + '</small></header>'];
+  const md = ['# ' + mdText(title), mdText(subtitle), mdText(status), note];
+  for (const section of p.draft.sections) {
+    const numbers = section.refs.map(id => indexes.get(id)).filter(Boolean);
+    const sources = section.refs.filter(id => !indexes.has(id));
+    const label = sectionNames[section.key];
+    html.push('<h2>' + esc(label) + '</h2><p>' + esc(section.text) + '</p>');
+    md.push('## ' + mdText(label), mdText(section.text));
+    if (numbers.length) {
+      html.push('<p class="meta">证据　' + numbers.map(n => '<a href="#ref-' + n + '">[' + n + ']</a>').join(' ') + '</p>');
+      md.push('证据　' + numbers.map(n => '［[' + n + '](#ref-' + n + ')］').join(' '));
+    }
+    if (sources.length) {
+      html.push('<p class="meta">交接记录 · ' + esc(sources.join('、')) + '</p>');
+      md.push('交接记录 · ' + mdText(sources.join('、')));
+    }
+    if (withImage && caption && section.key === 'results') {
+      html.push('<figure><img src="图件.png" alt="' + esc(caption) + '"><figcaption>' + esc(caption) + '</figcaption></figure>');
+      md.push('![' + mdText(caption) + '](图件.png)', mdText(caption));
+    }
+  }
+  html.push('<h2>参考文献与证据索引</h2>', ...references.map(r => r.html), '<p><a href="#top">回到题目 ↑</a></p></body></html>');
+  md.push('## 参考文献与证据索引', ...references.map(r => r.md));
+  return { html: html.join('\n'), md: md.join('\n\n') };
+}
+
 export function exportProject(store, project, directory, image) {
   if (!project.selected.archive || !project.draft) throw new Error('先运行到归档阶段，再导出研究包。');
   const evidenceDecision = project.guidedReview ? activeEvidenceDecision(project) : null;
@@ -114,32 +208,38 @@ export function exportProject(store, project, directory, image) {
     fs.writeFileSync(file, data);
     manifest.push({ path: relative, sha256: hash(data), bytes: Buffer.byteLength(data) });
   };
-  const docs = manuscript(project);
+  const withImage = !!figure?.body.figure && image?.artifactId === figure.id &&
+    /^data:image\/png;base64,[\w+/=]+$/.test(image.png) && image.png.length < 10 * 1024 * 1024;
+  const docs = indexed(project) ? indexedManuscript(project, withImage) : manuscript(project);
   put('稿件.md', docs.md);
   put('稿件.html', docs.html);
   put('研究记录.json', JSON.stringify(project, null, 2));
+  if (project.claims?.length) put('claims.json', JSON.stringify({ schema: 1, claims: project.claims }, null, 2));
   if (project.guidedReview) {
     put('证据筛选.json', JSON.stringify(evidenceDecision, null, 2));
     put('内审判断.json', JSON.stringify({ active: reviewDecision, history: project.reviewDecisions }, null, 2));
   }
   for (const data of project.datasets) put('data/' + data.id + '.csv', store.getBlob(data.digest));
   for (const evidence of project.evidence.filter(item => item.attachment)) {
-    put('evidence/' + evidence.id + evidence.attachment.extension, store.getBlob(evidence.attachment.digest));
+    put(attachmentPath(evidence), store.getBlob(evidence.attachment.digest));
+    if (evidence.auto && evidence.digest !== evidence.attachment.digest) {
+      put('evidence/' + evidence.id + '.extract.txt', store.getBlob(evidence.digest));
+    }
   }
   if (figure?.body.figure) {
     put('绘图.py', pythonScript(figure.body.figure, figure.body.figure.dataId + '.csv'));
     if (figure.body.figure.comparison) {
       put('分组比较.json', JSON.stringify(comparisonRecord(figure.body.figure), null, 2));
     }
-    if (image?.artifactId === figure.id && /^data:image\/png;base64,[\w+/=]+$/.test(image.png) && image.png.length < 10 * 1024 * 1024) {
+    if (withImage) {
       put('图件.png', Buffer.from(image.png.split(',')[1], 'base64'));
     }
   }
-  put('阅读说明.md', ['# SciFlow 研究包', project.name, '状态：' + project.submission.status,
+  put('阅读说明.md', ['# SciFlow 研究包', mdText(project.name), '状态：' + mdText(project.submission.status),
     '打开稿件.html 快速阅读，编辑稿件.md 或在 SciFlow 工作区继续修订。',
     '图件读取清单中的对应 CSV。安装 Python 和 Matplotlib 后运行 python 绘图.py 可复绘。',
     '计算派生的数据在研究记录中保留表达式、单位、证据 ID 和原始输入哈希。SciFlow 校验研究包时会用包内输入复算派生列。',
-    ...(project.guidedReview ? ['证据筛选和内审判断对应封存时的稿件、图件和研究者确认。若包含分组比较，校验会同时复算包内的配对 CSV。'] : []),
+    ...(project.guidedReview ? ['证据筛选和内审判断对应封存时的稿件与图件。带自动标记的决定仍需学术复核。若包含分组比较，校验会同时复算包内的配对 CSV。'] : []),
     '研究记录含数据类型、方法、意见、会话版本与交接记录。教学使用的数据和仿真记录保持原标签。'].join('\n\n'));
   fs.writeFileSync(path.join(temp, 'manifest.json'), JSON.stringify({ schema: 1, createdAt: now(), files: manifest }, null, 2));
   verifyBundle(temp);
@@ -150,6 +250,41 @@ export function exportProject(store, project, directory, image) {
 function comparisonRecord(figure) {
   const { comparison, dataId, dataHash, x, y, xUnit, yUnit } = figure;
   return { comparison, dataId, dataHash, x, y, xUnit, yUnit };
+}
+
+// A fresh file manifest must still agree with the archived research record.
+function verifyRecord(project, files, digests) {
+  const check = (name, digest, what) => {
+    if (!files.has(name) || digests.get(name) !== digest) throw new Error(what + '与研究记录不一致。' + name);
+  };
+  for (const dataset of project.datasets) check('data/' + dataset.id + '.csv', dataset.digest, 'CSV');
+  const figure = selectedArtifact(project, 'figure')?.body.figure;
+  if (figure && !project.datasets.some(d => d.id === figure.dataId && d.digest === figure.dataHash)) {
+    throw new Error('图件与 CSV 版本不一致。');
+  }
+  const artifacts = new Map(project.artifacts.map(item => [item.id, item]));
+  for (const [stage, id] of Object.entries(project.selected)) {
+    const artifact = artifacts.get(id);
+    if (artifact?.stage !== stage || hash(JSON.stringify(artifact.body)) !== artifact.checksum) {
+      throw new Error('阶段产物与校验值不一致。' + stage);
+    }
+    for (const input of artifact.inputs ?? []) {
+      if (project.selected[input.stage] !== input.id || artifacts.get(input.id)?.checksum !== input.checksum) {
+        throw new Error('上游交接版本不一致。' + stage);
+      }
+    }
+  }
+  for (const card of project.evidence) {
+    if (card.auto && !card.attachment) throw new Error('自动证据缺少附件。');
+    if (!card.attachment) continue;
+    const filename = attachmentPath(card);
+    check(filename, card.attachment.digest, '证据附件');
+    if (!card.auto) continue;
+    const extracted = card.digest === card.attachment.digest ? filename : 'evidence/' + card.id + '.extract.txt';
+    check(extracted, card.digest, '证据正文');
+    const text = fs.readFileSync(files.get(extracted), 'utf8');
+    if (!matchesLocation(text, card)) throw new Error('自动证据摘录无法定位。' + card.id);
+  }
 }
 
 export function verifyBundle(directory) {
@@ -168,10 +303,13 @@ export function verifyBundle(directory) {
     files.set(item.path, absolute);
   }
   const record = files.get('研究记录.json');
+  if (!record) throw new Error('研究包缺少研究记录。');
+  const digests = new Map(manifest.files.map(item => [item.path, item.sha256]));
   const json = name => files.has(name) ? JSON.parse(fs.readFileSync(files.get(name), 'utf8')) : null;
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   if (record) {
     const project = json('研究记录.json');
+    if (project.guidedReview || indexed(project)) verifyRecord(project, files, digests);
     if (project.guidedReview) {
       const evidence = activeEvidenceDecision(project);
       const review = activeReviewDecision(project);
@@ -179,9 +317,10 @@ export function verifyBundle(directory) {
           !same({ active: review, history: project.reviewDecisions }, json('内审判断.json'))) {
         throw new Error('证据取舍或内审判断与归档版本不一致。');
       }
-      const docs = manuscript(project);
-      if (hash(docs.md) !== manifest.files.find(item => item.path === '稿件.md')?.sha256 ||
-          hash(docs.html) !== manifest.files.find(item => item.path === '稿件.html')?.sha256) {
+    }
+    if (project.guidedReview || indexed(project)) {
+      const docs = indexed(project) ? indexedManuscript(project, files.has('图件.png')) : manuscript(project);
+      if (hash(docs.md) !== digests.get('稿件.md') || hash(docs.html) !== digests.get('稿件.html')) {
         throw new Error('归档稿件与内审采用的版本不一致。');
       }
     }

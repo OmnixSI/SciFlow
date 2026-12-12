@@ -13,8 +13,8 @@ function locatePaper(project, evidence) {
 }
 
 export function usableEvidence(project) {
-  if (!project.guidedReview) return project.evidence;
   return project.evidence.filter(evidence => {
+    if (!project.guidedReview && !evidence.auto) return true;
     if (!evidence.url && !evidence.doi && !evidence.attachment) return false;
     const paper = locatePaper(project, evidence);
     return evidence.paperId || paper ? paper?.status === '纳入' : true;

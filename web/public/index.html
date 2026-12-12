@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>SciFlow · 研路任务看板</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/board.css">
+</head>
+<body>
+  <div id="app"><main class="startup" aria-live="polite">正在打开 SciFlow…</main></div>
+  <dialog id="form-dialog" class="modal" aria-labelledby="form-title"></dialog>
+  <dialog id="task-dialog" class="drawer" aria-labelledby="task-title">
+    <header><div id="task-heading"></div><button type="button" class="icon-button" data-action="close-task" aria-label="关闭任务详情">×</button></header>
+    <div id="task-body" class="drawer-body"></div>
+  </dialog>
+  <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+  <script type="module" src="/board.mjs"></script>
+</body>
+</html>

@@ -110,6 +110,7 @@ export function basis(p, stage) {
     data.topic.push(p.evidenceDecisions?.at(-1)?.id ?? '');
     data.archive.push(p.reviewDecisions?.at(-1)?.id ?? '');
   }
+  if (p.claims?.length) data.topic.push(p.claims);
   return hash(JSON.stringify(data[stage]));
 }
 
@@ -235,6 +236,10 @@ export function pythonScript(figure, basename) {
   return [
     '# SciFlow | ' + figure.source + ' | SHA-256 ' + figure.dataHash,
     'import csv, hashlib, math, re', 'from pathlib import Path', 'import matplotlib.pyplot as plt',
+    'from matplotlib import font_manager',
+    'available = {f.name for f in font_manager.fontManager.ttflist}',
+    'preferred = ["PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans CJK JP", "SimHei"]',
+    'plt.rcParams["font.family"] = [name for name in preferred if name in available] + ["DejaVu Sans"]',
     'root = Path(__file__).resolve().parent', 'path = root / "data" / ' + input,
     'if hashlib.sha256(path.read_bytes()).hexdigest() != "' + figure.dataHash + '":',
     '    raise ValueError("CSV checksum mismatch")',

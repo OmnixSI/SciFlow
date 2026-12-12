@@ -1,25 +1,43 @@
-import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, net, protocol, safeStorage, shell } from 'electron';
+import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeImage, net, protocol, safeStorage, shell, Tray } from 'electron';
 import fs from 'node:fs';
+import { setGlobalProxyFromEnv } from 'node:http';
 import path from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
 import { Store, writeAtomic } from './store.mjs';
 import { stages, providerNames, sectionNames, sourceNames } from './flow.mjs';
-import { addArtifact, addEvent, addSession, adopt, basis, clean, compatibility, currentInputs, invalidate,
+import { addArtifact, addEvent, addSession, adopt, basis, clean, compatibility, currentInputs, hash, invalidate,
   newId, newProject, now, pythonScript, requireText, selectedArtifact } from './domain.mjs';
 import { catalog, installSkill, listSkills, skillSource, activeSkill } from './modules.mjs';
 import { checkProvider, claudeStatus, codexStatus } from './providers.mjs';
+import { archiveCandidate, auditStage, checkClaims, readBatch, readFolder, trainProject, verifySources } from './auto-research.mjs';
+import { registerPapers, screenAutomatically } from './reading.mjs';
+import { searchOpenAlex } from './open-literature.mjs';
 import { nextQuery, normalizeSearch, searchCrossref, evidenceCard } from './research.mjs';
 import { claudeHandoffPrompt, importClaudeHandoff, prepareClaudeHandoff, runStage, stageWait } from './workflow.mjs';
 import { beamSimulation, datasetFromBytes, demoProject, exportProject, fileBytes, verifyBundle, verifyCalculation } from './files.mjs';
 import { calculateColumn } from './csv-calculation.mjs';
 import { activeEvidenceDecision, activeReviewDecision, confirmEvidence, recordReviewDecision, recordScreening } from './research-decisions.mjs';
+import { associateKnowledge, knowledgeFormats, knowledgeList, readKnowledgeFile, saveKnowledge, setKnowledgeArchived } from './knowledge.mjs';
+import { makeSemanticSearch, semanticAvailable } from './semantic.mjs';
+import { approveClaimTeam, claimRoles, createClaimPlan, runClaimPlan } from './claim-team.mjs';
+import { BoardConnector, boardOrigin } from './board-connector.mjs';
+import { appearanceVariables, normalizeAppearance, resolveAppearance, validateAppearance } from './appearance.mjs';
 
-let window, store, keysFile, account = '', claudeAccount = '', job = null, notice = null, lastExport = '';
+let window, store, semanticSearch, keysFile, boardConnector, account = '', claudeAccount = '', job = null, notice = null, lastExport = '';
+let tray;
+// File-system access is scoped to one project and one app session.
+// Only the native chooser supplies paths. Never serialize them in the project.
+const libraryFolders = new Map();
+const windows = new Set();
+const hiddenWindows = new Set();
+const windowViews = new Set(['overview', 'knowledge', 'team', 'settings', 'modules', 'webBoard', ...stages.map(stage => stage.id)]);
 const mac = process.platform === 'darwin';
+const mascotPath = fileURLToPath(new URL('../web/public/sciflow-pigeon.png', import.meta.url));
 const views = new Map([
-  ['/ui/index.html', 'text/html'], ['/ui/style.css', 'text/css'],
+  ['/ui/index.html', 'text/html'], ['/ui/style.css', 'text/css'], ['/ui/atlas.css', 'text/css'],
+  ['/web/public/favicon.svg', 'image/svg+xml'], ['/web/public/sciflow-pigeon.png', 'image/png'],
   ['/ui/bundle.mjs', 'text/javascript'], ['/ui/fonts/HarmonyOS_Sans_SC_Black.ttf', 'font/ttf'],
 ]);
 protocol.registerSchemesAsPrivileged([
@@ -30,24 +48,36 @@ if (process.env.SCIFLOW_WORKSPACE_DIR) {
   fs.mkdirSync(workspace, { recursive: true });
   app.setPath('userData', workspace);
 }
+// Chromium cancels manual redirects without exposing Location. Use Node for the
+// literature reader so that it can validate each hop before issuing a new GET.
+if (process.env.HTTPS_PROXY || process.env.https_proxy) setGlobalProxyFromEnv();
 const io = {
-  fetch: (url, init) => net.fetch(url.toString(), init),
-  key: () => fs.existsSync(keysFile) && safeStorage.isEncryptionAvailable()
-    ? safeStorage.decryptString(fs.readFileSync(keysFile))
+  fetch: (url, init) => init?.redirect === 'manual' ? fetch(url, init) : net.fetch(url.toString(), init),
+  key: async () => fs.existsSync(keysFile) && (await safeStorage.isAsyncEncryptionAvailable())
+    ? (await safeStorage.decryptStringAsync(fs.readFileSync(keysFile))).result
     : process.env.DEEPSEEK_API_KEY || '',
-  progress: stage => {
+  semantic: (...args) => semanticSearch(...args),
+  progress: (stage, text) => {
+    if (job && text) job.text = text;
     if (job) job.stage = stage;
     refresh();
   },
 };
 
 function projection() {
+  const link = libraryFolders.get(store.active?.id);
   return {
+    libraryFolder: link ? { name: path.basename(link.root), matchedOnly: link.matchedOnly, report: link.report,
+      error: link.error } : null,
     active: store.state.active, project: store.active ?? null, projects: store.state.projects.map(p =>
       ({ id: p.id, name: p.name, demo: p.demo, route: p.route })),
     settings: { model: store.state.settings.model, codex: store.state.settings.codex, account, claudeAccount,
-      deepseek: fs.existsSync(keysFile) || !!process.env.DEEPSEEK_API_KEY },
+      deepseek: fs.existsSync(keysFile) || !!process.env.DEEPSEEK_API_KEY, researchPath: store.root,
+      board: store.state.settings.board || '', threshold: store.state.settings.threshold ?? 60,
+      claimPrompts: store.state.settings.claimPrompts ?? {}, appearance: normalizeAppearance(store.state.settings.appearance) },
+    knowledge: knowledgeList(store.state), semantic: semanticAvailable(),
     skills: listSkills(store), job: job ? { text: job.text, stage: job.stage, stopping: job.controller.signal.aborted } : null,
+    boardConnector: boardConnector?.view() ?? null,
     notice, lastExport, version: app.getVersion(), caseCount: catalog.cases.length,
     waits: store.active ? Object.fromEntries(stages.map(stage => [stage.id, stageWait(store.active, stage.id)])) : {},
     checks: store.active?.guidedReview ? {
@@ -57,7 +87,10 @@ function projection() {
 }
 
 function refresh() {
-  if (window && !window.isDestroyed()) window.webContents.send('sciflow:state', projection());
+  const state = projection();
+  for (const current of windows) {
+    if (!current.isDestroyed()) current.webContents.send('sciflow:state', state);
+  }
 }
 
 function tell(text, type = 'info') {
@@ -100,6 +133,11 @@ function contribution(p, stage, text) {
   invalidate(p, 'archive', '参与记录更新');
 }
 
+function archiveResearchDecision(p, state, kind, decision, text, boundary, citation) {
+  saveKnowledge(state, { title: kind + ' · ' + p.name, text, boundary, citation },
+    { kind: 'decision', key: decision.id, projectId: p.id, stage: kind === '证据取舍' ? 'topic' : 'review', artifactId: decision.id });
+}
+
 function freezePlan(p, plan) {
   if (!p.methods.length) throw new Error('先登记本研究的方法。');
   if (p.methods.length > 1 && !p.links.length) throw new Error('多方法研究需要说明方法之间的连接。');
@@ -120,29 +158,43 @@ async function retrieveLiterature(id, signal) {
     const keyword = nextQuery(project);
     if (!keyword) return count;
     const plan = project.searchPlan;
-    const rows = await searchCrossref(io.fetch, keyword, plan, signal);
-    count += store.project(id, p => {
-      const known = new Set(p.papers.map(paper => paper.doi.toLowerCase()));
-      const additions = rows.filter(item => {
-        const key = item.doi.toLowerCase();
-        if (known.has(key)) return false;
-        known.add(key);
-        return true;
-      });
-      p.papers.push(...additions);
-      p.searches.push({ query: keyword, titleFocus: plan.titleFocus ?? '', from: plan.from, to: plan.to,
-        results: rows.length, added: additions.length, foundDois: rows.map(item => item.doi), at: now() });
-      invalidate(p, 'topic', '补充文献检索记录');
-      addEvent(p, '完成一轮检索', keyword + ' · 新增 ' + additions.length + ' 条元数据', 'topic');
-      return additions.length;
-    });
+    const search = plan.open ? searchOpenAlex : searchCrossref;
+    const rows = await search(io.fetch, keyword, plan, signal);
+    count += store.project(id, p => registerPapers(p, rows, keyword, plan));
     refresh();
     if (nextQuery(store.active)) await delay(1500, undefined, { signal });
   }
 }
 
-async function automatic(id, signal) {
-  if (store.active.searchPlan.online && nextQuery(store.active)) await retrieveLiterature(id, signal);
+async function scanFolder(id, signal, screen = !!store.active.autoScreen) {
+  const link = libraryFolders.get(id);
+  if (!link) return 0;
+  link.error = '';
+  link.report = null;
+  io.progress('topic', '检查已关联的 PDF 目录');
+  try {
+    link.report = await readFolder(store, id, link.root, { matchedOnly: link.matchedOnly, screen }, io, signal);
+    return link.report.learned;
+  } catch (error) {
+    signal.throwIfAborted();
+    link.error = error.code ? '无法读取目录，请检查权限或重新关联。' : clean(error.message, 220);
+    return 0;
+  }
+}
+
+async function automatic(id, signal, alreadyScanned = false) {
+  if (store.active.searchPlan.online && nextQuery(store.active)) {
+    try { await retrieveLiterature(id, signal); }
+    catch (error) {
+      signal.throwIfAborted();
+      if (!store.active.papers.length) throw error;
+      store.project(id, p => addEvent(p, '检索未完成，沿用已有题录', clean(error.message, 300), 'topic'));
+    }
+  }
+  if (!alreadyScanned) await scanFolder(id, signal);
+  if (store.active.readOnline || store.active.searchPlan.read) {
+    await readBatch(store, id, { fresh: true, screen: !!store.active.autoScreen }, io, signal);
+  }
   if (store.active.route === 'B' && store.active.scope && !store.active.question) {
     const candidate = await runStage(store, id, 'topic', { adviceOnly: true,
       request: '从研究范围和已有文献推导一条可证伪候选。' }, io, signal);
@@ -158,10 +210,37 @@ async function automatic(id, signal) {
       });
     }
   }
+  if (store.active.autoScreen) {
+    store.project(id, screenAutomatically);
+    if (activeEvidenceDecision(store.active)?.auto && store.active.hypothesis) {
+      io.progress('topic', '检查课题、证据和反例');
+      await checkClaims(store, id, signal);
+    }
+  }
+  const audit = activeEvidenceDecision(store.active)?.auto;
+  async function check(stage) {
+    try { await auditStage(store, id, stage, io.semantic, signal); }
+    catch (error) {
+      store.project(id, p => {
+        invalidate(p, stage, '本轮自动核验未完成');
+        addEvent(p, '自动核验未完成', clean(error.message, 250), stage);
+      });
+      throw error;
+    }
+  }
   for (const stage of stages) {
     signal.throwIfAborted();
     let p = store.state.projects.find(item => item.id === id);
-    if (p.selected[stage.id]) continue;
+    if (p.selected[stage.id]) {
+      if (audit) await check(stage.id);
+      continue;
+    }
+    io.progress(stage.id, '自动推进 · ' + stage.title);
+    if (stage.id === 'archive' && audit) {
+      verifySources(store, p);
+      store.project(id, archiveCandidate);
+      p = store.active;
+    }
     if (stage.id === 'method' && p.links.length && !p.protocol) {
       store.project(id, item => freezePlan(item, item.links.map(link => link.reason + '\n' + link.test).join('\n\n')));
       p = store.active;
@@ -170,6 +249,7 @@ async function automatic(id, signal) {
     if (blocker) { tell(stage.title + '等待输入。' + blocker); return; }
     const suggested = p.sessions.findLast(session => session.stage === stage.id && session.status === 'ready');
     await runStage(store, id, stage.id, { autoPick: true, sessionId: suggested?.id }, io, signal);
+    if (audit) await check(stage.id);
   }
   tell('已运行到归档。可查看采用路径或导出研究包。', 'success');
 }
@@ -188,9 +268,12 @@ const projectActions = {
     addEvent(p, '更新论断与边界', p.question || p.scope, 'topic');
   },
   searchPlan(p, form) {
-    p.searchPlan = { ...normalizeSearch(form), online: form.online === 'on' };
+    p.searchPlan = { ...normalizeSearch(form), online: form.online === 'on', open: form.open === 'on', read: form.read === 'on' };
+    p.autoScreen = form.screen === 'on';
+    p.readOnline = false;
+    p.machineArchive = form.machineArchive === 'on';
     invalidate(p, 'topic', '检索范围或收口更新');
-    addEvent(p, '保存检索范围', 'Crossref · ' + p.searchPlan.from + '–' + p.searchPlan.to, 'topic');
+    addEvent(p, '保存检索范围', (p.searchPlan.open ? '开放检索' : 'Crossref') + ' · ' + p.searchPlan.from + '–' + p.searchPlan.to, 'topic');
   },
   screen(p, form) {
     const paper = recordScreening(p, form);
@@ -203,18 +286,23 @@ const projectActions = {
     invalidate(p, 'topic', '启用证据筛选与内审判断');
     addEvent(p, '启用研究判断', '证据取舍及内审结论由研究者记录。', 'topic');
   },
-  confirmEvidence(p, form) {
+  confirmEvidence(p, form, state) {
     if (!p.guidedReview) throw new Error('请先启用证据筛选与内审判断。');
     const decision = confirmEvidence(p, form);
     invalidate(p, 'topic', '研究者确认本轮证据版本');
     contribution(p, 'topic', '确认证据取舍 ' + decision.id + '。' + decision.criteria + '。' + decision.coverage);
+    const citations = p.evidence.map(card => card.title + ' · ' + card.locator).join('\n');
+    archiveResearchDecision(p, state, '证据取舍', decision, decision.criteria + '\n' + decision.coverage,
+      decision.coverage, citations);
     return decision.id;
   },
-  reviewDecision(p, form) {
+  reviewDecision(p, form, state) {
     if (!p.guidedReview) throw new Error('请先启用证据筛选与内审判断。');
     const decision = recordReviewDecision(p, form);
     invalidate(p, 'archive', '内审判断更新');
     contribution(p, 'review', (decision.approved ? '通过内审 ' : '退回修订 ') + decision.id + '。' + decision.reason);
+    archiveResearchDecision(p, state, '内审判断', decision, decision.reason, '绑定当前稿件及内审产物版本',
+      [p.draft?.id, decision.id].filter(Boolean).join(' · '));
     return decision.approved;
   },
   method(p, form) {
@@ -349,18 +437,33 @@ const projectActions = {
   },
 };
 
-async function chooseFile(name, extensions) {
-  const choice = await dialog.showOpenDialog(window, { properties: ['openFile'], filters: [{ name, extensions }] });
+async function chooseFile(name, extensions, owner = window) {
+  const choice = await dialog.showOpenDialog(owner, { properties: ['openFile'], filters: [{ name, extensions }] });
   return choice.filePaths[0];
 }
 
-async function chooseDirectory() {
-  const choice = await dialog.showOpenDialog(window, { properties: ['openDirectory', 'createDirectory'] });
+async function chooseDirectory(owner = window) {
+  const choice = await dialog.showOpenDialog(owner, { properties: ['openDirectory', 'createDirectory'] });
   return choice.filePaths[0];
 }
 
-async function dispatch(action, form) {
+async function dispatch(action, form, owner) {
   if (action === 'init') return projection();
+  if (action === 'saveAppearance') {
+    const appearance = validateAppearance(form);
+    store.update(state => { state.settings.appearance = appearance; });
+    const palette = resolveAppearance(appearance);
+    for (const current of windows) if (!current.isDestroyed()) current.setBackgroundColor(palette.wash);
+    return;
+  }
+  if (action === 'windowControl') {
+    switch (form.id) {
+      case 'close': return owner.close();
+      case 'minimize': return owner.minimize();
+      case 'hide': return hideWorkspaceWindow(owner);
+      default: throw new Error('找不到这个窗口操作。');
+    }
+  }
   if (action === 'catalog') return catalog;
   if (action === 'skillSource') return skillSource(store, form.id);
   if (action === 'checkCalculation') {
@@ -378,13 +481,178 @@ async function dispatch(action, form) {
   }
   if (action === 'stop') { job?.controller.abort(); refresh(); return; }
   if (action === 'clearNotice') { notice = null; refresh(); return; }
+  if (action === 'openWindow') {
+    if (!windowViews.has(form.view)) throw new Error('窗口入口不存在。');
+    openWorkspaceWindow(form.view, true);
+    return;
+  }
+  if (action === 'connectWebBoard') {
+    const providers = ['local'];
+    if (form.allowCodex === 'on') {
+      const status = await codexStatus(store.state.settings, AbortSignal.timeout(15000));
+      if (!status.ok) throw new Error(status.message);
+      providers.push('codex');
+    }
+    if (form.allowDeepSeek === 'on') {
+      if (!(await io.key())) throw new Error('请先在模型连接里保存 DeepSeek Key。');
+      providers.push('deepseek');
+    }
+    return boardConnector.pair({ ...form, providers, allowResults: form.allowResults === 'on',
+      knowledgeIds: Object.keys(form).filter(k => k.startsWith('board-ref-') && form[k] === 'on').map(k => k.slice(10)) });
+  }
+  if (action === 'pauseWebBoard') return boardConnector.pause(form.paused === true);
+  if (action === 'disconnectWebBoard') return boardConnector.disconnect();
+  if (action === 'webBoardRun') return boardConnector.readRun(form.id);
+  if (action === 'webBoardRunsFolder') return shell.openPath(boardConnector.runs);
+  if (action === 'openConnectedBoard') {
+    const url = boardConnector.view().connection?.origin;
+    if (!url) throw new Error('请先连接网页看板。');
+    return shell.openExternal(boardOrigin(url));
+  }
+  if (action === 'knowledgeEntry') return getKnowledge(form.id);
+  if (action === 'associateKnowledge') {
+    const entries = structuredClone(store.state.knowledge ?? []);
+    return associateKnowledge(entries, { threshold: store.state.settings.threshold, ...form },
+      async (question, items) => {
+        try { return await semanticSearch(question, items); }
+        catch { return null; }
+      });
+  }
   if (job) throw new Error('当前有任务正在运行。可查看进度或停止后再修改材料。');
   if (Object.hasOwn(projectActions, action)) {
-    const result = change(p => projectActions[action](p, form));
+    const result = change((p, state) => projectActions[action](p, form, state));
     notice = null;
     return result;
   }
   switch (action) {
+    case 'saveKnowledge':
+      return store.update(state => saveKnowledge(state, form));
+    case 'archiveKnowledge':
+      return store.update(state => setKnowledgeArchived(state, form.id, form.archived === true));
+    case 'importKnowledge':
+      return importKnowledge(owner);
+    case 'openKnowledgeFile': {
+      const item = getKnowledge(form.id);
+      if (item.origin !== 'file' || !knowledgeFormats.includes(item.source.extension)) throw new Error('该条目是工作记录。');
+      const original = path.join(store.root, 'reading', item.id + '.' + item.source.extension);
+      writeAtomic(original, store.getBlob(item.source.digest));
+      if (await shell.openPath(original)) throw new Error('系统无法打开此文件类型。');
+      return;
+    }
+    case 'saveWorkspaceSettings':
+      return store.update(state => {
+        state.settings.board = form.board ? boardUrl(form.board) : '';
+        const min = Number(form.threshold);
+        if (!Number.isInteger(min) || min < 0 || min > 100) throw new Error('联想的最低分数为 0–100 的整数。');
+        state.settings.threshold = min;
+      });
+    case 'openBoard':
+      if (!store.state.settings.board) throw new Error('请先在模型连接中保存团队看板地址。');
+      return shell.openExternal(boardUrl(store.state.settings.board));
+    case 'openLocalLibrary':
+      return shell.openPath(store.root);
+    case 'saveClaimPrompt':
+      if (!Object.hasOwn(claimRoles, form.role)) throw new Error('角色无效。');
+      return store.update(state => { (state.settings.claimPrompts ??= {})[form.role] = clean(form.prompt, 1800); });
+    case 'planClaimTeam':
+      return change((p, state) => {
+        const plan = createClaimPlan(p, state, form);
+        (p.claimTeams ??= []).unshift(plan);
+        return plan.id;
+      });
+    case 'runClaimTeam': {
+      const project = store.active;
+      const plan = project?.claimTeams?.find(team => team.id === form.id);
+      if (!plan || plan.status !== 'planned') throw new Error('请先准备新的讨论。');
+      if (plan.basis !== basis(project, 'topic')) throw new Error('课题资料有更新，请重新准备讨论。');
+      const provider = form.provider === 'project' ? project.provider : form.provider === 'local' ? 'local' : '';
+      if (!provider) throw new Error('请选择执行方式。');
+      if (provider !== 'local' && form.allow !== 'on') throw new Error('请确认将题面和选定摘录发送给当前模型。');
+      return start('S2 命题协作', 'topic', async signal => {
+        await runClaimPlan(plan, { provider, config: store.state.settings, fetch: io.fetch,
+          key: provider === 'deepseek' ? await io.key() : '', signal,
+          commit: updated => {
+            store.project(project.id, p => { p.claimTeams[p.claimTeams.findIndex(item => item.id === plan.id)] = updated; });
+            refresh();
+          } });
+        tell('S2 交接已完成，可记录研究者的取舍。', 'success');
+      });
+    }
+    case 'approveClaimTeam':
+      return change((p, state) => {
+        const run = p.claimTeams?.find(team => team.id === form.id);
+        if (!run) throw new Error('找不到本轮讨论。');
+        if (run.decision) return run.decision;
+        return approveClaimTeam(p, state, run, form);
+      });
+    case 'exportClaims': {
+      const claims = store.active?.claims;
+      if (!claims?.length) throw new Error('请先提交科研判断。');
+      const result = await dialog.showSaveDialog(owner, { defaultPath: 'claims.json', filters: [{ name: 'JSON', extensions: ['json'] }] });
+      if (result.canceled || !result.filePath) return;
+      const body = JSON.stringify({ schema: 1, claims }, null, 2);
+      writeAtomic(result.filePath, body);
+      tell('已导出 claims.json · SHA-256 ' + hash(body).slice(0, 16), 'success');
+      return;
+    }
+    case 'trainStudy': {
+      const project = trainProject(store, form);
+      store.update(state => { state.projects.push(project); state.active = project.id; });
+      lastExport = '';
+      if (project.readOnline) start('读取铁路桥主题文献', 'topic', signal => automatic(project.id, signal));
+      return project.id;
+    }
+    case 'unlinkFolder':
+      libraryFolders.delete(store.active?.id);
+      return tell('已解除关联。已保存的证据与知识条目不受影响。');
+    case 'linkFolder':
+    case 'syncFolder': {
+      const id = store.active?.id;
+      if (!id) throw new Error('请先选择项目。');
+      if (action === 'linkFolder') {
+        const root = await chooseDirectory(owner);
+        if (!root) return;
+        if (job || id !== store.active?.id) throw new Error('项目已切换或正在运行，请重试。');
+        libraryFolders.set(id, { root, matchedOnly: form.matchedOnly === 'on' });
+      }
+      const link = libraryFolders.get(id);
+      if (!link) throw new Error('请先关联 PDF 目录。');
+      return start('核对本地文献', 'topic', async signal => {
+        const screen = form.screen === 'on';
+        const added = await scanFolder(id, signal, screen);
+        if (link.error) return tell(link.error, 'error');
+        store.project(id, (p, state) => {
+          p.autoScreen = screen;
+          if (screen) screenAutomatically(p, state);
+        });
+        if (form.resume === 'on' && (added || !store.active.selected.topic)) return automatic(id, signal, true);
+        tell('目录核验完成 · 新增 ' + added + ' 张卡，未匹配 ' + link.report.unmatched + '，失败 ' + link.report.failed + '。', 'success');
+      });
+    }
+    case 'readBatch': {
+      const project = store.active;
+      if (!project) throw new Error('请先选择项目。');
+      const options = { screen: form.screen === 'on', library: form.library === 'on', entryId: form.entryId, paperId: form.paperId };
+      if (form.files === 'on') {
+        const result = await dialog.showOpenDialog(owner, { title: '批量精读本地文献', properties: ['openFile', 'multiSelections'],
+          filters: [{ name: '文献与记录', extensions: knowledgeFormats }] });
+        if (result.canceled || !result.filePaths.length) return;
+        options.files = result.filePaths;
+      }
+      if (job || project.id !== store.active?.id) throw new Error('项目已切换或正在运行，请重试。');
+      return start('读取与回查原文', 'topic', async signal => {
+        const scan = !options.files && !options.library && !options.paperId;
+        const local = scan ? await scanFolder(project.id, signal, options.screen) : 0;
+        const result = await readBatch(store, project.id, options, io, signal);
+        result.learned += local;
+        store.project(project.id, (p, state) => {
+          p.autoScreen = options.screen;
+          if (options.screen) screenAutomatically(p, state);
+        });
+        if (form.resume === 'on' && result.learned) return automatic(project.id, signal, scan);
+        tell('阅读完成 · 新增 ' + result.learned + ' 张可追溯证据卡。', 'success');
+      });
+    }
     case 'newProject':
     case 'demo':
       return store.update(state => {
@@ -404,7 +672,7 @@ async function dispatch(action, form) {
     case 'evidence': {
       const card = evidenceCard(form);
       if (form.attach) {
-        const file = await chooseFile('文献原件', ['pdf', 'txt', 'md']);
+        const file = await chooseFile('文献原件', ['pdf', 'txt', 'md'], owner);
         if (!file) return false;
         const extension = path.extname(file).toLowerCase();
         if (!['.pdf', '.txt', '.md'].includes(extension)) throw new Error('请选 PDF、TXT 或 MD。');
@@ -425,7 +693,7 @@ async function dispatch(action, form) {
     }
     case 'importCsv': {
       const description = requireText(form.description, '数据来源、仪器或模型与工况', 5000);
-      const file = await chooseFile('CSV 数据', ['csv']);
+      const file = await chooseFile('CSV 数据', ['csv'], owner);
       if (!file) return false;
       const dataset = datasetFromBytes(store, path.basename(file), fileBytes(file, 12 * 1024 * 1024), form.kind, description);
       change(p => mergeData(p, dataset));
@@ -448,9 +716,14 @@ async function dispatch(action, form) {
     case 'search': {
       if (!store.active || !nextQuery(store.active)) throw new Error('没有待执行的检索词。请检查检索轮数与收口理由。');
       const id = store.active.id;
-      return start('检索 Crossref 文献元数据', 'topic', async signal => {
+      return start('检索文献', 'topic', async signal => {
         const count = await retrieveLiterature(id, signal);
-        tell('检索结束，新增 ' + count + ' 条元数据。完整原文可登记为证据卡。', 'success');
+        if (store.active.searchPlan.read) {
+          const local = await scanFolder(id, signal);
+          const result = await readBatch(store, id, { fresh: true, screen: !!store.active.autoScreen }, io, signal);
+          if (store.active.autoScreen) store.project(id, screenAutomatically);
+          tell('新增 ' + count + ' 条题录，生成 ' + (local + result.learned) + ' 张证据卡。', 'success');
+        } else tell('新增 ' + count + ' 条题录。可继续批量阅读。', 'success');
       });
     }
     case 'auto': {
@@ -481,14 +754,14 @@ async function dispatch(action, form) {
       const key = clean(form.key, 250);
       if (key) {
         if (!/^[a-zA-Z0-9_-]{12,250}$/.test(key)) throw new Error('API Key 格式有误。');
-        if (!safeStorage.isEncryptionAvailable()) throw new Error('系统密钥保护暂不可用，可通过环境变量提供 Key。');
-        writeAtomic(keysFile, safeStorage.encryptString(key));
+        if (!(await safeStorage.isAsyncEncryptionAvailable())) throw new Error('系统密钥保护暂不可用，可通过环境变量提供 Key。');
+        writeAtomic(keysFile, await safeStorage.encryptStringAsync(key));
       }
       store.update(state => { state.settings.model = model || 'deepseek-flash'; });
       return;
     }
     case 'chooseCodex': {
-      const file = await chooseFile('Codex CLI', process.platform === 'win32' ? ['exe'] : ['*']);
+      const file = await chooseFile('Codex CLI', process.platform === 'win32' ? ['exe'] : ['*'], owner);
       if (!file) return;
       if (!/^codex(?:\.exe)?$/i.test(path.basename(file))) throw new Error('请选择官方 Codex CLI 可执行文件。');
       store.update(state => { state.settings.codex = file; });
@@ -509,7 +782,7 @@ async function dispatch(action, form) {
       if (!Object.hasOwn(providerNames, form.provider)) throw new Error('模型连接类型无效。');
       return start('用空白样例测试模型', '', async signal =>
         tell(await checkProvider(form.provider, io.fetch, store.state.settings,
-          form.provider === 'deepseek' ? io.key() : '', signal), 'success'));
+          form.provider === 'deepseek' ? await io.key() : '', signal), 'success'));
     case 'prepareClaude': {
       if (!store.active) throw new Error('请先选择研究项目。');
       return prepareClaudeHandoff(store, store.active.id, form.stage, form);
@@ -527,7 +800,7 @@ async function dispatch(action, form) {
       return result;
     }
     case 'installSkill': {
-      const file = await chooseFile('Agent SKILL.md', ['md']);
+      const file = await chooseFile('Agent SKILL.md', ['md'], owner);
       if (!file) return false;
       return installSkill(store, file, form.stage, form.name, form.repo).id;
     }
@@ -543,14 +816,15 @@ async function dispatch(action, form) {
     case 'export': {
       const p = store.active;
       if (!p) throw new Error('先选择要导出的项目。');
-      const dir = await chooseDirectory();
+      const dir = await chooseDirectory(owner);
       if (!dir) return false;
+      verifySources(store, p);
       lastExport = exportProject(store, p, dir, form.image);
       tell('研究包已导出，清单与文件通过 SHA-256 核验。', 'success');
       return true;
     }
     case 'verify': {
-      const dir = await chooseDirectory();
+      const dir = await chooseDirectory(owner);
       if (!dir) return;
       const count = verifyBundle(dir);
       tell(count + ' 个研究包文件校验通过。', 'success');
@@ -563,30 +837,118 @@ async function dispatch(action, form) {
   }
 }
 
-function openWorkspaceWindow() {
-  if (window && !window.isDestroyed()) {
-    if (window.isMinimized()) window.restore();
-    window.focus();
-    return;
+function getKnowledge(id) {
+  const item = store.state.knowledge?.find(entry => entry.id === id);
+  if (!item) throw new Error('找不到这个本地知识条目。');
+  return item;
+}
+
+async function importKnowledge(owner) {
+  const file = await chooseFile('选择本地科研材料', knowledgeFormats, owner);
+  if (!file) return null;
+  const bytes = fileBytes(file, 35 * 1024 * 1024);
+  const name = path.basename(file), extension = path.extname(file).slice(1).toLowerCase();
+  if (!knowledgeFormats.includes(extension)) throw new Error('请选择支持的科研文件类型。');
+  let text;
+  try { text = await readKnowledgeFile(name, bytes); }
+  catch (error) {
+    if (extension !== 'pdf') throw error;
+    text = '已保留 PDF 原件。请补录研究摘要与页码。' + clean(error.message, 180);
   }
-  window = new BrowserWindow({
+  const digest = store.putBlob(bytes);
+  return store.update(state => saveKnowledge(state, { title: name, citation: name, text },
+    { kind: 'file', key: 'file:' + digest, extension, name, digest }));
+}
+
+function boardUrl(value) {
+  const url = new URL(clean(value, 1000));
+  const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+  if (url.username || url.password || (url.protocol !== 'https:' && !(url.protocol === 'http:' && loopback))) {
+    throw new Error('请选择 HTTPS 看板地址或本机 HTTP 地址。');
+  }
+  return url.href;
+}
+
+function forgetHiddenWindow(current) {
+  hiddenWindows.delete(current);
+  if (hiddenWindows.size === 0 && tray) {
+    tray.destroy();
+    tray = undefined;
+  }
+}
+
+function showWorkspaceWindow(current) {
+  forgetHiddenWindow(current);
+  if (current.isMinimized()) current.restore();
+  if (!current.isVisible()) current.show();
+  current.focus();
+}
+
+function restoreWorkspace() {
+  const current = [...hiddenWindows].at(-1);
+  if (current) showWorkspaceWindow(current);
+  else openWorkspaceWindow();
+}
+
+function hideWorkspaceWindow(current) {
+  if (!tray) {
+    const icon = nativeImage.createFromPath(mascotPath).resize({ width: 24, height: 24 });
+    tray = new Tray(icon);
+    tray.setToolTip('SciFlow · 恢复隐藏窗口');
+    tray.setContextMenu(Menu.buildFromTemplate([
+      { label: '显示 SciFlow', click: restoreWorkspace },
+      { label: '退出 SciFlow', click: () => app.quit() },
+    ]));
+    tray.on('click', restoreWorkspace);
+  }
+  hiddenWindows.add(current);
+  current.hide();
+}
+
+function openWorkspaceWindow(view = 'overview', separate = false) {
+  if (!separate && window && !window.isDestroyed()) return showWorkspaceWindow(window);
+  const current = new BrowserWindow({
     width: 1450, height: 940, minWidth: 950, minHeight: 660,
-    title: 'SciFlow · 研路', backgroundColor: '#f0f3fa', autoHideMenuBar: true,
+    title: 'SciFlow · 研路', icon: mascotPath, frame: false, roundedCorners: true, show: false,
+    backgroundColor: resolveAppearance(store.state.settings.appearance).wash, autoHideMenuBar: true,
     webPreferences: { preload: fileURLToPath(new URL('./preload.cjs', import.meta.url)),
       contextIsolation: true, sandbox: true, nodeIntegration: false },
   });
-  window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-  window.webContents.on('will-navigate', event => event.preventDefault());
-  window.webContents.session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
-  window.on('closed', () => { window = null; });
-  window.loadURL('sciflow://workspace/ui/index.html');
+  windows.add(current);
+  if (!window || window.isDestroyed()) window = current;
+  current.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  current.webContents.on('will-navigate', event => event.preventDefault());
+  current.webContents.session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
+  current.once('ready-to-show', () => current.show());
+  current.on('closed', () => {
+    forgetHiddenWindow(current);
+    windows.delete(current);
+    if (window === current) window = windows.values().next().value;
+  });
+  current.loadURL('sciflow://workspace/ui/index.html?view=' + encodeURIComponent(view));
 }
 
 app.whenReady().then(() => {
   const root = app.getPath('userData');
   if (!app.requestSingleInstanceLock({ root })) { app.quit(); return; }
   store = new Store(path.join(root, 'research'));
+  semanticSearch = makeSemanticSearch(store.root);
   keysFile = path.join(root, 'credentials', mac ? 'deepseek.keychain' : 'deepseek.dpapi');
+  boardConnector = new BoardConnector({
+    directory: path.join(store.root, 'web-board'),
+    lock: async token => {
+      if (!(await safeStorage.isAsyncEncryptionAvailable())) throw new Error('系统凭据加密暂不可用。');
+      const bytes = await safeStorage.encryptStringAsync(token);
+      return bytes.toString('base64');
+    },
+    unlock: async encrypted => (await safeStorage.decryptStringAsync(Buffer.from(encrypted, 'base64'))).result,
+    research: id => {
+      const project = store.state.projects.find(item => item.id === id);
+      return project ? { project, state: store.state } : null;
+    },
+    key: io.key, modelFetch: io.fetch, notify: refresh,
+  });
+  boardConnector.start();
   protocol.handle('sciflow', async request => {
     const location = new URL(request.url);
     const type = views.get(location.pathname);
@@ -594,7 +956,10 @@ app.whenReady().then(() => {
     const asset = new URL('..' + location.pathname, import.meta.url);
     if (location.pathname === '/ui/index.html') {
       const nonce = randomBytes(18).toString('base64');
-      const html = (await fs.promises.readFile(asset, 'utf8')).replace('__STYLE_NONCE__', nonce);
+      const palette = resolveAppearance(store.state.settings.appearance);
+      const style = Object.entries(appearanceVariables(palette)).map(([name, value]) => name + ':' + value).join(';');
+      const html = (await fs.promises.readFile(asset, 'utf8')).replaceAll('__STYLE_NONCE__', nonce)
+        .replace('__INITIAL_SCHEME__', palette.scheme).replace('__INITIAL_THEME__', style);
       const policy = "default-src 'self'; script-src 'self'; style-src 'self' 'nonce-" + nonce +
         "'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'";
       return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': policy } });
@@ -605,21 +970,22 @@ app.whenReady().then(() => {
     { role: 'appMenu' }, { role: 'editMenu' }, { role: 'windowMenu' },
   ]));
   ipcMain.handle('sciflow:action', async (event, action, form = {}) => {
-    if (!window || event.sender !== window.webContents || event.senderFrame !== window.webContents.mainFrame) return { ok: false };
+    const owner = BrowserWindow.fromWebContents(event.sender);
+    if (!windows.has(owner) || event.senderFrame !== event.sender.mainFrame) return { ok: false };
     try {
-      const value = await dispatch(action, form);
+      const value = await dispatch(action, form, owner);
       refresh();
       return { ok: true, value };
     } catch (error) {
       return { ok: false, error: clean(error.message || '操作失败', 600) };
     }
   });
-  app.on('second-instance', openWorkspaceWindow);
-  if (mac) app.on('activate', openWorkspaceWindow);
+  app.on('second-instance', restoreWorkspace);
+  if (mac) app.on('activate', restoreWorkspace);
   openWorkspaceWindow();
 }).catch(error => {
   dialog.showErrorBox('SciFlow 启动失败', clean(error.message, 600));
   app.quit();
 });
-app.on('before-quit', () => job?.controller.abort());
+app.on('before-quit', () => { job?.controller.abort(); boardConnector?.stop(); });
 app.on('window-all-closed', () => { if (!mac) app.quit(); });

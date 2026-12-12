@@ -48,25 +48,40 @@ function resultParagraph(figure) {
 function makeDraft(project, inputs, figure) {
   const topic = inputs.find(item => item.stage === 'topic');
   const figRef = inputs.find(item => item.stage === 'figure')?.id;
-  const result = resultParagraph(figure);
+  const train = figure && project.trainStudy?.dataId === figure.dataId && figure.y === 'DAF' &&
+    !figure.comparison ? project.trainStudy : null;
+  const peaks = train && figure.x === 'speed_ratio' && !figure.previewLimited ? figure.points.filter(({ y }, i, rows) =>
+    i > 0 && i + 1 < rows.length && y > rows[i - 1].y && y > rows[i + 1].y) : [];
+  const peakText = peaks.length ? '曲线出现 ' + peaks.length + ' 个严格局部峰值。最大局部峰的速度比为 ' +
+    peaks.reduce((a, b) => a.y >= b.y ? a : b).x.toFixed(4) + '，在这组工况下动力系数随速度比非单调变化。' :
+    train && figure.x === 'speed_ratio' && !figure.previewLimited ? '采样区间内未识别出严格局部峰，暂不能确认局部峰值假设。' : '';
+  const result = [resultParagraph(figure), train?.summary, peakText].filter(Boolean).join('\n');
   const calculation = figure?.calculation;
   const methodText = calculation ?
     ['按 ' + calculation.formula + ' 逐行计算 ' + calculation.column + '，单位 ' + calculation.unit + '。', calculation.assumptions].filter(Boolean).join('\n') : '';
   const evidence = usableEvidence(project);
+  const themes = new Map();
+  for (const card of evidence.filter(c => c.auto && c.relation === '背景')) {
+    for (const tag of card.tags ?? []) themes.set(tag, (themes.get(tag) ?? 0) + 1);
+  }
+  const thread = [...themes].filter(([, n]) => n >= 2).sort((a,b) => b[1] - a[1]).slice(0, 4)
+    .map(([tag, n]) => tag + '（' + n + ' 篇）').join('、');
+  const literature = thread ? '\n原文中反复出现的研究要素包括' + thread +
+    '。以下计算采用统一的指标与工况，文献中的不同观测量和模型不直接合并。' : '';
   const methodRefs = new Set(evidence.filter(ev => ev.relation === '方法').map(ev => ev.id));
   if (calculation?.evidenceId) methodRefs.add(calculation.evidenceId);
   const comparisonText = figure?.comparison ?
     '按 ' + figure.x + ' 的三分位切分有效配对。低组和高组各至少 ' + figure.comparison.minGroup +
     ' 行。分别计算 ' + figure.y + ' 的中位数与四分位区间，四分位切分用于敏感性检查。' : '';
   return { sections: [
-    { key: 'introduction', text: project.question + '\n可证伪论断：' + project.hypothesis,
+    { key: 'introduction', text: project.question + literature + '\n可证伪论断：' + project.hypothesis,
       refs: [topic?.id, ...evidence.filter(ev => ev.relation !== '方法').map(ev => ev.id)].filter(Boolean) },
     { key: 'methods', text: [project.protocol?.plan, ...project.links.map(link => link.reason + '\n验证：' + link.test),
       methodText, comparisonText].filter(Boolean).join('\n\n'),
       refs: [...methodRefs] },
     { key: 'results', text: result, refs: figRef ? [figRef] : [] },
-    { key: 'discussion', text: activeEvidenceDecision(project)?.coverage ??
-      '当前证据只覆盖已登记的数据与运行条件。请补充与既有研究的差异、反例及结论适用范围。',
+    { key: 'discussion', text: [train?.discussion, activeEvidenceDecision(project)?.coverage ??
+      '当前证据只覆盖已登记的数据与运行条件。请补充与既有研究的差异、反例及结论适用范围。'].filter(Boolean).join('\n'),
       refs: project.guidedReview ? evidence.filter(ev => ev.relation === '背景' || ev.relation === '反证').map(ev => ev.id) : [] },
   ] };
 }
@@ -78,7 +93,7 @@ function brief(project, stage, inputs) {
     handoffs: inputs, evidence: usableEvidence(project).slice(-12).map(({ id, title, locator, relation, excerpt }) =>
       ({ id, title, locator, relation, excerpt: clean(excerpt, 900) })),
   };
-  if (stage === 'topic') Object.assign(data, { searchPlan: project.searchPlan, searches: project.searches,
+  if (stage === 'topic') Object.assign(data, { claims: project.claims ?? [], searchPlan: project.searchPlan, searches: project.searches,
     papers: project.papers.filter(p => p.status !== '排除').slice(-22).map(({ id, title, year, doi }) => ({ id, title, year, doi })),
     latestCandidates: project.artifacts.filter(item => item.stage === 'topic' && item.body.question).slice(-2).map(item =>
       ({ id: item.id, question: item.body.question, hypothesis: item.body.hypothesis, assessment: item.body.summary })) });
@@ -142,7 +157,7 @@ function modelInput(project, stage, inputs, session, request, module) {
 
 async function modelReview(store, project, stage, inputs, session, request, module, io, signal) {
   const { prompt, evidenceIds } = modelInput(project, stage, inputs, session, request, module);
-  const key = project.provider === 'deepseek' ? io.key() : '';
+  const key = project.provider === 'deepseek' ? await io.key() : '';
   const raw = await askProvider(project.provider, io.fetch, store.state.settings, key, prompt, signal);
   return normalizeReply(raw, new Set([...evidenceIds, ...inputs.map(item => item.id)]));
 }
@@ -152,7 +167,8 @@ function localAdvice(p, stage, request) {
   if (stage === 'topic') {
     const scope = p.scope || p.question;
     return { ...common, question: p.question || (scope ? '在「' + clean(scope, 110) + '」范围内，方案相对基线在预定指标上是否有可复验差异？' : ''),
-      hypothesis: p.hypothesis,
+      hypothesis: p.hypothesis || (p.route === 'B' && p.scope ?
+        '在相同工况和评价指标下，候选方案的误差小于基线。若复算未见下降，则不支持该假设。' : ''),
       summary: '已登记 ' + p.papers.length + ' 条文献元数据、' + p.evidence.length + ' 张原文证据卡。当前查新结论以需要核读的近邻与反证为边界。',
       points: ['限定比较对象、工况、指标和最小效应。', '选最接近的文献查看方法、测试条件和限制。'] };
   }
@@ -173,6 +189,8 @@ function product(store, p, stage, inputs, advice) {
   if (stage === 'topic') result.summary = [p.question, '论断：' + p.hypothesis,
     '采用原文证据 ' + usableEvidence(p).length + ' 张，检索日志 ' + p.searches.length + ' 轮。',
     activeEvidenceDecision(p)?.coverage, p.topicNote, p.searchPlan.stopReason].filter(Boolean).join('\n');
+  if (stage === 'topic' && p.claims?.length) result.claims = p.claims.map(({ id, statement, status, falsifier }) =>
+    ({ id, statement, status, falsifier }));
   if (stage === 'method') result.summary = (p.links.length ? p.links.map(link => link.reason + '；验证：' + link.test).join('\n') :
     p.methods.map(card => card.title + ' · ' + card.conditions).join('\n')) +
     '\n冻结方案 ' + p.protocol.id + '，登记 ' + p.datasets.map(item => sourceNames[item.kind] + '「' + item.name + '」').join('、') + '。';
@@ -192,6 +210,7 @@ function product(store, p, stage, inputs, advice) {
       for (const proposed of advice.sections) {
         const section = draft.sections.find(item => item.key === proposed.key);
         if (!section || !proposed.text) continue;
+        if (p.trainStudy?.dataId === stageFigure?.dataId && p.trainStudy && ['methods','results'].includes(section.key)) continue;
         if ((stageFigure?.calculation || stageFigure?.comparison) && (section.key === 'methods' || section.key === 'results')) continue;
         if (section.key !== 'results' || proposed.refs.includes(selectedArtifact(p, 'figure')?.id)) Object.assign(section, proposed);
       }
@@ -291,8 +310,13 @@ export async function runStage(store, projectId, stage, options, io, signal) {
     const outcome = taskOutput(store, snapshot, session, job.inputs, advice, options.adviceOnly);
     return store.project(projectId, p => {
       const live = p.sessions.find(s => s.id === session.id);
+      const eligible = usableEvidence(p);
+      const used = new Set(outcome.draft?.sections.flatMap(section => section.refs));
+      if (outcome.figure?.calculation?.evidenceId) used.add(outcome.figure.calculation.evidenceId);
+      const evidence = p.provider !== 'local' ? eligible.slice(-12) : stage === 'topic' ? eligible :
+        eligible.filter(card => used.has(card.id) || (stage === 'method' && p.methods.some(m => m.source === card.id)));
       const artifact = addArtifact(p, live, { body: outcome, inputs: job.inputs, provider: p.provider, module: moduleSource,
-        request, evidenceIds: usableEvidence(p).slice(-12).map(item => item.id) });
+        request, evidenceIds: evidence.map(item => item.id) });
       artifact.basis = job.inputBasis;
       if (options.autoPick && !options.adviceOnly) adopt(p, artifact.id);
       return artifact;

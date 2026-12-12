@@ -32,7 +32,7 @@ export async function searchCrossref(fetcher, keyword, plan, signal) {
     'query.bibliographic': keyword,
     ...(plan.titleFocus ? { 'query.title': plan.titleFocus } : {}),
     filter: 'from-pub-date:' + plan.from + '-01-01,until-pub-date:' + plan.to + '-12-31',
-    rows: String(plan.perRound), select: 'DOI,title,author,published,container-title,type',
+    rows: String(plan.perRound), select: 'DOI,title,author,published,container-title,type,link',
   }).toString();
   const request = () => fetcher(url, { headers: crossrefHeaders, redirect: 'error',
     signal: AbortSignal.any([signal, AbortSignal.timeout(18000)]) });
@@ -52,6 +52,7 @@ export async function searchCrossref(fetcher, keyword, plan, signal) {
     id: newId('paper'), doi: clean(row.DOI, 300), title: clean(row.title[0], 650),
     venue: clean(row['container-title']?.[0], 250), year: row.published?.['date-parts']?.[0]?.[0] ?? null,
     authors: (row.author ?? []).slice(0, 8).map(a => clean([a.given, a.family].filter(Boolean).join(' '), 100)),
+    openUrls: (row.link ?? []).map(item => item.URL).filter(url => typeof url === 'string' && url.startsWith('https://')).slice(0, 5),
     url: 'https://doi.org/' + row.DOI, addedAt: now(), origin: 'Crossref 元数据', status: '待精读',
     titleMatch: matchesTitle(row.title[0], plan.titleFocus),
   }));

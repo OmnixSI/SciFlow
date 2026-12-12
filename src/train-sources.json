@@ -1,0 +1,364 @@
+[
+  {
+    "title": "Vibration of simple beams due to trains moving at high speeds",
+    "year": 1997,
+    "authors": [
+      "Yeong-Bin Yang",
+      "Jong-Dar Yau",
+      "Lin-Ching Hsu"
+    ],
+    "doi": "10.1016/s0141-0296(97)00001-1",
+    "venue": "Engineering Structures",
+    "referencedDois": [],
+    "openUrls": [
+      "https://tkuir.lib.tku.edu.tw/dspace/retrieve/161791/Vibration+of+simple+beams+due+to+trains+moving+at+high+speeds.pdf"
+    ]
+  },
+  {
+    "title": "Non-equidistant moving load amplitude spectrum for studying resonance and cancelation phenomena of simply supported bridges under train loads",
+    "year": 2026,
+    "authors": [
+      "Jinhua Li",
+      "Tianyi Li",
+      "Liyuan Cao",
+      "Chunxiang Li"
+    ],
+    "doi": "10.1007/s40534-025-00417-0",
+    "venue": "Railway Engineering Science",
+    "referencedDois": [
+      "10.1016/s0141-0296(97)00001-1",
+      "10.1142/s0219455413500028",
+      "10.1590/1679-78252773",
+      "10.1016/s0022-460x(03)00123-8",
+      "10.1016/j.jsv.2012.08.008"
+    ],
+    "openUrls": [
+      "https://link.springer.com/content/pdf/10.1007/s40534-025-00417-0.pdf"
+    ]
+  },
+  {
+    "title": "Rating of Dynamic Coefficient for Simple Beam Bridge Design on High-Speed Railways",
+    "year": 2018,
+    "authors": [
+      "Leonid Diachenko",
+      "Andrey Benin",
+      "Vladimir Smirnov",
+      "Anastasia Diachenko"
+    ],
+    "doi": "10.2478/cee-2018-0005",
+    "venue": "Civil and Environmental Engineering",
+    "referencedDois": [],
+    "openUrls": [
+      "https://content.sciendo.com/downloadpdf/journals/cee/14/1/article-p37.pdf"
+    ]
+  },
+  {
+    "title": "Free vibrations of simply-supported beam bridges under moving loads: Maximum resonance, cancellation and resonant vertical acceleration",
+    "year": 2013,
+    "authors": [
+      "P. Museros",
+      "E. Moliner",
+      "M.D. Martínez-Rodrigo"
+    ],
+    "doi": "10.1016/j.jsv.2012.08.008",
+    "venue": "Journal of Sound and Vibration",
+    "referencedDois": [
+      "10.1016/s0141-0296(97)00001-1",
+      "10.1016/s0022-460x(03)00123-8",
+      "10.1061/(asce)0733-9445(2005)131:3(405)"
+    ],
+    "openUrls": [
+      "https://riunet.upv.es/bitstream/10251/46166/5/Free%20vibrations%20of%20simply-supported%20beam%20bridges%20under%20moving%20loads.pdf"
+    ]
+  },
+  {
+    "title": "Dynamic Amplification of Railway Bridges under Varying Wagon Pass Frequencies",
+    "year": 2024,
+    "authors": [
+      "Aminur K. Rahman",
+      "Boulent Imam",
+      "Donya Hajializadeh"
+    ],
+    "doi": "10.3390/infrastructures9030062",
+    "venue": "Infrastructures",
+    "referencedDois": [],
+    "openUrls": [
+      "https://www.mdpi.com/2412-3811/9/3/62/pdf?version=1710818401"
+    ]
+  },
+  {
+    "title": "Train-speed sensitivity approach for maximum response envelopes in dynamics of railway bridges",
+    "year": 2019,
+    "authors": [
+      "A.E. Martínez-Castro",
+      "E. García-Macías"
+    ],
+    "doi": "10.1016/j.jsv.2019.04.004",
+    "venue": "Journal of Sound and Vibration",
+    "referencedDois": [],
+    "openUrls": [
+      "https://digibug.ugr.es/bitstream/10481/88399/1/JSV_Sensgradiente_AMC_EGM_v2018.pdf"
+    ]
+  },
+  {
+    "title": "Resonance Vibration of Railway Bridges Subjected to Passing Vehicles",
+    "year": 2017,
+    "authors": [
+      "Milan Moravcik",
+      "Martin Moravcik"
+    ],
+    "doi": "10.26552/com.c.2017.3.96-101",
+    "venue": "Communications - Scientific letters of the University of Zilina",
+    "referencedDois": [],
+    "openUrls": [
+      "https://komunikacie.uniza.sk/doi/10.26552/com.C.2017.3.96-101.pdf"
+    ]
+  },
+  {
+    "title": "Acceleration Response of the Railway Bridges - Verification of the Limit State of Acceleration",
+    "year": 2019,
+    "authors": [
+      "Milan Moravcik"
+    ],
+    "doi": "10.26552/com.c.2019.1.59-67",
+    "venue": "Communications - Scientific letters of the University of Zilina",
+    "referencedDois": [
+      "10.1016/s0141-0296(97)00001-1",
+      "10.26552/com.c.2017.3.96-101"
+    ],
+    "openUrls": [
+      "https://komunikacie.uniza.sk/index.php/communications/article/download/1168/1132"
+    ]
+  },
+  {
+    "title": "IMPACT RESPONSE OF BRIDGES WITH ELASTIC BEARINGS TO MOVING LOADS",
+    "year": 2001,
+    "authors": [
+      "J.-D. YAU",
+      "Y.-S. WU",
+      "Y.-B. YANG"
+    ],
+    "doi": "10.1006/jsvi.2001.3688",
+    "venue": "Journal of Sound and Vibration",
+    "referencedDois": [
+      "10.1016/s0141-0296(97)00001-1"
+    ],
+    "openUrls": [
+      "https://tkuir.lib.tku.edu.tw/dspace/retrieve/161671/Impact+response+of+bridges+with+elastic+bearings+to+moving+loads.pdf"
+    ]
+  },
+  {
+    "title": "Mechanism of resonance and cancellation for train-induced vibrations on bridges with elastic bearings",
+    "year": 2004,
+    "authors": [
+      "Y.B. Yang",
+      "C.L. Lin",
+      "J.D. Yau",
+      "D.W. Chang"
+    ],
+    "doi": "10.1016/s0022-460x(03)00123-8",
+    "venue": "Journal of Sound and Vibration",
+    "referencedDois": [
+      "10.1016/s0141-0296(97)00001-1",
+      "10.1006/jsvi.2001.3688"
+    ],
+    "openUrls": [
+      "https://tkuir.lib.tku.edu.tw/dspace/retrieve/125958/Mechanism+of+resonance+and+cancellation+for+train-induced+vibrations+on+bridges+with+elastic+bearings.pdf"
+    ]
+  },
+  {
+    "title": "Study of vibrations in a short-span bridge under resonance conditions",
+    "year": 2016,
+    "authors": [
+      "Fran Ribes-Llario",
+      "Clara Zamorano-Martín",
+      "Silvia Morales-Ivorra",
+      "Julia Real-Herráiz"
+    ],
+    "doi": "10.21595/jve.2016.16531",
+    "venue": "Journal of Vibroengineering",
+    "referencedDois": [],
+    "openUrls": [
+      "https://www.jvejournals.com/article/16531/pdf"
+    ]
+  },
+  {
+    "title": "Study of Vibrations in a Short-Span Bridge Under Resonance Conditions Considering Train-Track Interaction",
+    "year": 2016,
+    "authors": [
+      "Fran Ribes-Llario",
+      "Jose Luis Velarte-Gonzalez",
+      "Jose Luis Perez-Garnes",
+      "Julia Irene Real-Herráiz"
+    ],
+    "doi": "10.1590/1679-78252773",
+    "venue": "Latin American Journal of Solids and Structures",
+    "referencedDois": [],
+    "openUrls": [
+      "https://www.scielo.br/pdf/lajss/v13n7/1679-7825-lajss-13-07-01236.pdf"
+    ]
+  },
+  {
+    "title": "Dynamic analysis of the stress-strain state of a beam superstructure of a railway bridge under moving train loads",
+    "year": 2026,
+    "authors": [
+      "Zere Kanatovna Ospanova",
+      "Dinara Tanashbekovna Aldekeyeva",
+      "Ivan Sergeyevich Bondar",
+      "Alexey Gennadievich Belov",
+      "Tatyana Sergeevna Baratova",
+      "Salman Daoud Salman Al-Dulaimi"
+    ],
+    "doi": "10.21595/vp.2026.26503",
+    "venue": "Vibroengineering Procedia",
+    "referencedDois": [],
+    "openUrls": [
+      "https://www.extrica.com/article/26503/pdf"
+    ]
+  },
+  {
+    "title": "Dynamic Behavior of Railway Bridges Under High-Speed Traffic Loads",
+    "year": 2024,
+    "authors": [
+      "Petrescu Iordan",
+      "Stan Oana Mihaela",
+      "Stănescu Răzvan Marian"
+    ],
+    "doi": "10.2478/rjti-2024-0009",
+    "venue": "Romanian Journal of Transport Infrastructure",
+    "referencedDois": [],
+    "openUrls": [
+      "https://reference-global.com/2/v2/download/article/10.2478/rjti-2024-0009.pdf"
+    ]
+  },
+  {
+    "title": "MODAL PROPERTIES OF SIMPLY SUPPORTED RAILWAY BRIDGES DUE TO SOIL-STRUCTURE INTERACTION",
+    "year": 2015,
+    "authors": [
+      "Christoffer Svedholm",
+      "Costin Pacoste",
+      "Raid Karoumi"
+    ],
+    "doi": "10.7712/120115.3495.1111",
+    "venue": "Proceedings of the 5th International Conference on Computational Methods in Structural Dynamics and Earthquake Engineering (COMPDYN 2015)",
+    "referencedDois": [],
+    "openUrls": [
+      "https://files.eccomasproceedia.org/papers/compdyn-2015/1111.pdf?mtime=20170329172024"
+    ]
+  },
+  {
+    "title": "A study on the comparison of dynamic behaviour of high speed railway bridges",
+    "year": 2010,
+    "authors": [
+      "S. I. Kim",
+      "H. M. Kim",
+      "I. H. Yeo"
+    ],
+    "doi": "10.2495/su100141",
+    "venue": "WIT Transactions on The Built Environment",
+    "referencedDois": [],
+    "openUrls": [
+      "https://www.witpress.com/Secure/elibrary/papers/SU10/SU10014FU1.pdf"
+    ]
+  },
+  {
+    "title": "INTERACTION RESPONSE OF TRAIN LOADS MOVING OVER A TWO-SPAN CONTINUOUS BEAM",
+    "year": 2013,
+    "authors": [
+      "Y. J. WANG",
+      "Q. C. WEI",
+      "J. D. YAU"
+    ],
+    "doi": "10.1142/s0219455413500028",
+    "venue": "International Journal of Structural Stability and Dynamics",
+    "referencedDois": [
+      "10.1016/s0141-0296(97)00001-1"
+    ],
+    "openUrls": [
+      "https://tkuir.lib.tku.edu.tw/dspace/retrieve/161272/Interaction+response+of+train+loads+moving+over+a+two-span+continuous+beam.pdf"
+    ]
+  },
+  {
+    "title": "Influence of the Second Flexural Mode on the Response of High-Speed Bridges",
+    "year": 2003,
+    "authors": [
+      "P. Museros",
+      "E. Alarcón"
+    ],
+    "doi": "10.4203/ccp.77.82",
+    "venue": "Civil-Comp Proceedings",
+    "referencedDois": [],
+    "openUrls": [
+      "https://pdfs.semanticscholar.org/1990/6d529e6172478278fbe8d4f5060e2310f32f.pdf"
+    ]
+  },
+  {
+    "title": "Influence of the Second Bending Mode on the Response of High-Speed Bridges at Resonance",
+    "year": 2005,
+    "authors": [
+      "P. Museros",
+      "E. Alarcón"
+    ],
+    "doi": "10.1061/(asce)0733-9445(2005)131:3(405)",
+    "venue": "Journal of Structural Engineering",
+    "referencedDois": [
+      "10.1016/s0022-460x(03)00123-8",
+      "10.1016/s0141-0296(97)00001-1"
+    ],
+    "openUrls": [
+      "https://pdfs.semanticscholar.org/1d0d/8c371b41d4ae7e346de32b3a67c7b92e8759.pdf"
+    ]
+  },
+  {
+    "title": "Research of interaction of the “train – bridge” system with bridge deck resonant vibrations",
+    "year": 2018,
+    "authors": [
+      "Leonid Diachenko",
+      "Andrey Benin",
+      "Anastasiia Diachenko"
+    ],
+    "doi": "10.1051/matecconf/201823905002",
+    "venue": "MATEC Web of Conferences",
+    "referencedDois": [
+      "10.2478/cee-2018-0005"
+    ],
+    "openUrls": [
+      "https://pdfs.semanticscholar.org/17ad/cdfb9083fab53453828c47a1b5855c317d02.pdf"
+    ]
+  },
+  {
+    "title": "Stochastic Analysis on the Resonance of Railway Trains Moving over a Series of Simply Supported Bridges",
+    "year": 2021,
+    "authors": [
+      "Tao Zhang",
+      "Taimu Jin",
+      "Jun Luo",
+      "Shengyang Zhu",
+      "Kaiyun Wang"
+    ],
+    "doi": "10.1155/2021/1491207",
+    "venue": "Shock and Vibration",
+    "referencedDois": [
+      "10.1061/(asce)0733-9445(2005)131:3(405)"
+    ],
+    "openUrls": [
+      "https://pdfs.semanticscholar.org/05ae/f053712db376b98af3bbec521f138d73c072.pdf"
+    ]
+  },
+  {
+    "title": "Exploring the potential of the semi-active inertial absorber in control resonant effects for short-to-medium span high-speed railway bridges",
+    "year": 2023,
+    "authors": [
+      "Khanh Nguyen",
+      "José Manuel Soria",
+      "Iván Muñoz Díaz",
+      "José María Goicolea"
+    ],
+    "doi": "10.1080/15732479.2023.2292182",
+    "venue": "Structure and Infrastructure Engineering",
+    "referencedDois": [],
+    "openUrls": [
+      "https://oa.upm.es/78782/1/final_manuscript.pdf"
+    ]
+  }
+]

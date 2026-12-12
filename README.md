@@ -1,10 +1,26 @@
 # SciFlow · 研路
 
-SciFlow 是本地科研工作台，Windows 和 macOS 共用一份源码、数据模型与界面。Windows x64 双击便携 EXE。macOS 13 及以上的 Apple Silicon 设备可解压 ARM64 试用包得到 SciFlow.app。从 v0.2.0 起，macOS Intel 停止维护。 [下载](https://github.com/OmnixSI/SciFlow/releases)
+SciFlow 是面向 Windows 和 macOS 的本地科研工作台。把文献原文、证据卡、实验数据、稿件与每次修订放在同一个项目里，沿着六个阶段跟踪研究进度与依据。
 
-新版界面使用 Material UI 和 HarmonyOS Sans SC Black。 [界面快照](docs/ui/) · [Hardanger Bridge 实测与评分](docs/hardanger/) · [早期 Windows 算例](docs/windows-benchmark.md)
+## 下载 0.5.4
 
-第一次使用选择「打开桥梁样例」，进入「方法与实验」连接两张方法卡，然后点击「自动推进」。软件会保留每阶段候选、实际交接输入与采用路径。样例 CSV 为教学合成。
+| 系统 | 软件包 | 使用方式 |
+| --- | --- | --- |
+| Windows x64 | [下载便携 EXE](https://github.com/OmnixSI/SciFlow/releases/download/v0.5.4/SciFlow-0.5.4-Windows-x64.exe) | 下载后双击运行 |
+| macOS 13+ · Apple Silicon | [下载 ZIP](https://github.com/OmnixSI/SciFlow/releases/download/v0.5.4/SciFlow-0.5.4-macOS-arm64.zip) | 用系统归档实用工具解压，再打开 SciFlow.app |
+
+Windows 包未作 Authenticode 签名。macOS 包使用临时签名，发布前已检查签名和包结构，尚未做 Apple 公证及 Mac 实机启动测试。更新前可备份本地研究资料。
+
+[发布说明与源码](https://github.com/OmnixSI/SciFlow/releases/tag/v0.5.4) · [SHA-256 校验值](https://github.com/OmnixSI/SciFlow/releases/download/v0.5.4/SHA256SUMS.txt) · [其他版本](https://github.com/OmnixSI/SciFlow/releases)
+
+## 0.5.4 新功能
+
+- **搜文献并自动生成证据卡。** 检索开放来源，读取可用的 PDF 或网页正文，也可关联本地 PDF 目录。原件、DOI、摘录和页码或段落定位一并保存到本机知识库。找不到可定位原文的条目留待补充。
+- **沿时间轴追踪证据。** 年份轴呈现发表顺序，弧线呈现已知引文关系，主题索引串联多篇文献里的相关摘句。点击论文、主题或引用可回查知识条目和原文。
+- **自动推进与核验全流程。** 六个阶段显示当前采用成果、交接状态与核验结果。可用本地 BGE 模型辅助筛选，四角色协作生成待复核的意见。归档包保留稿件、数据、图件、脚本、证据与版本记录。
+- **运行高铁简支梁算例。** 从首页「列车过桥自动研究」设置跨度、频率、车辆参数和车速，自动求解移动荷载、绘制动力系数曲线并起草报告。也可导入自己的实验或仿真数据。
+
+[0.5.4 使用与复现指南](docs/desktop-v054.md) · [界面快照](docs/ui/) · [Hardanger Bridge 实测与评分](docs/hardanger/) · [本机知识库与命题协作](docs/desktop-v040.md)
 
 ## 研究演示 · 高铁列车过桥
 
@@ -18,8 +34,10 @@ SciFlow 是本地科研工作台，Windows 和 macOS 共用一份源码、数据
 
 ## 真实项目
 
+第一次使用也可选择「打开桥梁样例」，在「方法与实验」连接两张方法卡，再点击「自动推进」。该样例使用教学合成 CSV。
+
 1. 新建研究项目，选择 A 有题或 B 无题。填写题面或领域；B 路可检索、发起独立查新并将候选加载为题面。
-2. 为 Crossref 设置检索词、年份、轮数和可选的题名聚焦。核过的原文可登记为带定位的证据卡。新项目默认要求写下纳入依据和适用范围，确认即可继续自动推进。
+2. 在「选题与证据」设置检索词与范围。从开放来源读取正文或导入本地 PDF，检查证据卡定位和适用范围。启用自动初筛和推进后，应用会按已核验的输入更新后续阶段。
 3. 单一方法可直接登记验证方案。组合多种方法时，在 S5 连线并写明接口和验证条件。导入实验 CSV，标记为实测、仿真或教学来源。简支梁教学求解器可生成独立仿真 CSV。
 4. 在分析面板选择绘图列，计算新结果列，或用三分位切点比较高低组和四分位敏感性。图件关联源数据行，分组指标与采用的结果一起交接到稿件。
 5. 用已确认的证据与结果版本生成候选稿，记录导师意见和处理。内审会核对引用、单位和锁定的分组结果。研究者写下退回理由或本版通过依据。

@@ -1,11 +1,18 @@
+import { literatureAtlas, researchJourney } from './literature-atlas.mjs';
 import { stages, sourceNames, providerNames, sectionNames } from '../src/flow.mjs';
 import { drawPlot, traceCanvas } from './plots.mjs';
 import { paintDialog, paintNotice, paintWorkspace } from './material.jsx';
+import { claimRoles } from '../src/claim-roles.mjs';
+import { studioViews } from './research-studio.mjs';
+import { boardClientView } from './board-client.mjs';
+import { editAppearance, paintAppearance } from './appearance.mjs';
 
 const root = document.querySelector('#app');
 const modal = document.querySelector('#dialog');
 const alerts = document.querySelector('#feedback');
-const ui = { view: 'overview', active: '', focus: '', agents: {}, filter: 'all', query: '', page: 0, plotData: '', paperStatus: '' };
+const startingView = new URLSearchParams(location.search).get('view');
+const ui = { view: startingView || 'overview', active: '', focus: '', agents: {}, filter: 'all', query: '', page: 0, plotData: '',
+  paperStatus: '', association: null, knowledgeArchived: false, teamRun: '', localSearch: false };
 let data, catalog, visibleNotice, noticeTimer, dialogInstance = 0;
 const stageOf = id => stages.find(stage => stage.id === id);
 const escape = value => String(value ?? '').replace(/[&<>"']/g, char =>
@@ -51,19 +58,24 @@ function navigate(view) {
   render(false);
 }
 
-function hero(eyebrow, title, text, suffix = '') {
-  return '<header class="page-head"><div><div class="eyebrow">' + escape(eyebrow) + '</div><h1>' + escape(title) +
-    '</h1><p>' + escape(text) + '</p></div><div class="head-actions">' + suffix + '</div></header>';
+function hero(eyebrow, title, text, suffix = '', mascot = false) {
+  const copy = '<div class="eyebrow">' + escape(eyebrow) + '</div><h1>' + escape(title) + '</h1><p>' + escape(text) + '</p>';
+  const actions = '<div class="head-actions">' + suffix + '</div>';
+  if (mascot) {
+    return '<header class="page-head page-head--mascot"><div>' + copy + actions + '</div>' +
+      '<img class="page-mascot" src="/web/public/sciflow-pigeon.png" width="1254" height="1254" alt=""></header>';
+  }
+  return '<header class="page-head"><div>' + copy + '</div>' + actions + '</header>';
 }
 
 function landing() {
-  return '<div class="welcome">' + hero('本地科研工作台', '开始一项研究', '把论文、数据和 Agent 会话放到同一个可追溯的流程中。') +
+  return '<div class="welcome">' + hero('本地科研工作台', '开始一项研究', '把论文、数据和 Agent 会话放到同一个可追溯的流程中。', '', true) +
     '<div class="welcome-grid">' +
       card('新研究项目', '<p>从已有题目或研究方向开始。选择证据、输入实验资料，再运行后续阶段。</p>' +
         button('新建研究', 'new', 'primary')) +
       card('桥梁监测样例', '<p>载入合成 CSV、两张方法卡和一张证据卡。组合方法后，可直接运行到稿件与归档。</p>' +
         button('打开桥梁样例', 'demo', 'secondary')) +
-    '</div><div class="welcome-track">' + stages.map(stage => '<span>' + escape(stage.short) + '</span>').join('<b>→</b>') + '</div></div>';
+    '</div>' + trainLauncher() + '<div class="welcome-track">' + stages.map(stage => '<span>' + escape(stage.short) + '</span>').join('<b>→</b>') + '</div></div>';
 }
 
 function timeline(project, limit = 9) {
@@ -72,17 +84,76 @@ function timeline(project, limit = 9) {
     '</p><time>' + escape(time(event.at)) + '</time></div></li>').join('') + '</ol>' : none('等待运行');
 }
 
-function road(project) {
-  return '<div class="road">' + stages.map((stage, index) => {
-    const selected = accepted(stage.id);
-    const running = data.job?.stage === stage.id;
-    const state = running ? '运行中' : selected ? '已有交接' : '等待材料';
-    return `<button type="button" data-do="navigate" data-id="${stage.id}" class="road-card ${selected ? 'completed' : ''}">
-      <span class="stage-code">${escape(stage.code)}</span><strong>${escape(stage.short)}</strong>
-      <span class="road-state"><i class="dot ${selected ? 'done' : running ? 'active' : 'pending'}"></i>${state}</span>
-      ${index < stages.length - 1 ? '<span class="road-arrow" aria-hidden="true">›</span>' : ''}
-    </button>`;
-  }).join('') + '</div>';
+function trainLauncher() {
+  return card('列车过桥 · 自动研究', '<p>从真实文献出发，扫描车速、计算跨中挠度动力系数，核对引文和图件后生成本地候选稿。</p>',
+    button('设置工况', 'trainStudy', 'primary'));
+}
+
+function trainDialog() {
+  const pair = (a, b) => fieldPair(field(...a), field(...b));
+  return formDialog('高速铁路简支梁 · 移动荷载',
+    pair(['span','跨度 L (m)',32], ['frequency','一阶频率 f₁ (Hz)',4]) +
+    pair(['car','车长 D (m)',25], ['cars','编组车辆数',8]) +
+    pair(['bogie','转向架中心距 B (m)',17.5], ['axle','转向架内轴距 a (m)',2.5]) +
+    pair(['minSpeed','起始车速 (km/h)',72], ['maxSpeed','终止车速 (km/h)',432]) +
+    pair(['points','速度点数',501], ['damping','阻尼比 (小数)',0.02]) +
+    pair(['load','每轴重力 (kN)',170], ['mass','单位长度质量 (kg/m)',20000]) +
+    pair(['corpus','固定书目', 'train', { choices: [['train','铁路桥共振 · 22 篇'],['pmc','Europe PMC · 桥梁振动与监测 50 篇']] }],
+      ['query','追加实时检索词（可选）', '', { placeholder:'railway bridge resonance' }]) +
+    check('online','联网读取主题书目，自动初筛、生成证据并核验六阶段。仅保存本地候选稿。',true),
+    async form => { await call('trainStudy', form); navigate('overview'); },
+    { wide: true, submit: '新建并计算', text: '采用恒速四轴车辆与线弹性简支梁。取消联网后可自行批量导入文献。' });
+}
+
+function readingPanel(p) {
+  const log = p.readLog ?? [];
+  const filePapers = new Map(log.filter(item => item.sourceKey && item.paperId).map(item => [item.sourceKey, item.paperId]));
+  const latest = new Map(log.map(item => [item.paperId || filePapers.get(item.sourceKey) || item.sourceKey || item.name, item]));
+  const records = [...latest.values()];
+  const failures = records.filter(r => !r.learned);
+  const learned = records.length - failures.length;
+  const covered = p.papers.filter(row => row.knowledgeId && p.evidence.some(e => e.paperId === row.id && e.knowledgeId === row.knowledgeId)).length;
+  const coverage = p.papers.length ? tag('题录覆盖 ' + covered + '/' + p.papers.length + ' · ' +
+    (100 * covered / p.papers.length).toFixed(1) + '%', covered === p.papers.length ? 'green' : '') : '';
+  const errors = failures.map(r => '<li>' + escape(p.papers.find(item => item.id === r.paperId)?.title || r.name) +
+    ' · ' + escape(r.error) + '</li>').join('');
+  const link = data.libraryFolder;
+  const scan = link?.report;
+  const linked = link ? '<div class="row wrap">' + tag('目录 · ' + link.name) +
+    tag(link.matchedOnly ? '限定已有题录' : '全部 PDF') + '<span class="detail">本次启动有效</span>' +
+    button('重新扫描', 'syncFolder', 'secondary') + button('解除关联', 'unlinkFolder') + '</div>' +
+    (link.error ? '<p class="detail">' + escape(link.error) + '</p>' : '') +
+    (scan ? '<p class="detail">上次扫描 ' + scan.total + ' 份 PDF · 新增 ' + scan.learned + ' · 重复或已有 ' + scan.duplicate +
+      ' · 未匹配 ' + scan.unmatched + ' · 暂缓或排除 ' + scan.excluded + ' · 失败 ' + scan.failed + ' · 跳过其他项 ' + scan.skipped +
+      (scan.limited ? '。已达 2,000 份上限，请分目录处理。' : '') + '</p>' : '') : '';
+  return card('文献精读与证据入库', '<div class="row wrap">' +
+    button('检索设置', 'searchPlan', 'secondary') +
+    (p.searchPlan.queries && !p.searchPlan.stopReason ? button('执行检索','search','secondary') : '') +
+    (p.papers.some(r => !r.knowledgeId && !['排除','暂缓'].includes(r.status)) ?
+      button('读取开放正文', 'readOnline', 'primary') : '') +
+    button('批量导入原文', 'readFiles', 'secondary') +
+    button(link ? '更换目录' : '关联 PDF 目录', 'linkFolder', 'secondary') +
+    button('从知识库提取', 'readLibrary', 'ghost') + '</div>' + linked +
+    '<p class="detail">本机先匹配已有原件。按页或句定位，核对摘录后同步写入知识库。仅读取获准的正文，摘要和失败条目不计入成功。</p>' +
+    (records.length ? '<div class="row wrap">' + coverage + tag('已尝试 ' + records.length) +
+      tag('读到正文 ' + records.filter(r => r.read).length) + tag('入库 ' + learned, 'green') +
+      tag('BGE 重排 ' + p.evidence.filter(r => r.similarity != null).length) +
+      tag('截断 ' + records.filter(r => r.truncated).length) +
+      '<span class="detail">按最近一次结果计 · 共尝试 ' + log.length + ' 次</span></div>' : '') +
+    (errors ? '<details><summary>待补原文或复核 · ' + failures.length + '</summary><ul>' + errors + '</ul></details>' : ''),
+    tag('仅本机保存'), 'reader-panel');
+}
+
+function checksPanel(p) {
+  const current = stages.filter(stage => p.audits?.[stage.id]?.artifactId && p.audits[stage.id].artifactId === p.selected[stage.id]);
+  if (!current.length) return '';
+  return card('阶段核验', '<div class="audit-grid">' + current.map(stage => {
+    const row = p.audits[stage.id];
+    return '<button class="audit-stage" data-do="inspect" data-id="' + escape(row.artifactId) + '"><b>' + escape(stage.short) +
+      '</b><span>' + escape(row.checks.join(' · ')) + '</span><small>' +
+      (row.similarity == null ? '规则核验' : 'BGE 相似度 ' + row.similarity.toFixed(2)) + '</small></button>';
+  }).join('') + '</div><p class="detail">相似度只反映产物与研究问题的语义关联。学术判断需要独立复核。</p>',
+  tag(current.length + ' / 6', 'green'));
 }
 
 function graph(project) {
@@ -136,8 +207,10 @@ function artifactPanel(artifact) {
 function overview(p) {
   const focus = output(ui.focus);
   return hero(p.demo ? '教学样例 · 有题入口 A' : '研究项目 · ' + (p.route === 'B' ? '无题入口 B' : '有题入口 A'), p.name,
-    p.question || p.scope || '从研究问题和现有资料开始。', tag(providerNames[p.provider], 'green')) +
-    card('科研主流程', road(p), '<span class="detail">' + Object.keys(p.selected).length + ' 个阶段已有交接成果</span>', 'road-panel') +
+    p.question || p.scope || '从研究问题和现有资料开始。', tag(providerNames[p.provider], 'green') +
+      (p.question || p.scope ? button('一键联想当前课题', 'associateProject', 'secondary') : '') +
+      button('打开命题协作', 'navigate', 'ghost', 'team'), true) +
+    researchJourney(p, data.job, data.waits) + checksPanel(p) +
     '<div class="overview-grid">' + card('会话与交接链', graph(p) +
       '<div class="legend"><span><i class="legend-line adopted-line"></i>已采用且下游已读取</span><span><i class="legend-line"></i>候选交接</span><span><i class="legend-line parent-line"></i>继承摘要</span></div>' +
       '<div class="artifact-detail">' + artifactPanel(focus) + '</div>', button('新建会话', 'newAgent', 'ghost', 'topic'), 'graph-panel') +
@@ -186,7 +259,7 @@ function topicPage(p) {
         tag(paper.status, paper.status === '纳入' ? 'green' : '') + '</div><p class="detail">' +
         escape([paper.year, paper.venue, paper.doi].filter(Boolean).join(' · ')) + '</p>' +
         (paper.reason ? '<p class="preserve">' + escape(paper.reason) + '</p>' : '') + '<div class="row wrap">' +
-        button('查看 DOI', 'openUrl', 'text', paper.url) + button('筛选', 'screen', 'text', paper.id) +
+        (paper.url ? button('查看 DOI', 'openUrl', 'text', paper.url) : '') + button('筛选', 'screen', 'text', paper.id) +
         button('从原文记证据', 'evidence', 'text', paper.id) +
         linked.map(item => button(item.locator, 'readEvidence', 'ref', item.id)).join('') + '</div></article>';
     }).join('');
@@ -207,7 +280,7 @@ function topicPage(p) {
     '</p></div></div>' + (p.topicNote ? '<div class="soft preserve">' + escape(p.topicNote) + '</div>' : '') +
     '<div class="row wrap">' + button('编辑范围与论断', 'topicEdit', 'secondary') +
     (b ? button('生成候选题目', 'topicCandidate', 'ghost') + button('独立查新', 'novelty', 'ghost') + tag(p.t5 || 'T5 待记录') : '') + '</div>') +
-    screening + card('S3 · 文献检索', '<p class="detail">Crossref · ' + plan.from + '–' + plan.to + ' · 最多 ' + plan.rounds +
+    screening + card('S3 · 文献检索', '<p class="detail">' + (plan.open ? '开放获取' : 'Crossref') + ' · ' + plan.from + '–' + plan.to + ' · 最多 ' + plan.rounds +
       ' 轮，每轮 ' + plan.perRound + ' 条' + (plan.online ? ' · 自动推进时检索' : '') + '</p>' +
       (plan.queries ? '<div class="soft preserve">' + escape(plan.queries) + '</div>' : '') +
       (plan.titleFocus ? '<p class="detail">题名聚焦 · ' + escape(plan.titleFocus) + '</p>' : '') +
@@ -328,7 +401,7 @@ function reviewPage(p) {
       '<div class="record"><div class="row">' + tag(item.severity, 'amber') + escape(sectionNames[item.section] || '稿件') +
       '</div><p>' + escape(item.text) + '</p></div>').join('') + '</div>' : none('当前检查项通过', '审校提示来自已保存的本版资料。'))) :
     none('等待内审', '可检查引文定位、结果版本和数据来源冲突。'), button('运行内审', 'runAccept', 'secondary', 'review')) +
-    (p.guidedReview ? card('研究者的内审判断', (artifact ? '<div class="row wrap">' + tag(p.draft?.id, 'mono') +
+    (p.guidedReview ? card(decision?.auto ? '自动核验记录' : '研究者的内审判断', (artifact ? '<div class="row wrap">' + tag(p.draft?.id, 'mono') +
       tag(artifact.id, 'mono') + '</div>' : '') + (decision ? '<p>' + tag(decision.approved ? '通过' : '退回修订',
       decision.approved ? 'green' : 'amber') + ' ' + escape(decision.actor) + ' · ' + escape(time(decision.at)) + '</p><p class="preserve">' +
       escape(decision.reason) + '</p>' : '<p class="detail">对照原文、计算和稿件范围。说明本版为何可归档，或哪些内容需修订。</p>') +
@@ -390,6 +463,7 @@ function stagePage(stage, p) {
     acceptedOutput ? tag('已交接 · ' + acceptedOutput.id, 'green') : tag('待生成阶段成果')) +
     (!acceptedOutput && data.waits?.[stage.id] ?
       '<div class="stage-wait" role="status"><strong>待补材料</strong><span>' + escape(data.waits[stage.id]) + '</span></div>' : '') +
+    (stage.id === 'topic' ? readingPanel(p) + literatureAtlas(p) : '') +
     '<div class="stage-grid"><div class="stage-main">' + stagePages[stage.id](p) +
     '</div><div class="stage-inspector">' + sessions(p, stage) + (acceptedOutput ? card('当前交接', artifactPanel(acceptedOutput)) : '') +
     '</div></div>';
@@ -447,19 +521,24 @@ function settings() {
       '<p class="detail">' + escape(data.settings.claudeAccount || '在官方客户端登录 Claude 账号后使用订阅。') +
       '</p><div class="row wrap">' + button('检测本机登录', 'checkClaude', 'ghost') +
       (data.project ? button('进入阶段会话', 'navigate', 'secondary', 'topic') : '') + '</div>') + '</div>' +
+    card('本地工作区', '<p class="detail break">' + escape(data.settings.researchPath) + '</p><div class="row wrap">' +
+      button('打开本机目录', 'openLocalLibrary', 'ghost') + button('设置联想与看板', 'workspaceSettings', 'secondary') +
+      (data.settings.board ? button('打开团队看板', 'openBoard', 'text') : '') + '</div>') +
     card('关于 SciFlow', '<p>界面使用 HarmonyOS Sans SC Black。字体版权 © 2021 Huawei Device Co., Ltd.</p>');
 }
 function chosen(value, selected) { return value === selected ? tag('当前项目', 'green') : ''; }
 
 function render(keepScroll = true) {
+  paintAppearance(data.settings.appearance);
   const main = document.querySelector('#main');
   const scroll = keepScroll ? main?.scrollTop ?? 0 : 0;
   const p = data.project;
   const stage = stageOf(ui.view);
-  const content = ui.view === 'modules' ? modulesPage() : ui.view === 'settings' ? settings() :
+  const content = ui.view === 'knowledge' ? studio.knowledge(data, ui) : ui.view === 'team' ? studio.claimTeam(data, ui) :
+    ui.view === 'webBoard' ? boardUi.view(data) : ui.view === 'modules' ? modulesPage() : ui.view === 'settings' ? settings() :
     p ? (stage ? stagePage(stage, p) : overview(p)) : landing();
   paintWorkspace(root, { view: ui.view, content, project: p, projects: data.projects, job: data.job,
-    version: data.version, caseCount: catalog?.cases.length ?? data.caseCount });
+    version: data.version, caseCount: catalog?.cases.length ?? data.caseCount, appearance: data.settings.appearance });
   root.setAttribute('aria-busy', 'false');
   document.querySelector('#main').scrollTop = scroll;
   if (p && ui.view === 'overview') requestAnimationFrame(() => traceCanvas(root, p));
@@ -495,6 +574,33 @@ const check = (name, label, checked) => '<label class="check"><input name="' + n
   (checked ? ' checked' : '') + '>' + escape(label) + '</label>';
 const fieldPair = (...fields) => '<div class="field-grid">' + fields.join('') + '</div>';
 const submitTo = (action, extra = {}) => async form => call(action, { ...form, ...extra });
+const studio = studioViews({ escape, button, tag, none, hero, card, field, fieldPair, check });
+const boardUi = boardClientView({ escape, button, tag, none, hero, card, field, fieldPair, check, time });
+
+async function findAssociations(form) {
+  if (ui.localSearch) return;
+  ui.localSearch = true;
+  feedback({ type: 'info', text: '正在本机检索知识库。' });
+  try {
+    ui.association = await call('associateKnowledge', form);
+    navigate('knowledge');
+  } finally { ui.localSearch = false; }
+}
+
+function showKnowledgeEntry(item) {
+  const origin = item.source?.projectId && data.projects.find(project => project.id === item.source.projectId);
+  return readDialog(item.title, '<div class="row wrap">' +
+    (item.citation ? tag(item.citation) : '') + (origin ? tag(origin.name) : '') + '</div>' +
+    (item.source?.excerpt ? '<div class="soft"><strong>' + escape(item.source.locator) + ' · ' +
+      escape(item.source.tags.join(' / ')) + '</strong><blockquote>' + escape(item.source.excerpt) + '</blockquote></div>' : '') +
+    '<pre class="studio-note">' + escape(item.text) + '</pre>' +
+    (item.boundary ? '<p>适用条件　' + escape(item.boundary) + '</p>' : '') +
+    '<div class="row wrap">' + button('编辑条目', 'knowledgeEdit', 'secondary', item.id) +
+    (item.origin === 'file' ? button('打开本机原件', 'openKnowledgeFile', 'ghost', item.id) : '') +
+    (item.origin === 'file' && data.project && !item.archived ? button('提取到当前课题', 'readLibrary', 'secondary', item.id) : '') +
+    (origin ? button('回到来源项目', 'knowledgeOrigin', 'ghost', item.id) : '') +
+    button(item.archived ? '恢复条目' : '归档条目', 'archiveKnowledge', 'text', item.id) + '</div>', true);
+}
 
 function formDialog(title, content, submit, options = {}) {
   modal.classList.toggle('wide', !!options.wide);
@@ -539,7 +645,8 @@ function changeNewProject() {
       field('actor', '研究者姓名或角色', '研究者')) +
     field('question', '研究问题（有题入口）') + field('scope', '领域或研究边界', '', { area: true, rows: 3 }) +
     field('hypothesis', '可证伪论断（可稍后填写）', '', { area: true, rows: 3 }) +
-    check('guided', '在证据筛选和内审时确认关键判断', true), async form => {
+    check('guided', '在证据筛选和内审时确认关键判断', true) +
+    '<div class="row wrap">' + button('使用列车过桥自动研究', 'trainStudy','text') + '</div>', async form => {
       await call('newProject', form);
       navigate('topic');
     }, { submit: '创建项目' });
@@ -561,7 +668,11 @@ function changeSearch(plan) {
     fieldPair(field('rounds', '最多检索轮数（1–6）', plan.rounds, { type: 'number' }),
       field('perRound', '单轮文献上限（2–20）', plan.perRound, { type: 'number' })) +
     field('stopReason', '收口理由，继续检索时留空', plan.stopReason, { area: true, rows: 2 }) +
-    check('online', '自动推进时将以上检索词发送给 Crossref', plan.online), submitTo('searchPlan'),
+    check('online', '自动推进时联网发送以上检索词', plan.online) +
+    check('open', '优先开放获取索引（OpenAlex、Semantic Scholar 等）', plan.open ?? true) +
+    check('read', '检索后自动访问公开正文，提取并回查证据卡', plan.read ?? true) +
+    check('screen', '自动初筛，仅纳入可回查的原文', data.project.autoScreen ?? true) +
+    check('machineArchive', '开启自动初筛并通过核验后，允许自动归档本地候选稿', data.project.machineArchive), submitTo('searchPlan'),
     { text: '按轮保存查询词、命中数、新增数。连续两轮没有新增时停止。' });
 }
 
@@ -670,9 +781,108 @@ async function handle(name, id) {
   switch (name) {
     case 'navigate': if (id === 'modules' && !catalog) catalog = await call('catalog'); navigate(id); return;
     case 'closeDialog': modal.close(); return;
+    case 'appearance': return editAppearance(formDialog, () => data.settings.appearance, options => call('saveAppearance', options));
+    case 'windowControl': return call('windowControl', { id });
     case 'dismiss': await call('clearNotice'); return;
+    case 'trainStudy': return trainDialog();
+    case 'unlinkFolder': return call(name);
+    case 'syncFolder':
+    case 'linkFolder':
+      return formDialog(name === 'linkFolder' ? '关联 PDF 目录' : '重新扫描本地文献',
+        (name === 'linkFolder' ? check('matchedOnly', '只补齐当前项目的已有题录，跳过不匹配的文件', !!p.papers.length) : '') +
+        check('screen', '按原文定位自动初筛，保留手动排除与暂缓决定', p.autoScreen !== false) +
+        check('resume', '入库后继续自动推进，沿用项目的检索与模型设置', true), submitTo(name),
+        { submit: name === 'linkFolder' ? '选择目录' : '开始核验',
+          text: '本次启动期间，每次自动推进都会先扫描目录与子目录。已入库的副本会跳过。所选原件保存在本机，继续推进时外部模型可能接收摘录。' });
+    case 'readOnline':
+    case 'readFiles':
+    case 'readLibrary':
+      return formDialog('批量阅读与引用',
+        check('screen', '按原文定位自动初筛。保留手动排除、暂缓和未获正文的记录。', true) +
+        check('resume', '入库后继续自动推进', true), submitTo('readBatch', {
+          files: name === 'readFiles' ? 'on' : '', library: name === 'readLibrary' ? 'on' : '', entryId: id }),
+        { submit: name === 'readFiles' ? '选择文献' : '开始核验',
+          text: name === 'readOnline' ? '优先匹配本地文献，缺失时通过 DOI、公开索引与出版机构读取可用正文。' :
+            name === 'readLibrary' ? '在本机匹配已导入且未归档的文件。' : '可多选 PDF 或文本资料。原件在本机保留。' });
     case 'new': changeNewProject(); return;
     case 'demo': await call('demo'); navigate('overview'); return;
+    case 'openWindow': return call(name, { view: id });
+    case 'workspaceSettings': return formDialog('本地工作区与看板',
+      field('threshold', '默认联想最低分', data.settings.threshold, { type: 'number' }) +
+      field('board', '团队看板地址（可留空）', data.settings.board), submitTo('saveWorkspaceSettings'),
+    { text: '看板在浏览器中打开。SciFlow 在系统应用数据目录保存科研资料。' });
+    case 'openLocalLibrary':
+    case 'openBoard': return call(name);
+    case 'pairWebBoard': return formDialog('连接网页看板', boardUi.pairForm(data),
+      submitTo('connectWebBoard'), { submit: '申请配对', wide: true });
+    case 'pauseWebBoard': return call(name, { paused: id === 'pause' });
+    case 'disconnectWebBoard': return formDialog('断开设备连接',
+      '<p>设备会停止接单，已保存的本机产物可继续查看。</p>',
+      submitTo(name), { submit: '断开连接' });
+    case 'openConnectedBoard':
+    case 'webBoardRunsFolder': return call(name);
+    case 'webBoardRun': return readDialog('本机运行结果', boardUi.run(await call(name, { id })), true);
+    case 'importKnowledge': {
+      const item = await call(name);
+      if (item) showKnowledgeEntry(await call('knowledgeEntry', { id: item }));
+      return;
+    }
+    case 'knowledgeNew':
+      return formDialog('添加本地知识', studio.knowledgeForm(), submitTo('saveKnowledge'), { wide: true, submit: '保存到本机' });
+    case 'knowledgeEdit': {
+      const item = await call('knowledgeEntry', { id });
+      return formDialog('编辑本地知识', studio.knowledgeForm(item), submitTo('saveKnowledge', { id }),
+        { wide: true, submit: '保存修改' });
+    }
+    case 'knowledgeDetail': return showKnowledgeEntry(await call('knowledgeEntry', { id }));
+    case 'openKnowledgeFile': return call(name, { id });
+    case 'archiveKnowledge': {
+      const entry = await call('knowledgeEntry', { id });
+      await call(name, { id, archived: !entry.archived });
+      if (modal.open) modal.close();
+      return;
+    }
+    case 'knowledgeOrigin': {
+      const entry = await call('knowledgeEntry', { id });
+      await call('switch', { id: entry.source.projectId });
+      if (modal.open) modal.close();
+      if (output(entry.source.artifactId)) return findArtifact(entry.source.artifactId);
+      return navigate(entry.source.stage || 'overview');
+    }
+    case 'toggleKnowledgeArchive': ui.knowledgeArchived = !ui.knowledgeArchived; return render();
+    case 'associationForm':
+      return formDialog('关联早期科研工作', studio.matchForm(ui.association?.query ?? {}, data),
+        findAssociations, { wide: true, submit: '在本机检索' });
+    case 'associateProject': return findAssociations({ topic: p?.question || p?.scope || p?.name, threshold: data.settings.threshold });
+    case 'claimPrompt':
+      if (!claimRoles[id]) return;
+      return formDialog(claimRoles[id].title + '提示词',
+        field('prompt', '角色职责与输出要求', data.settings.claimPrompts[id] || claimRoles[id].prompt, { area: true, rows: 6 }),
+        submitTo('saveClaimPrompt', { role: id }), { wide: true });
+    case 'planTeam': return formDialog('准备 S2 命题协作', studio.planForm(data, ui), async form => {
+      const knowledgeIds = Object.keys(form).filter(name => name.startsWith('ref-')).map(name => name.slice(4));
+      ui.teamRun = await call('planClaimTeam', { ...form, knowledgeIds });
+      navigate('team');
+    }, { wide: true, submit: '分配角色' });
+    case 'showTeam': ui.teamRun = id; return render();
+    case 'runTeam': {
+      const run = p.claimTeams.find(item => item.id === id);
+      return formDialog('运行 ' + run.roles.length + ' 个角色',
+        field('provider', '执行方式', 'local', { choices: [['local', '本机规则协作'],
+          ...(p.provider === 'local' ? [] : [['project', providerNames[p.provider]]])] }) +
+        (p.provider === 'local' ? '' : check('allow', '调用所选模型时发送当前题面、选定摘录和这轮交接内容')),
+        submitTo('runClaimTeam', { id }), { submit: '开始运行',
+          text: run.entries.length ? '已选材料：' + run.entries.map(entry => entry.title).join('、') : '采用本轮题面和范围。' });
+    }
+    case 'approveTeam': {
+      const run = p.claimTeams.find(item => item.id === id);
+      const frame = run.roles[0]?.output, review = run.roles.at(-1)?.output;
+      return formDialog('记录科研判断', field('hypothesis', '我采用的待验证命题', review?.hypothesis || frame?.hypothesis || run.proposition,
+        { area: true, required: true }) + field('falsifier', '可能推翻命题的结果', review?.falsifier || frame?.falsifier,
+        { area: true, required: true }) + field('judgment', '我选择或排除了什么，依据是什么', '', { area: true, required: true }) +
+        field('boundary', '适用条件', run.scope, { area: true, rows: 2, required: true }),
+      submitTo('approveClaimTeam', { id }), { wide: true, submit: '写入项目和知识库' });
+    }
     case 'topicEdit': changeTopic(p); return;
     case 'searchPlan': changeSearch(p.searchPlan); return;
     case 'enableResearchChecks': return call(name);
@@ -687,8 +897,9 @@ async function handle(name, id) {
     case 'evidence': changeEvidence(p.papers.find(item => item.id === id)); return;
     case 'readEvidence': {
       const item = p.evidence.find(ev => ev.id === id);
-      readDialog(item.title, '<p>' + escape(item.locator) + '</p><blockquote>' + escape(item.excerpt) + '</blockquote>' +
+      readDialog(item.title, '<p>' + escape([item.locator,item.extraction].filter(Boolean).join(' · ')) + '</p><blockquote>' + escape(item.excerpt) + '</blockquote>' +
         '<div class="row wrap">' + (item.url ? button('打开来源', 'openUrl', 'secondary', item.url) : '') +
+        (item.knowledgeId ? button('知识库正文','knowledgeDetail','ghost',item.knowledgeId) : '') +
         (item.attachment ? button('打开原件', 'viewEvidence', 'ghost', id) : '') + '</div>', true);
       return;
     }
@@ -819,6 +1030,7 @@ async function handle(name, id) {
     case 'chooseCodex':
     case 'verify':
     case 'openExport': return call(name);
+    case 'exportClaims': return call(name);
     default: throw new Error('无法执行该操作。');
   }
 }
@@ -845,15 +1057,19 @@ document.addEventListener('keydown', event => {
     ui.query = event.target.value.trim(); ui.page = 0; render();
   }
 });
-window.addEventListener('resize', () => {
+function redrawTrace() {
   if (data?.project && ui.view === 'overview') traceCanvas(root, data.project);
-});
+}
+window.addEventListener('resize', redrawTrace);
+document.documentElement.addEventListener('sciflow:appearance', redrawTrace);
 
 function receive(state) {
   if (data && state.active !== data.active) {
     ui.focus = '';
     ui.agents = {};
     ui.paperStatus = '';
+    ui.association = null;
+    ui.teamRun = '';
   }
   data = state;
   render(ui.active === state.active);

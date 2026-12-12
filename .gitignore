@@ -5,3 +5,4 @@ dist-*/
 .env*
 user-data/
 ui/bundle.mjs*
+resources/research-model/

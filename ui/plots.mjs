@@ -90,6 +90,10 @@ export function traceCanvas(root, project) {
   canvas.width = area.offsetWidth;
   canvas.height = area.offsetHeight;
   const g = canvas.getContext('2d');
+  const style = getComputedStyle(area);
+  const inheritedColor = style.getPropertyValue('--edge-inherited').trim();
+  const candidateColor = style.getPropertyValue('--edge-candidate').trim();
+  const adoptedColor = style.getPropertyValue('--edge-adopted').trim();
   const node = id => [...area.querySelectorAll('[data-node]')].find(element => element.dataset.node === id)?.getBoundingClientRect();
   function edge(a, b, color, dash, width) {
     const start = node(a), end = node(b);
@@ -114,7 +118,7 @@ export function traceCanvas(root, project) {
     g.fill();
   }
   for (const session of project.sessions) {
-    if (session.parentId && session.inherited) edge(session.parentId, session.id, '#8375b5', [4, 4], 1.2);
+    if (session.parentId && session.inherited) edge(session.parentId, session.id, inheritedColor, [4, 4], 1.2);
   }
   const highlightedEdges = [];
   for (const output of project.artifacts) {
@@ -124,8 +128,8 @@ export function traceCanvas(root, project) {
       if (!consumed) continue;
       const highlighted = active && project.selected[consumed.stage] === consumed.id;
       if (highlighted) highlightedEdges.push([consumed.sessionId, output.sessionId]);
-      else edge(consumed.sessionId, output.sessionId, '#b7c6c8', [3, 4], 1);
+      else edge(consumed.sessionId, output.sessionId, candidateColor, [3, 4], 1);
     }
   }
-  for (const [from, to] of highlightedEdges) edge(from, to, '#15816a', [], 2.6);
+  for (const [from, to] of highlightedEdges) edge(from, to, adoptedColor, [], 2.6);
 }
