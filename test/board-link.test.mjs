@@ -43,7 +43,9 @@ test('真实看板配对到本机 S2，回执去重，最小分享权限，服�
     research: id => id === researchProject.id ? { project: researchProject, state: research } : null,
     tickerMs: 80, pollDelay: 20, statusDelay: 25,
     fetcher: async (url, options) => {
-      const reply = await fetch(url, options);
+      // The device and the web client share Node's fetch pool in this test.
+      // Don't let the web client reuse a device socket across a same-port restart.
+      const reply = await fetch(url, { ...options, headers: { ...options.headers, Connection: 'close' } });
       if (url.endsWith('/events') && JSON.parse(options.body).kind === 'completed' && !lostReceipt) {
         lostReceipt = true;
         await reply.text();
