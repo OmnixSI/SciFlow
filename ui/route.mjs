@@ -52,7 +52,7 @@ export function route(ctx) {
     const active=ui.drawer?.type==='node'?ui.drawer.id:stage.id;
     const next=ctx.data.research.next;
     const head='<div class="surface-head">'+row(glyph('route')+'<b>项目路线</b><span>/</span>'+e(p.name))+
-      row(small('交接历史','navigate','overview','clock')+small('研究状态','labState','','file'))+'</div>';
+      row('<span data-action-slot="route"></span>'+small('交接历史','navigate','overview','clock')+small('研究状态','labState','','file'))+'</div>';
     const lanes=stages.map((s,i)=>{
       const checked=p.handoffs?.find(h=>h.artifactId===p.selected[s.id]);
       const status=checked?'已复核':p.selected[s.id]?'已采用':ctx.data.job?.stage===s.id?'运行中':ctx.data.waits[s.id]?'待准备':'可执行';

@@ -65,7 +65,7 @@ function direct(port, path, body, signal) {
   });
 }
 
-export async function localCompletion(config, prompt, signal, send = direct) {
+export async function localCompletion(config, prompt, signal, send = direct, maxTokens = 4096) {
   const {port,model} = localTarget(config);
   const timeout = AbortSignal.any([signal, AbortSignal.timeout(360000)]);
   timeout.throwIfAborted();
@@ -77,7 +77,7 @@ export async function localCompletion(config, prompt, signal, send = direct) {
   timeout.throwIfAborted();
   const answer = await send(port,'/v1/chat/completions',{
     model, messages:[{role:'user',content:prompt}], temperature:0.2,
-    response_format:{type:'json_object'}, max_tokens:4096, stream:false,
+    response_format:{type:'json_object'}, max_tokens:maxTokens, stream:false,
   },timeout);
   timeout.throwIfAborted();
   const choice = answer?.choices?.[0];

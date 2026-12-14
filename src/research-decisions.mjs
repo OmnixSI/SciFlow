@@ -117,7 +117,7 @@ export function recordReviewDecision(project, form) {
 export function inspectResearchDraft(project) {
   const issues = inspectDraft(project);
   for (const link of linkedPassages(project).filter(link => link.state !== 'current')) {
-    issues.push({ severity:'冲突', section:link.section, text:'逐句依据已变化或撤回，请重新核对或解除关联。' });
+    issues.push({ severity:'冲突', linkId:link.id, section:link.section, text:'逐句依据已变化或撤回，请重新核对或解除关联。' });
   }
   for (const c of project.comments.filter(x=>x.requiresCheck && !x.closedAt)) {
     issues.push({severity:'待补', section:c.section, text:'有返修意见尚未复核关闭。'});

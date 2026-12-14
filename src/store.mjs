@@ -20,14 +20,14 @@ export class Store {
     fs.mkdirSync(root, { recursive: true });
     const original = fs.existsSync(this.file) ? fs.readFileSync(this.file) : null;
     this.state = original ? JSON.parse(original.toString('utf8')) : {
-      schema: 1, workspaceVersion: 7, active: '', projects: [], settings: { appearance:{mode:'warm',texture:'dots',accent:null}, model: 'deepseek-flash', codex: '', overrides: {}, skills: [] },
+      schema: 1, workspaceVersion: 8, active: '', projects: [], settings: { appearance:{mode:'warm',texture:'dots',accent:null}, model: 'deepseek-flash', codex: '', overrides: {}, skills: [] },
     };
-    if (this.state.schema !== 1 || this.state.workspaceVersion > 7) throw new Error('工作区版本不受支持。');
-    // Version 7 is additive. Back up the exact bytes before even recovering old jobs.
-    const upgrade = this.state.workspaceVersion !== 7;
+    if (this.state.schema !== 1 || this.state.workspaceVersion > 8) throw new Error('工作区版本不受支持。');
+    // Version 8 is additive. Back up the exact bytes before even recovering old jobs.
+    const upgrade = this.state.workspaceVersion !== 8;
     if (upgrade) {
       const digest = hash(original);
-      const backup = path.join(root, 'backups', 'pre-0.7-' + digest.slice(0, 16) + '.json');
+      const backup = path.join(root, 'backups', 'pre-0.8-' + digest.slice(0, 16) + '.json');
       if (!fs.existsSync(backup)) writeAtomic(backup, original);
       if (hash(fs.readFileSync(backup)) !== digest) throw new Error('旧版工作区备份校验失败，原件未修改。');
     }
@@ -35,7 +35,7 @@ export class Store {
       p.claimTeams?.some(team => team.status === 'running') ||
       p.discussions?.some(d => d.status === 'running') || p.investigations?.some(d => d.status === 'running'))) {
       this.update(state => {
-        state.workspaceVersion = 7;
+        state.workspaceVersion = 8;
         for (const p of state.projects) {
           for (const run of [...(p.discussions ?? []), ...(p.investigations ?? [])]) {
             if (run.status !== 'running') continue;

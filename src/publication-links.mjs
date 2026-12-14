@@ -1,6 +1,9 @@
 import { addEvent, clean, hash, inputsMatch, invalidate, newId, now, requireText, selectedArtifact } from './domain.mjs';
 import { affectedSources, usesSource } from './revisions.mjs';
 import { getClip, linkedPassages } from './clips.mjs';
+import { canonicalDraft } from './writing/text.mjs';
+import { materialSpec, resolveRow } from './writing/materials.mjs';
+import { usableEvidence } from './research-decisions.mjs';
 
 export function exhibitArtifacts(p) {
   const primary = selectedArtifact(p,'figure');
@@ -71,6 +74,7 @@ export function verifyHandoff(store,p,form) {
     verify(p.draft && !p.draft.stale,'稿件版本');
     verify(!linkedPassages(p).some(x=>x.state!=='current'),'逐句依据');
     exhibitArtifacts(p);
+    verifyDraftSnapshot(p,store);
   }
   const entry={ id:newId('release'),at:now(),actor:p.actor,artifactId:item.id,checksum:item.checksum,
     checks,stage:item.stage,reason:requireText(form.reason,'本人核对的内容与放行理由',1800) };
@@ -94,7 +98,10 @@ export function withCitations(p,section,numberFor) {
     markers.get(offset).add(n);
   }
   const unplaced=section.refs.filter(id=>!anchored.has(id)).map(id=>numberFor(id)).filter(Boolean);
-  if(unplaced.length) {
+  // A legacy reference may support the section without supporting the last
+  // sentence. Keep legacy exports identical until a new author version exists.
+  const separate=p.draft?.decisionId && unplaced.length;
+  if(unplaced.length && !separate) {
     const end=section.text.trimEnd().length;
     const offset=end-(/[。.!?！？]$/u.test(section.text.slice(0,end))?1:0);
     if(!markers.has(offset)) markers.set(offset,new Set());
@@ -102,5 +109,68 @@ export function withCitations(p,section,numberFor) {
   }
   let text=section.text;
   for(const [pos,refs] of [...markers].sort(([a],[b])=>b-a)) text=text.slice(0,pos)+'['+[...refs].join(',')+']'+text.slice(pos);
+  if (separate) text+='\n本节参考依据 ['+[...new Set(unplaced)].join(',')+']';
   return text;
+}
+
+// Protect the text used for Word, peer review and the research bundle. Older
+// projects did not record an author decision, so retain their original checks.
+export function verifyDraftSnapshot(p,store) {
+  const writing=selectedArtifact(p,'writing'), draft=p.draft;
+  if (!draft?.decisionId && writing?.body.draftSchema!==2) return;
+  const decision=p.writingDecisions?.find(x=>x.decisionId===draft?.decisionId);
+  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  if (!draft || !writing || draft.stale || draft.artifactId!==writing.id || !decision ||
+      decision.newId!==draft.id || decision.checksum!==writing.checksum || !inputsMatch(p,'writing',writing.inputs) ||
+      hash(JSON.stringify(writing.body))!==writing.checksum || !same(canonicalDraft(draft),writing.body.draft) ||
+      !same(draft.sections,writing.body.draft.sections)) throw new Error('作者决定、正文与写作产物版本不一致。请核对后重新提交。');
+  for (const input of writing.inputs) {
+    const item=selectedArtifact(p,input.stage);
+    if (!item || hash(JSON.stringify(item.body))!==input.checksum) throw new Error('作者稿上游版本已变化。');
+  }
+  const eligible=new Set(usableEvidence(p).map(x=>x.id));
+  const cache=new Map();
+  for (const link of linkedPassages(p)) {
+    const clip=getClip(p,link.clipId);
+    if (link.state!=='current' || !Number.isSafeInteger(link.start) || link.start<0 || !link.quote ||
+        link.end!==link.start+link.quote.length ||
+        (['original','evidence'].includes(clip.ref.kind) && !eligible.has(clip.ref.id))) {
+      throw new Error('逐句依据已变动。请先重新定位或解除关联。');
+    }
+    if (!store || !link.calculation) continue;
+    const {stat,values,row}=link.calculation;
+    const spec=materialSpec({ ...clip.ref, kind:stat==='row'?clip.ref.kind:stat, columns:values.map(v=>v.key) });
+    const actual=resolveRow(store,p,spec,cache);
+    if (row!==clip.ref.row || !same(link.calculation,actual.record) || actual.source.version!==link.version) {
+      throw new Error('引用的数据行、单位或复算结果不一致。');
+    }
+  }
+}
+
+// The same citation numbers and page locators are used in Word and in the
+// two archive readers. Additional evidence is listed after the cited items.
+export function citedSections(p) {
+  const cards=new Map(usableEvidence(p).map(card=>[card.id,card]));
+  const numbers=new Map(), sources=[];
+  const sections=p.draft.sections.map(section=>{
+    const used=new Set();
+    const text=withCitations(p,section,(id,clip)=>{
+      const card=cards.get(id);
+      if (!card) {
+        if (id!==p.selected.figure && id!==p.selected.topic) throw new Error('有引用未关联当前证据，请核对 '+id);
+        return null;
+      }
+      const locator=clip?.page?'第 '+clip.page+' 页':card.locator;
+      const identity=JSON.stringify([id,locator]);
+      if (!numbers.has(identity)) {
+        sources.push({...card,locator,excerpt:clip?.quote||card.excerpt});
+        numbers.set(identity,sources.length);
+      }
+      const n=numbers.get(identity);
+      used.add(n);
+      return n;
+    });
+    return {...section,text,numbers:[...used]};
+  });
+  return {sources,sections};
 }

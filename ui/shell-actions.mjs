@@ -106,17 +106,20 @@ export function workspaceShell(ctx) {
     ds.transparent=prefs.transparent?'on':'off';
     ds.material=prefs.transparent && island?.material && island.material!=='实色'?'on':'off';
     ds.motion=prefs.motion?'on':'off';
+    ds.feedback=prefs.feedback||'system';
   }
   root.addEventListener('change',event=>{
     const key=event.target.dataset.display;
     if (!key) return;
-    ui.displayDraft={...(ui.displayDraft || ctx.data.settings.display),[key]:event.target.checked};
+    const value=event.target.type==='checkbox'?event.target.checked:key==='feedback'?event.target.value:Number(event.target.value);
+    ui.displayDraft={...(ui.displayDraft || ctx.data.settings.display),[key]:value};
     paintDisplay();
   });
   return {
     paintDisplay,
     async handle(name) {
       if (name==='labFold') {
+        if (ui.view==='manuscript') {ui.writerFolded=ui.writerFolded===false;return render();}
         ui.folded=!ui.folded;
         localStorage.setItem('sf.fold',String(ui.folded));
         return render();

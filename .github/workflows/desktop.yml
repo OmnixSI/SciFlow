@@ -36,12 +36,18 @@ jobs:
         if: matrix.os == 'macos'
         run: npm run dist:mac
       - run: npm run verify:bridge
+      - name: Compare both data sources with Word, slides and the research bundle
+        run: node tools/writing-export-smoke.mjs
       - name: Test Windows GUI and store
         if: matrix.os == 'windows'
         run: |
           node tools/verify-windows.cjs
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           node tools/desktop-smoke.mjs dist/win-unpacked/SciFlow.exe
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node tools/writing-smoke.mjs dist/win-unpacked/SciFlow.exe dist/writing-qa
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node tools/writing-examples-smoke.mjs dist/win-unpacked/SciFlow.exe dist/writing-qa
       - name: Check macOS bundle and test GUI
         if: matrix.os == 'macos'
         shell: bash
@@ -53,11 +59,14 @@ jobs:
           codesign --verify --deep --strict "$bundle"
           hdiutil verify "$image"
           node tools/desktop-smoke.mjs "$bundle/Contents/MacOS/SciFlow"
+          node tools/writing-smoke.mjs "$bundle/Contents/MacOS/SciFlow" dist/writing-qa
+          node tools/writing-examples-smoke.mjs "$bundle/Contents/MacOS/SciFlow" dist/writing-qa
       - uses: actions/upload-artifact@v6
         with:
           name: SciFlow-${{ matrix.label }}
           path: |
             dist/SciFlow-*.exe
             dist/SciFlow-*.dmg
+            dist/writing-qa/*.png
           if-no-files-found: error
           retention-days: 7

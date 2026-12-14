@@ -2,11 +2,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { hash, newId, selectedArtifact, pythonScript } from './domain.mjs';
 import { sectionNames } from './flow.mjs';
-import { usableEvidence, inspectResearchDraft } from './research-decisions.mjs';
+import { inspectResearchDraft } from './research-decisions.mjs';
 import { paperChecks } from './paper-plan.mjs';
 import { paperWord } from './paper-word.mjs';
 import { paperSlides } from './paper-slides.mjs';
-import { exhibitArtifacts, withCitations } from './publication-links.mjs';
+import { citedSections, exhibitArtifacts, verifyDraftSnapshot } from './publication-links.mjs';
 import { getClip, linkedPassages } from './clips.mjs';
 import { plotLabels } from './series.mjs';
 
@@ -66,26 +66,12 @@ export function paperFromProject(project, image) {
   const conflicts = inspectResearchDraft(project).filter(issue => issue.severity === '冲突');
   if (conflicts.length) throw new Error(conflicts[0].text);
   const exhibits = exhibitArtifacts(project);
-  const cards = new Map(usableEvidence(project).map(card => [card.id, card]));
-  const sources = [];
-  const numbers = new Map();
-  const numberFor = (id, clip) => {
-    if (!cards.has(id)) {
-      if (id !== artifact.id && id !== project.selected.topic) throw new Error('有引用未关联当前证据，请核对 ' + id);
-      return null;
-    }
-    const card = cards.get(id);
-    const locator = clip?.page ? '第 ' + clip.page + ' 页' : card.locator;
-    const identity = JSON.stringify([id,locator]);
-    if (!numbers.has(identity)) {
-      sources.push(referenceRecord(project, { ...card, locator, excerpt:clip?.quote || card.excerpt }));
-      numbers.set(identity, sources.length);
-    }
-    return numbers.get(identity);
-  };
-  const sections = draft.sections.map(section => {
+  verifyDraftSnapshot(project);
+  const citation=citedSections(project);
+  const sources=citation.sources.map(card=>referenceRecord(project,card));
+  const sections = citation.sections.map(section => {
     if (!section.text.trim()) throw new Error('请补齐' + sectionNames[section.key] + '正文。');
-    const paragraphs = withCitations(project,section,numberFor).split(/\n+/).map(p => p.trim()).filter(Boolean);
+    const paragraphs = section.text.split(/\n+/).map(p => p.trim()).filter(Boolean);
     return { key: section.key, heading: section.key === 'discussion' ? '讨论' : sectionNames[section.key], paragraphs };
   });
   if (draft.conclusion) sections.push({ key: 'conclusion', heading: '结论', paragraphs: [draft.conclusion] });
@@ -115,6 +101,7 @@ export async function officeFiles(paper) {
 
 export async function reviewFiles(store, project, image) {
   const paper = paperFromProject(project, image);
+  verifyDraftSnapshot(project,store);
   const figure = selectedArtifact(project, 'figure').body.figure;
   const dataset = project.datasets.find(d => d.id === figure.dataId && d.digest === figure.dataHash);
   if (!dataset || !/^[a-zA-Z0-9_-]+$/.test(dataset.id)) throw new Error('图件与数据版本不一致。');
@@ -132,10 +119,17 @@ export async function reviewFiles(store, project, image) {
   });
   const passages = linkedPassages(project).map(link=>{
     const c=getClip(project,link.clipId);
+    const data=project.datasets.find(d=>d.id===c.datasetId);
+    if (data) {
+      if (!/^[a-zA-Z0-9_-]+$/.test(data.id) || data.digest!==c.digest) throw new Error('逐句依据的数据版本已变化。');
+      extras['data/'+data.id+'.csv']=store.getBlob(data.digest);
+    }
     return { section:link.section, start:link.start, end:link.end, statement:link.quote, type:c.type,
+      claimId:link.claimId, relation:link.relation, caption:link.caption, calculation:link.calculation, datasetId:data?.id,
       source:c.ref, version:c.version, locator:c.locator, page:c.page, offset:c.start, digest:c.digest };
   });
   const record = { figures, passages,
+    decisionId:project.draft.decisionId, draftChecksum:selectedArtifact(project,'writing').checksum,
     draftId: project.draft.id, purpose: project.draft.purpose, figureId: project.selected.figure,
     data: dataset, sources: paper.sources, checks: paperChecks(project), comments: project.comments,
     sections: project.draft.sections.map(({ key, refs }) => ({ key, refs })),

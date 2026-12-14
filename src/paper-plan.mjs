@@ -1,5 +1,6 @@
 import { selectedArtifact } from './domain.mjs';
 import { inspectResearchDraft, usableEvidence } from './research-decisions.mjs';
+import { getClip, linkedPassages } from './clips.mjs';
 import { plotLabels } from './series.mjs';
 
 export const writingPrinciples = [
@@ -62,6 +63,10 @@ export function paperChecks(project) {
   const figure = selectedArtifact(project, 'figure');
   const data = figure?.body.figure;
   const cited = new Set(draft.sections.flatMap(section => section.refs));
+  for (const link of linkedPassages(project)) {
+    const {ref}=getClip(project,link.clipId);
+    if (link.state==='current' && ['evidence','original'].includes(ref.kind)) cited.add(ref.id);
+  }
   const cards = usableEvidence(project);
   const used = cards.filter(card => cited.has(card.id));
   const text = [draft.abstract, ...draft.sections.map(part => part.text), draft.conclusion].join('\n');

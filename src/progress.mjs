@@ -47,8 +47,14 @@ export function progressSnapshot(p, job, options = {}) {
       return [title,log.length ? log.filter(x=>x.status==='done').length+' / '+log.length+' 个来源' : '待检索'];
     });
   }
+  const writing=options.writing;
+  const inEditor=!!writing && (writing.active || (!job && writing.pending>0));
+  if (inEditor) tasks=['依据核对','反证审查','定向答复','论文写作'].map((label,i)=>[
+    label,writing.steps[i]?'已有回执':writing.active?'待回执':'未完成',
+  ]);
   if (!tasks.length) tasks = [stageList[stages.indexOf(stage)]];
   const waiting = p ? [
+    ['写作待处理',writing?.pending||0],
     ['待决定的讨论',discussions.filter(x=>!x.decision && x.status!=='running').length],
     ['待核查的高亮',(p.clips??[]).filter(c=>['stale','saved'].includes(clipStatus(p,c))).length],
     ['稿段依据变化',linkedPassages(p).filter(x=>x.state!=='current').length],
@@ -57,18 +63,19 @@ export function progressSnapshot(p, job, options = {}) {
     ['待重试的查新',studies.filter(x=>['partial','interrupted'].includes(x.status)).length],
   ].filter(row=>row[1]) : [];
   const pending = waiting.reduce((n,row)=>n+row[1],0);
-  const models = discussions.reduce((n,x)=>n+x.calls,0) + studies.reduce((n,x)=>n+x.modelCalls,0);
-  const localModels = discussions.reduce((n,d)=>n+(d.provider==='loopback'?d.calls:0),0) + studies.reduce((n,d)=>n+(d.localModelCalls||0),0);
+  const models = (writing?.calls||0) + discussions.reduce((n,x)=>n+x.calls,0) + studies.reduce((n,x)=>n+x.modelCalls,0);
+  const localModels = (writing?.local||0) + discussions.reduce((n,d)=>n+(d.provider==='loopback'?d.calls:0),0) + studies.reduce((n,d)=>n+(d.localModelCalls||0),0);
   const requests = studies.reduce((n,x)=>n+x.calls,0);
-  const usage = [['专家与查新模型',models+' 次'],['外部检索请求', requests+' 次'],['本轮耗时',job?'计时中':'空闲'],
+  const usage = [['模型调用',models+' 次'],['外部检索请求', requests+' 次'],['本轮耗时',job?'计时中':'空闲'],
     ['计费金额',!models?'未使用模型':models===localModels?'本机服务':'以服务商账单为准']];
-  const titles = { tasks:!p?'研路 · 工作台':search?'创新查新':d?.status==='running'?'专家研讨':
+  const titles = { tasks:!p?'研路 · 工作台':inEditor?(writing.active?'写作协作':'写作待处理'):search?'创新查新':d?.status==='running'?'专家研讨':
       job?stage.title:completed===stages.length?'交接完成':stage.title, stages:'研究阶段', waiting:'待确认', usage:'模型调用' };
-  const values = { tasks:d?.status==='running'?[work.filter(x=>x[1]==='已返回').length,work.length]:[completed,stages.length],
+  const values = { tasks:inEditor?[writing.done,4]:d?.status==='running'?[work.filter(x=>x[1]==='已返回').length,work.length]:[completed,stages.length],
     stages:[completed,stages.length], waiting:[pending], usage:[models] };
   const resume = !job && (discussions.some(x=>['interrupted','partial'].includes(x.status))?'discussion':
     studies.some(x=>['interrupted','partial'].includes(x.status))?'study':'');
-  return { ...frame, label:titles[frame.mode], value:values[frame.mode], since:job?.since,
+  const writingControl=inEditor?(writing.status==='running'?'pause':writing.paused?'resume':'focus'):'';
+  return { ...frame, writingControl, label:titles[frame.mode], value:values[frame.mode], since:job?.since,
     busy:!!job, stopping:!!job?.controller?.signal.aborted, resume, hasProject:!!p,
     lists:{ tasks, stages:stageList, waiting:waiting.length?waiting:[['已无待确认事项','✓']], usage } };
 }

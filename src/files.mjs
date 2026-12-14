@@ -7,7 +7,7 @@ import { comparePairedColumns } from './group-comparison.mjs';
 import { activeEvidenceDecision, activeReviewDecision, usableEvidence } from './research-decisions.mjs';
 import { matchesLocation } from './reading.mjs';
 import { archiveSnapshot, stateMarkdown } from './handoff.mjs';
-import { exhibitArtifacts } from './publication-links.mjs';
+import { exhibitArtifacts, citedSections, verifyDraftSnapshot } from './publication-links.mjs';
 import { linkedPassages } from './clips.mjs';
 
 export function fileBytes(file, limit) {
@@ -115,7 +115,7 @@ function manuscript(project) {
 // Markdown content is literal text. Only generated anchors and validated local names are links.
 const mdText = value => esc(value).replace(/[\\\x60*_[\]#|~]/g, '\\$&')
   .replace(/(^|\n)\s*([-+.]|\d+\.)(?=\s)/g, '$1\\$2');
-const indexed = p => p.machineArchive || p.evidence.some(card => card.auto);
+const indexed = p => !!p.draft?.decisionId || p.machineArchive || p.evidence.some(card => card.auto);
 const doiName = value => String(value ?? '').trim().replace(/^https?:\/\/(?:dx\.)?doi\.org\//i, '');
 
 function attachmentPath(card) {
@@ -141,7 +141,7 @@ function reference(project, card, n) {
     const page = card.attachment.extension === '.pdf' && card.locator.match(/第\s*(\d+)\s*页/);
     links.push(['查看附件', attachmentPath(card) + (page ? '#page=' + page[1] : '')]);
   }
-  const used = project.draft.sections.filter(s => s.refs.includes(card.id)).map(s => sectionNames[s.key]);
+  const used = project.draft.sections.filter(s => s.refs.includes(card.id) || card.usage?.includes(s.key)).map(s => sectionNames[s.key]);
   const usage = used.length ? '引用于' + used.join('、') : '补充资料 · 本稿未引用';
   return {
     html: '<article id="ref-' + n + '"><h3>[' + n + '] ' + esc(citation) + '</h3><p class="meta">' +
@@ -161,7 +161,14 @@ function indexedManuscript(p, withImage) {
   const evidence = activeEvidenceDecision(p), review = activeReviewDecision(p);
   const decision = (item, automatic) => item?.auto ? automatic : item ? '人工确认 · ' + item.actor : '未记录';
   const status = '证据筛选 · ' + decision(evidence, '自动初筛') + '　内审 · ' + decision(review, '自动核验');
-  const cards = usableEvidence(p);
+  const citation=p.draft.decisionId ? citedSections(p) : null;
+  const available=usableEvidence(p);
+  const cards=citation ? [
+    ...citation.sources.map(({id,locator},i)=>({
+      ...available.find(c=>c.id===id),locator,usage:citation.sections.filter(s=>s.numbers.includes(i+1)).map(s=>s.key),
+    })),
+    ...available.filter(card=>!citation.sources.some(s=>s.id===card.id)),
+  ] : available;
   const indexes = new Map(cards.map((c, i) => [c.id, i + 1]));
   const references = cards.map((card, i) => reference(p, card, i + 1));
   const figure = selectedArtifact(p, 'figure')?.body.figure;
@@ -182,8 +189,8 @@ function indexedManuscript(p, withImage) {
       '</h1><p>' + esc(status) + '</p><small>' + note + '</small></header>'];
   const md = ['# ' + mdText(title), mdText(subtitle), mdText(status), note, ...lead.md];
   html.push(...lead.html);
-  for (const section of p.draft.sections) {
-    const numbers = section.refs.map(id => indexes.get(id)).filter(Boolean);
+  for (const section of citation?.sections || p.draft.sections) {
+    const numbers = section.numbers || section.refs.map(id => indexes.get(id)).filter(Boolean);
     const sources = section.refs.filter(id => !indexes.has(id));
     const label = sectionNames[section.key];
     html.push('<h2>' + esc(label) + '</h2><p>' + esc(section.text) + '</p>');
@@ -210,6 +217,7 @@ function indexedManuscript(p, withImage) {
 export function exportProject(store, project, directory, image) {
   if (!project.selected.archive || !project.draft) throw new Error('先运行到归档阶段，再导出研究包。');
   if (linkedPassages(project).some(x => x.state !== 'current')) throw new Error('请先核对正文中已变更的依据。');
+  verifyDraftSnapshot(project,store);
   const exhibits = exhibitArtifacts(project);
   const evidenceDecision = project.guidedReview ? activeEvidenceDecision(project) : null;
   const reviewDecision = project.guidedReview ? activeReviewDecision(project) : null;
@@ -337,6 +345,14 @@ export function verifyBundle(directory) {
   if (record) {
     const project = json('研究记录.json');
     if (project.guidedReview || indexed(project)) verifyRecord(project, files, digests);
+    if (project.draft?.decisionId || selectedArtifact(project,'writing')?.body.draftSchema===2) {
+      const dataByHash=new Map(project.datasets.map(d=>[d.digest,files.get('data/'+d.id+'.csv')]));
+      verifyDraftSnapshot(project,{getBlob:digest=>{
+        const file=dataByHash.get(digest);
+        if (!file) throw new Error('逐句引用的数据文件缺失。');
+        return fileBytes(file,64*1024*1024);
+      }});
+    }
     if (project.guidedReview) {
       const evidence = activeEvidenceDecision(project);
       const review = activeReviewDecision(project);

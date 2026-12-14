@@ -8,6 +8,11 @@ const knownColumns = new Map([
   ['DAF', ['无量纲', '动力系数 DAF']],
 ]);
 
+export function columnInfo(name) {
+  const [unit,label] = knownColumns.get(name) ?? ['',name];
+  return { unit, label };
+}
+
 export function plotLabels(figure) {
   const label = (name, unit) => {
     const known = knownColumns.get(name);

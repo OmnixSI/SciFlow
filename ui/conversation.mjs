@@ -109,6 +109,9 @@ export function conversation(data, ui, artifactPanel) {
     '<details class="sf-menu"><summary aria-label="更多会话操作">'+glyph('more')+'</summary><div>'+
     '<button type="button" data-do="newAgent" data-id="' + stage.id + '">' + icon('plus') + '新会话</button>'+
     '<button type="button" data-do="navigate" data-id="' + stage.id + '">' + icon('tools') + '阶段工具</button>'+
+    (data.settings?.writing?.enabled?'<button type="button" data-do="writeHere" data-id="'+
+      ({topic:'introduction',method:'methods',review:'discussion',archive:'discussion'}[stage.id]||'results')+'">'+
+      glyph('pen',16)+'定位到稿件</button>':'')+
     '<button type="button" data-do="prepareClaude" data-id="'+id+'">'+glyph('open')+'Claude Code 交接</button>'+
     '<button type="button" data-do="runStage" data-id="'+id+'">'+glyph('play')+'生成阶段候选</button>'+
     '</div></details></div></header>' +

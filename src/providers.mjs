@@ -140,7 +140,7 @@ async function deepseek(fetcher, config, key, prompt, signal) {
     method: 'POST', redirect: 'error',
     headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
     body: JSON.stringify({ model: config.model || 'deepseek-flash', messages: [{ role: 'user', content: prompt }],
-      response_format: { type: 'json_object' }, max_tokens: 5500, thinking: { type: 'disabled' }, stream: false }),
+      response_format: { type: 'json_object' }, max_tokens: config.maxOutputTokens ?? 5500, thinking: { type: 'disabled' }, stream: false }),
     signal: AbortSignal.any([signal, AbortSignal.timeout(120000)]),
   });
   if (!response.ok) throw new Error('DeepSeek 连接失败（HTTP ' + response.status + '）。');
@@ -159,7 +159,7 @@ export function asJson(text) {
 }
 
 export async function askProvider(provider, fetcher, config, key, prompt, signal) {
-  if (provider === 'loopback') return asJson(await localCompletion(config.inference, prompt, signal));
+  if (provider === 'loopback') return asJson(await localCompletion(config.inference, prompt, signal, undefined, config.maxOutputTokens));
   if (provider === 'codex') return asJson(await codex(config, prompt, signal));
   if (provider === 'deepseek') return asJson(await deepseek(fetcher, config, key, prompt, signal));
   throw new Error('请先选择模型连接。');

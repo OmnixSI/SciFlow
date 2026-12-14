@@ -41,13 +41,13 @@ export function applyMaterial(win, enabled, floating = false) {
 export const usesMaterial = () => mac || win11;
 const midpoint = ({x,y,width}) => ({x:x + width/2,y:y+27});
 
-export function createIsland({store,job,restore,cancel,refresh,icon}) {
+export function createIsland({store,job,restore,cancel,refresh,icon,writing}) {
   let win, expanded=false, locked=false, material='solid', mode='tasks', moving=false, timer;
   let position=store.state.settings.islandPosition;
   function snapshot(mainMaterial) {
     const prefs = store.state.settings.display;
     const on=prefs?.transparent !== false;
-    return progressSnapshot(store.active,job(),{ detached:!!win, mode, material:on ? mainMaterial || material : 'solid',
+    return progressSnapshot(store.active,job(),{ writing:writing?.summary(), detached:!!win, mode, material:on ? mainMaterial || material : 'solid',
       locked:locked || prefs?.private === true, motion:prefs?.motion });
   }
   function update() {
@@ -126,6 +126,9 @@ export function createIsland({store,job,restore,cancel,refresh,icon}) {
         break;
       case 'attach': win?.close(); break;
       case 'focus': restore(); break;
+      case 'writing.focus': case 'writing.pause': case 'writing.resume':
+        if (!snapshot().hidden) writing?.islandAction(op);
+        break;
       case 'stop': if (job() && !snapshot().hidden) cancel(); break;
       default: throw new Error('进度岛不支持该操作。');
     }

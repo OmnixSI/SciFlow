@@ -63,7 +63,7 @@ export function benchmarkSummary(files) {
     first:Number(x.DAF_first),second:Number(x.DAF_second)}))};
 }
 
-function readCase() {
+export function readCase() {
   if (!bundledStudy()) throw new Error('源码环境请先运行 npm run prepare:bridge。');
   const buffer = fs.readFileSync(casePath);
   if (hash(buffer)!==JSON.parse(fs.readFileSync(caseMeta,'utf8')).sha256) throw new Error('原题算例包校验失败。');
@@ -72,6 +72,18 @@ function readCase() {
 
 // Only a bundled, build-verified file is accepted. This is not a generic importer.
 // Nothing in the archive is run by Electron.
+export function attachReferenceSources(p,files) {
+  p.evidence=JSON.parse(files.get('bridge-sources.json')).map(row=>({
+    id:newId('evidence'),title:row.citation,doi:row.doi,locator:row.locator,
+    excerpt:row.excerpt,relation:'背景',note:row.use,at:now(),sourceChecksum:row.attachmentSha256,
+  }));
+  p.methods=[{id:newId('method'),title:'移动轴列 · 逐模态叠加',input:'跨度、频率、列车几何、速度、阻尼与轴重',
+    inputUnit:'m、Hz、m/s、kN',output:'跨中挠度动力系数',outputUnit:'无量纲',
+    conditions:'线弹性简支梁，等轴重、恒速，按同一轴列在本跨的准静力峰值归一化。',source:'SciFlow · 原题复算'}];
+  p.protocol={id:newId('plan'),at:now(),methods:p.methods,links:[],kind:'探索性 · 复现算例',
+    plan:'统一速度比 0.2 至 1.4。按参数单独扫描，加密峰区，用独立积分复核 98 个点。'};
+}
+
 export async function openReference(store) {
   const before=store.state.active;
   const buffer = readCase();
@@ -104,15 +116,7 @@ export async function openReference(store) {
     p.assets.push({name,ext,stage,id:newId('file'),digest:store.putBlob(bytes),bytes:bytes.length,copy:true,at:now(),
       claim:'原题参考成果 · '+name,exported:true});
   }
-  p.evidence=JSON.parse(files.get('bridge-sources.json')).map(row=>({
-    id:newId('evidence'),title:row.citation,doi:row.doi,locator:row.locator,
-    excerpt:row.excerpt,relation:'背景',note:row.use,at:now(),sourceChecksum:row.attachmentSha256,
-  }));
-  p.methods=[{id:newId('method'),title:'移动轴列 · 逐模态叠加',input:'跨度、频率、列车几何、速度、阻尼与轴重',
-    inputUnit:'m、Hz、m/s、kN',output:'跨中挠度动力系数',outputUnit:'无量纲',
-    conditions:'线弹性简支梁，等轴重、恒速，按同一轴列在本跨的准静力峰值归一化。',source:'SciFlow · 原题复算'}];
-  p.protocol={id:newId('plan'),at:now(),methods:p.methods,links:[],kind:'探索性 · 复现算例',
-    plan:'统一速度比 0.2 至 1.4。按参数单独扫描，加密峰区，用独立积分复核 98 个点。'};
+  attachReferenceSources(p,files);
   p.plot={dataId:p.datasets[2].id,x:'car_m',xUnit:'m',y:'DAF_first_minus_second',yUnit:'无量纲',mark:'line'};
   p.journal='研究生课程报告';
   p.journalGuide='先提交 Word 审阅稿。证据定位至原文，参数比较以无量纲图为主。';

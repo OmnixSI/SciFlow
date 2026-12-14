@@ -41,7 +41,7 @@ try {
   await app(async page=>{
     const {run,action,click,until,capture}=page;
     const meta=await action('init');
-    assert.equal(meta.version,'0.7.0');
+    assert.equal(meta.version,'0.8.0');
     await inspectChrome(page);
     await click(button('labFold'));
     await until('document.querySelector("#app").classList.contains("folded")');

@@ -25,7 +25,12 @@ export function islandMarkup(state, expanded, floating = false) {
     '" aria-label="研究进度，'+esc(label)+'，'+value.join(' / ')+'" title="'+(floating?'展开或收起':'单击展开，可拖出置顶')+'">' +
     (!floating ? audio:'') + '<span class="progress-title">'+esc(label)+'</span><strong>'+value.join(' / ')+'</strong>'+ring+'</button>' +
     (floating?action('attach','收回主窗口','restore'):'')+'</div>';
-  const actions = hidden ? '' : busy ? action('stop','停止本轮任务','pause','','停止') :
+  const writing = state.writingControl;
+  const writingButtons = writing ? action('writing.focus','定位写作原句','pen','','原句') +
+    (writing==='pause' ? action('writing.pause','暂停写作任务','pause','','暂停') :
+     writing==='resume' ? action('writing.resume','继续授权路线','play','','继续') :
+     busy ? action('stop','停止本轮任务','pause','','停止') : '') : '';
+  const actions = hidden ? '' : writing ? writingButtons : busy ? action('stop','停止本轮任务','pause','','停止') :
     floating ? action('focus','回到研究窗口','window','','打开主窗') :
     state.resume ? action('resume','继续未完成任务','play',state.resume,'继续任务') :
     state.hasProject ? action('route','查看研究路线','route','','查看路线') : action('new','新建研究项目','plus','','新建项目');

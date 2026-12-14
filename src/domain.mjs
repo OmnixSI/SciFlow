@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { currentDatasets, currentCards } from './revisions.mjs';
+import { canonicalDraft, locateQuote } from './writing/text.mjs';
 import { stages, sectionNames, sourceNames } from './flow.mjs';
 
 export const newId = prefix => prefix + '-' + randomUUID().replaceAll('-', '').slice(0, 12);
@@ -220,16 +221,11 @@ export function compatibility(from, to) {
 }
 
 export function saveDraft(project, draft, artifactId = '') {
+  const content = canonicalDraft(draft);
   const previous = project.draft;
   if (previous) project.draftHistory.push(previous);
   const id = newId('draft');
-  project.draft = { id, at: now(), artifactId,
-    title: clean(draft.title, 300), abstract: clean(draft.abstract, 3000), keywords: clean(draft.keywords, 400),
-    conclusion: clean(draft.conclusion, 3000), purpose: clean(draft.purpose, 1200),
-    sections: Object.keys(sectionNames).map(key => {
-    const section = draft.sections?.find(part => part.key === key);
-    return { key, text: clean(section?.text), refs: [...new Set((section?.refs ?? []).map(value => clean(value, 100)))] };
-  }), stale: false };
+  project.draft = { id, at: now(), artifactId, ...content, stale: false };
   for (const comment of project.comments ?? []) {
     if (!comment.requiresCheck || !comment.closedAt) continue;
     const text = draft => draft?.sections.find(section => section.key === comment.section)?.text;
@@ -242,11 +238,11 @@ export function saveDraft(project, draft, artifactId = '') {
   // anchor alongside the new draft if the text is missing or ambiguous.
   for (const link of (project.passageLinks ?? []).filter(x => previous && x.draftId === previous.id && !x.removedAt)) {
     const text = project.draft.sections.find(part => part.key === link.section)?.text ?? '';
-    const first = text.indexOf(link.quote);
-    const unchanged = previous.sections.find(part => part.key === link.section)?.text === text;
-    const start = unchanged ? link.start : first >= 0 && text.lastIndexOf(link.quote) === first ? first : -1;
+    const old = previous.sections.find(part => part.key === link.section)?.text ?? '';
+    const start = locateQuote(old, text, link);
     project.passageLinks.push({ ...link, id: newId('cite'), parent: link.id, draftId: id,
-      start, end: start < 0 ? -1 : start + link.quote.length });
+      start, end: start < 0 ? -1 : start + link.quote.length,
+      ...(start >= 0 ? {before:text.slice(Math.max(0,start-80),start), after:text.slice(start+link.quote.length,start+link.quote.length+80)} : {}) });
   }
 }
 

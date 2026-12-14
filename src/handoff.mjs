@@ -50,6 +50,13 @@ export function archiveSnapshot(p) {
     session.messages = session.messages.filter(m => !privateReceipts.has(m.artifactId));
     if (privateReceipts.has(session.inherited?.artifactId)) session.inherited = null;
   }
+  // Proposal text, instructions, dissent and decision reasons stay in the workspace.
+  if (copy.writingDecisions) {
+    copy.writingDecisions=copy.writingDecisions.filter(d=>d.decisionId===p.draft?.decisionId)
+      .map(({decisionId,action,actor,at,oldId,newId,restoredFrom,checksum,claimId})=>
+        ({decisionId,action,actor,at,oldId,newId,restoredFrom,checksum,claimId}));
+  }
+  delete copy.writingExample;
   delete copy.discussions;
   delete copy.investigations;
   delete copy.lessons;
@@ -60,7 +67,7 @@ export function archiveSnapshot(p) {
     const linked=new Set(linkedPassages(p).filter(x=>x.state==='current').map(x=>x.clipId));
     copy.clips=copy.clips.filter(c=>linked.has(c.id)).map(c=>({
       id:c.id,ref:c.ref,version:c.version,revision:c.revision,locator:c.locator,start:c.start,end:c.end,
-      type:c.type,stage:c.stage,actor:c.actor,status:c.status,at:c.at,digest:c.digest,
+      type:c.type,stage:c.stage,actor:c.actor,status:c.status,at:c.at,digest:c.digest,page:c.page,
     }));
     copy.passageLinks=linkedPassages(p).filter(x=>x.state==='current');
   }

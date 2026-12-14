@@ -1,3 +1,4 @@
+import { readingSettings } from './writing/settings.mjs';
 import { appearanceThemes, appearanceVariables, builtInThemes, communityMode, defaultTexture, normalizeAppearance, resolveAppearance, t3Themes } from '../src/appearance.mjs';
 
 const swatches = [
@@ -84,7 +85,7 @@ export function appearancePanel(sampleConversation, prefs, material) {
     '<div class="theme-scene">' + sampleConversation + '</div><div class="display-controls">' +
     [['motion','界面动效'],['transparent','系统透明材质'],['private','进度岛隐私模式']].map(([key,title])=>
       '<label class="check"><input type="checkbox" data-display="'+key+'"'+(prefs[key]?' checked':'')+'>'+title+'</label>').join('')+
-    '<p class="detail">当前材质 · '+escape(material || '实色')+'　关闭透明后使用实色底。</p></div></section>' +
+    '<p class="detail">当前材质 · '+escape(material || '实色')+'　关闭透明后使用实色底。</p></div>'+readingSettings(prefs)+'</section>' +
     '<div class="theme-actions"><span role="status"></span>' +
     '<button type="button" class="btn ghost" data-do="cancelTheme">取消</button>' +
     '<button type="button" class="btn primary" data-do="saveTheme">保存外观</button></div></form>';

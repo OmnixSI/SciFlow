@@ -20,6 +20,8 @@ import { islandMarkup } from './island-widget.mjs';
 import Typography from '@mui/material/Typography';
 import { createTheme, ThemeProvider } from '@mui/material/styles';
 import { stages } from '../src/flow.mjs';
+import { ActionButton, PanelActions } from './writing/ActionButton.jsx';
+import { Workspace } from './writing/Workspace.jsx';
 
 const font = '-apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "HarmonyOS Sans SC Black", sans-serif';
 const theme = createTheme({
@@ -120,7 +122,7 @@ function Icon({name, size=18}) {
 
 const navGlyphs = {
   topic:'search', method:'flask', figure:'plot', writing:'pen', review:'review', archive:'box',
-  conversation:'chat', route:'route', library:'folder', innovation:'search', learning:'book',
+  manuscript:'pen',conversation:'chat', route:'route', library:'folder', innovation:'search', learning:'book',
   knowledge:'book', settings:'settings', modules:'layers', overview:'grid', webBoard:'screen', team:'branch',
 };
 function ToolButton({label,icon,action,id,className='',children, ...props}) {
@@ -130,7 +132,7 @@ function ToolButton({label,icon,action,id,className='',children, ...props}) {
 
 function Navigation({ view, project:p, projects, job, version, ui }) {
   const [closed, setClosed] = React.useState(false);
-  const active = view === 'conversation' ? ui.chatStage || p?.sessions.at(-1)?.stage || 'topic' : view;
+  const active = view === 'manuscript' ? 'writing' : view === 'conversation' ? ui.chatStage || p?.sessions.at(-1)?.stage || 'topic' : view;
   const navigate = (id, title, extra = null, icon = navGlyphs[id], action = 'navigate') => (
     <ListItemButton key={id} component="button" type="button" aria-label={title} title={title}
       role={undefined} selected={active === id} aria-current={active === id ? 'page' : undefined}
@@ -196,10 +198,14 @@ function Navigation({ view, project:p, projects, job, version, ui }) {
   );
 }
 
-export function paintWorkspace(parent, { view, content, project, projects, job, version, ui, island, drawer }) {
+export function paintWorkspace(parent, { view, content, project, projects, job, version, ui, island, drawer, ctx, settings }) {
   const complete = Object.keys(project?.selected ?? {}).length;
-  const mainTabs = [['conversation','研讨'], ['route','路线'], ['library','成果']];
-  parent.classList.toggle('folded',ui.folded === true);
+  const enabled=settings.writing.enabled;
+  const writing=view==='manuscript' && project && enabled;
+  const mainTabs = [['conversation','研讨'], ...(enabled?[['manuscript','写作']]:[]), ['route','路线'], ['library','成果']];
+  const folded=writing ? ui.writerFolded!==false : ui.folded===true;
+  parent.classList.toggle('folded',folded);
+  parent.classList.toggle('with-manuscript',!!writing);
   parent.classList.toggle('has-drawer',!!drawer);
   paint(parent, <>
     <CssBaseline />
@@ -210,7 +216,7 @@ export function paintWorkspace(parent, { view, content, project, projects, job, 
           <img className="brand-icon" src="/web/public/sciflow-pigeon.png" width={36} height={36} alt="" />
           <strong>SciFlow</strong><span>研路</span>
         </div>
-        <ToolButton icon="fold" label={ui.folded?'展开侧栏':'折叠侧栏'} action="labFold" aria-expanded={!ui.folded}/>
+        <ToolButton icon="fold" label={folded?'展开侧栏':'折叠侧栏'} action="labFold" aria-expanded={!folded}/>
       </div>
       {project && <nav className="surface-tabs" aria-label="主工作区">
         {mainTabs.map(([id,title])=><ToolButton key={id} icon={navGlyphs[id]} label={title} aria-current={view===id?'page':undefined}
@@ -218,6 +224,12 @@ export function paintWorkspace(parent, { view, content, project, projects, job, 
       </nav>}
       <div className="title-island" dangerouslySetInnerHTML={{__html:islandMarkup(island,!!ui.islandOpen)}}/>
       <div className="sf-toolbar">
+        {project && enabled && <div className="sf-modes">
+          <ActionButton kind="ultra" disabled={!settings.ultra.available} title={settings.ultra.reason} selected={false}/>
+          <ActionButton kind="continuous" data-do="toggleContinuous" selected={settings.writing.continuous}
+            disabled={!settings.writing.allowAuto || !!job} title={settings.writing.allowAuto?
+              '持续模式 · 在写作授权范围内继续到作者判断，下一轮生效':'在 AI 协作设置中允许自动交接后可用'}/>
+        </div>}
         {project && (job ?
           <ToolButton icon="pause" label="停止运行" action="stop" disabled={job.stopping}/> :
           <ToolButton icon="play" label={complete===6?'检查流程':'自动推进'} action="auto" className="sf-auto">
@@ -233,12 +245,18 @@ export function paintWorkspace(parent, { view, content, project, projects, job, 
     </AppBar>
     <Navigation {...{ view, project, projects, job, version, ui }} />
     <div className="workspace" data-view={view}>
-      {job && <Paper square elevation={0} role="status" className="jobbar">
+      {job && !writing && <Paper square elevation={0} role="status" className="jobbar">
         <LinearProgress aria-label="正在执行" />
         <div><strong>{job.text}</strong><span>{stages.find(stage => stage.id === job.stage)?.title || '本地控制台'}</span></div>
       </Paper>}
-      <Box component="main" className="main" id="main" tabIndex={-1}>
-        <div className="page-content" dangerouslySetInnerHTML={{ __html: content }} />
+      <Box key="workspace-main" component="main" className="main" id="main" tabIndex={-1}>
+        {project && enabled && ui.openWriter===project.id &&
+          <Workspace key={project.id} project={project} ctx={ctx} visible={!!writing} settings={settings}
+            job={job} target={ui.writeTarget} research={ctx.data.research}/>}
+        {!writing && <React.Fragment key="panels">
+          <div className="page-content" dangerouslySetInnerHTML={{ __html: content }} />
+          <PanelActions content={content} job={job} project={project}/>
+        </React.Fragment>}
       </Box>
     </div>
     {drawer && <aside className="inspector" aria-label="查看研究资料" dangerouslySetInnerHTML={{__html:drawer}}/>}

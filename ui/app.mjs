@@ -1,4 +1,7 @@
+import { collaborationPanel, collaborationSettings } from './writing/settings.mjs';
+import { feedback as actionFeedback,taskFeedback } from './writing/feedback.mjs';
 import { currentDatasets } from '../src/revisions.mjs';
+import { islandMarkup } from './island-widget.mjs';
 import { workspaceShell } from './shell-actions.mjs';
 import { workbench } from './workbench.mjs';
 import { literatureAtlas, researchJourney } from './literature-atlas.mjs';
@@ -37,7 +40,11 @@ const output = id => data.project?.artifacts.find(artifact => artifact.id === id
 const accepted = stage => output(data.project?.selected[stage]);
 const formSelect = (name, choices, value) => '<select name="' + name + '">' + choices.map(([key, title]) => option(key, title, value)).join('') + '</select>';
 
+const changesWorkspace=new Set(['newProject','trainStudy','switch','demo','reference','writingExample']);
 async function call(action, payload = {}) {
+  if (changesWorkspace.has(action) || (action==='writing' && payload.op==='settings' && !payload.settings?.enabled)) {
+    await ui.writer?.flush();
+  }
   const result = await window.sciflow.action(action, payload);
   if (!result?.ok) throw new Error(result?.error || '应用操作失败。');
   return result.value;
@@ -58,6 +65,9 @@ function feedback(notice) {
 }
 
 function navigate(view) {
+  if (ui.view==='conversation' && view!==ui.view) ui.heldChat=captureChat();
+  if (view==='manuscript' && data?.project && data.settings.writing.enabled) ui.drawer=null;
+  if (ui.view==='manuscript' && view!==ui.view) ui.writer?.flush().catch(error=>feedback({type:'error',text:error.message}));
   if (view === 'conversation' && stageOf(ui.view)) ui.chatStage = ui.view;
   if (view === 'conversation' && !ui.chatStage) ui.chatStage = data.project?.sessions.at(-1)?.stage || 'topic';
   if (view === 'settings' && ui.view !== 'settings') ui.settingsTab = 'appearance';
@@ -84,7 +94,7 @@ function landing() {
         button('新建研究', 'new', 'primary')) +
       card('桥梁监测样例', '<p>载入合成 CSV、两张方法卡和一张证据卡。组合方法后，可直接运行到稿件与归档。</p>' +
         button('打开桥梁样例', 'demo', 'secondary')) +
-    '</div>' + trainLauncher() + '<div class="welcome-track">' + stages.map(stage => '<span>' + escape(stage.short) + '</span>').join('<b>→</b>') + '</div></div>';
+    '</div>' + writingExercises() + trainLauncher() + '<div class="welcome-track">' + stages.map(stage => '<span>' + escape(stage.short) + '</span>').join('<b>→</b>') + '</div></div>';
 }
 
 function timeline(project, limit = 9) {
@@ -96,6 +106,13 @@ function timeline(project, limit = 9) {
 function trainLauncher() {
   return card('列车过桥 · 自动研究', '<p>从真实文献出发，扫描车速、计算跨中挠度动力系数，核对引文和图件后生成本地候选稿。</p>',
     '<div class="row wrap">'+referenceButton()+button('设置工况', 'trainStudy', 'primary')+'</div>');
+}
+
+function writingExercises() {
+  if (!data.settings.writing.enabled) return '';
+  return '<div class="row wrap writing-examples"><strong>逐句写作练习</strong>'+
+    (data.hasReference?button('核对采样峰值','writingExample','secondary','bridge'):'')+
+    button('对照相反证据','writingExample','secondary','literature')+'</div>';
 }
 
 function referenceButton() {
@@ -303,7 +320,7 @@ function topicPage(p) {
       (plan.titleFocus ? '<p class="detail">题名聚焦 · ' + escape(plan.titleFocus) + '</p>' : '') +
       (plan.stopReason ? '<p class="detail">收口 · ' + escape(plan.stopReason) + '</p>' : '') +
       '<div class="row wrap">' + button('设定检索范围', 'searchPlan', 'secondary') +
-      (plan.queries.trim() && !plan.stopReason ? button('执行检索', 'search', 'ghost') : '') + '</div>' +
+      (plan.queries.trim() && !plan.stopReason ? '<span data-action-slot="search"></span>' : '') + '</div>' +
       (p.searches.length ? '<details><summary>检索记录 · ' + p.searches.length + ' 轮</summary><ul class="plain-list">' +
         p.searches.map(item => '<li>' + escape(item.query) + ' · 命中 ' + item.results + ' · 新增 ' + item.added + '</li>').join('') + '</ul></details>' : '') +
       (p.papers.length ? '<label class="field">按筛选状态查看' + formSelect('paperStatus',
@@ -315,6 +332,7 @@ function topicPage(p) {
         '</strong>' + tag(item.relation) + '</div><p class="detail"><code>' + escape(item.id) + '</code> · ' + escape(item.locator) +
         '</p><blockquote>' + escape(item.excerpt) + '</blockquote><div class="row">' + (item.url ? button('查看来源', 'openUrl', 'text', item.url) : '') +
         button('划选摘录','labSource','text',item.id)+
+        (data.settings.writing.enabled?button('用于写作','writeCard','text',item.id):'')+
         (item.attachment ? button('阅读与高亮','labSource','text',item.id,'data-file="original"')+button('打开原件', 'viewEvidence', 'text', item.id) : '') + '</div></article>').join('') :
         none('待登记原文证据', '记录页段、原文片段及它与论断的关系。')), button('＋ 添加证据', 'evidence', 'ghost'));
 }
@@ -347,6 +365,7 @@ function methodPage(p) {
           (item.calculation ? tag('计算推导', 'green') : '') + '<span>' + item.count +
           ' 行 · <code>' + escape(item.digest.slice(0, 11)) + '</code></span><p>' + escape(item.description) + '</p>' +
           button('查看数据行','labTable','text',item.id) +
+          (data.settings.writing.enabled && item.numeric?.length?button('核对结果句','writeDataset','text',item.id):'') +
           (item.parameters ? '<p class="detail">' + escape(JSON.stringify(item.parameters)) + '</p>' : '') + '</article>').join('') :
           '<p class="detail">暂未登记</p>') + '</div>';
     }).join('') + '</div><div class="row wrap">' + button('登记原始 CSV', 'importCsv', 'secondary') +
@@ -424,7 +443,8 @@ function reviewPackage(draft) {
 
 function writingPage(p) {
   const d = p.draft;
-  return card('目标期刊', '<div class="facts"><div><b>期刊或内部格式</b><p>' + escape(p.journal || '待填写') + '</p></div>' +
+  return (data.settings.writing.enabled?'<div class="writing-link">'+button('打开写作工作区','navigate','primary','manuscript')+
+    '<span>选中原句，核对证据并审阅修改。</span></div>':'') + card('目标期刊', '<div class="facts"><div><b>期刊或内部格式</b><p>' + escape(p.journal || '待填写') + '</p></div>' +
     '<div><b>格式依据</b><p>' + escape(p.journalGuide || '待填写作者指南链接和要求') + '</p></div></div>',
     button('编辑格式信息', 'journal', 'ghost')) + reviewPackage(d) +
     card('稿件 · 证据与陈述', (d ? '<div class="row wrap">' + tag(d.id, 'mono') + tag(d.stale ? '上游有更新' : '可编辑候选稿', d.stale ? 'amber' : 'green') +
@@ -447,7 +467,7 @@ function reviewPage(p) {
     (artifact.body.issues.length ? '<div class="records">' + artifact.body.issues.map(item =>
       '<div class="record"><div class="row">' + tag(item.severity, 'amber') + escape(sectionNames[item.section] || '稿件') +
       '</div><p>' + escape(item.text) + '</p></div>').join('') + '</div>' : none('当前检查项通过', '审校提示来自已保存的本版资料。'))) :
-    none('等待内审', '可检查引文定位、结果版本和数据来源冲突。'), button('运行内审', 'runAccept', 'secondary', 'review')) +
+    none('等待内审', '可检查引文定位、结果版本和数据来源冲突。'), '<div class="row wrap"><span data-action-slot="review"></span>'+button('运行内审', 'runAccept', 'secondary', 'review')+'</div>') +
     (p.guidedReview ? card(decision?.auto ? '自动核验记录' : '研究者的内审判断', (artifact ? '<div class="row wrap">' + tag(p.draft?.id, 'mono') +
       tag(artifact.id, 'mono') + '</div>' : '') + (decision ? '<p>' + tag(decision.approved ? '通过' : '退回修订',
       decision.approved ? 'green' : 'amber') + ' ' + escape(decision.actor) + ' · ' + escape(time(decision.at)) + '</p><p class="preserve">' +
@@ -459,6 +479,9 @@ function reviewPage(p) {
       tag(sectionNames[item.section]) + tag(item.draftId, 'mono') + tag(item.response ? '已回复' : '待处理', item.response ? 'green' : 'amber') +
       '</div><p class="preserve">' + escape(item.text) + '</p>' +
       (item.response ? '<div class="soft preserve">' + escape(item.response) + '</div>' : '') +
+      (data.settings.writing.enabled?(p.writingDecisions||[]).filter(d=>d.commentId===item.id && d.newId).map(d=>
+        '<p class="detail">已关联修订 · '+escape(d.newId)+'　'+escape(time(d.at))+'</p>').join('')+
+        button('定位并修订','writeComment','secondary',item.id):'')+
       button(item.response ? '更新回复' : '记录处理', 'reply', 'ghost', item.id) +
       (item.response?button(item.closedAt?'查看对照与重开':'对照与复核','labCheckComment','secondary',item.id):'')+'</article>').join('') :
       none('尚无导师意见', '可登记来自已有文档、邮件或组会的意见及其稿件位置。'),
@@ -562,9 +585,9 @@ function settings() {
   const tab = (key, title) => button(title, 'settingsTab', 'settings-tab', key,
     'role="tab" aria-selected="' + (ui.settingsTab === key) + '" aria-controls="settings-panel"');
   return '<div class="settings-page"><header class="settings-header"><h1>设置</h1>' +
-    '<div role="tablist" aria-label="设置分类">' + tab('appearance', '外观') + tab('models', '模型连接') + '</div></header>' +
+    '<div role="tablist" aria-label="设置分类">' + tab('appearance', '外观') + tab('models', '模型连接') + tab('collaboration', 'AI 协作') + '</div></header>' +
     '<div id="settings-panel" role="tabpanel">' +
-    (ui.settingsTab === 'appearance' ? appearancePanel(conversationSample(),ui.displayDraft || data.settings.display,data.island?.material) : modelSettings()) + '</div></div>';
+    (ui.settingsTab === 'appearance' ? appearancePanel(conversationSample(),ui.displayDraft || data.settings.display,data.island?.material) : ui.settingsTab==='collaboration'?collaborationPanel(ctx):modelSettings()) + '</div></div>';
 }
 
 function modelSettings() {
@@ -600,21 +623,25 @@ function modelSettings() {
 function chosen(value, selected) { return value === selected ? tag('当前项目', 'green') : ''; }
 
 function render(keepScroll = true) {
+  if (ui.view==='manuscript') {
+    if (!data.settings.writing.enabled) ui.view='writing';
+    else if (data.project) ui.openWriter=data.project.id;
+  }
   const editing = ui.view === 'settings' && ui.settingsTab === 'appearance';
   if (editing) paintAppearance(data.settings.appearance);
   else resetAppearance(data.settings.appearance);
   shell.paintDisplay();
-  const previous = captureChat();
+  const previous = captureChat() || (ui.view==='conversation'?ui.heldChat:null);
   const main = document.querySelector('#main');
   const scroll = keepScroll ? main?.scrollTop ?? 0 : 0;
   const p = data.project;
   const stage = stageOf(ui.view);
-  const content = ui.view === 'knowledge' ? studio.knowledge(data, ui) : ui.view === 'team' ? studio.claimTeam(data, ui) :
+  const content = ui.view==='manuscript' && p ? '' : ui.view === 'knowledge' ? studio.knowledge(data, ui) : ui.view === 'team' ? studio.claimTeam(data, ui) :
     ui.view === 'webBoard' ? boardUi.view(data) : ui.view === 'modules' ? modulesPage() : ui.view === 'settings' ? settings() :
     p ? lab.page(ui.view) ?? (ui.view === 'conversation' ? conversation(data, ui, artifactPanel) :
       stage ? stagePage(stage, p) : overview(p)) : landing();
   paintWorkspace(root, { view: ui.view, content, project: p, projects: data.projects, job: data.job,
-    version: data.version, ui, island:data.island, drawer:p ? lab.drawer() : '' });
+    version: data.version, ui, ctx, settings:data.settings,island:data.island, drawer:p ? lab.drawer() : '' });
   lab.attach();
   if (editing) editAppearance(root.querySelector('#appearance-editor'), () => data.settings.appearance);
   if (p && ui.view === 'conversation') attachChat(previous, data, call, error => feedback({ type: 'error', text: error.message }));
@@ -731,7 +758,7 @@ function changeNewProject() {
     field('hypothesis', '可证伪论断（可稍后填写）', '', { area: true, rows: 3 }) +
     check('learning', '启用学习路径，在选题、实验和归档时由本人作答', true) +
     check('guided', '在证据筛选和内审时确认关键判断', true) +
-    '<div class="row wrap">' + referenceButton()+button('使用列车过桥自动研究', 'trainStudy','text') + '</div>', async form => {
+    writingExercises()+'<div class="row wrap">' + referenceButton()+button('使用列车过桥自动研究', 'trainStudy','text') + '</div>', async form => {
       await call('newProject', form);
       navigate('topic');
     }, { submit: '创建项目' });
@@ -884,6 +911,70 @@ async function handle(name, id, fileId) {
     case 'navigate': if (id === 'modules' && !catalog) catalog = await call('catalog'); navigate(id); return;
     case 'closeDialog': modal.close(); return;
     case 'settingsTab': ui.settingsTab = id; render(false); return;
+    case 'toggleContinuous': {
+      const settings=data.settings.writing;
+      return call('writing',{op:'settings',settings:{...settings,continuous:!settings.continuous}});
+    }
+    case 'writeCard':
+    case 'writeClip':
+    case 'writeRow':
+    case 'writePoint':
+    case 'writeDataset':
+    case 'writeComment':
+    case 'writeHere': {
+      if (!p || !data.settings.writing.enabled) throw new Error('请先在 AI 协作设置中启用写作。');
+      const target={section:'results',nonce:Date.now(),from:ui.view,scroll:document.querySelector('#main')?.scrollTop||0};
+      if (name==='writeCard') {
+        const card=p.evidence.find(x=>x.id===id);
+        target.section=card?.relation==='反证'?'discussion':'introduction';
+        target.material={kind:'card',id,relation:card?.relation==='反证'?'counter':'support'};
+      } else if (name==='writeClip') {
+        const clip=p.clips?.find(x=>x.id===id);
+        if (!clip) throw new Error('找不到该材料。');
+        target.material={kind:'clip',id,relation:clip.type==='counter'?'counter':'support'};
+        target.section=clip.type==='counter'?'discussion':clip.datasetId?'results':'introduction';
+      } else if (name==='writeComment') {
+        const comment=p.comments.find(x=>x.id===id);
+        if (!comment) throw new Error('该意见已变化，请重新选择。');
+        target.commentId=id;
+        target.section=comment.section;
+      } else if (name==='writeHere') target.section=id||'results';
+      else {
+        const figure=p.artifacts.find(a=>a.id===(name==='writePoint'?id:p.selected.figure))?.body.figure;
+        const dataset=p.datasets.find(d=>d.id===(name==='writePoint'?figure?.dataId:id));
+        if (!dataset?.numeric?.length) throw new Error('请在数据中选择有效的数值列。');
+        const columns=figure && [figure.y,figure.x].every(k=>dataset.numeric.includes(k)) ? [figure.y,figure.x] : dataset.numeric.slice(0,2);
+        target.material=name==='writeDataset'?{kind:'peak',id,columns}:
+          {kind:name==='writePoint'?'point':'row',id,columns,row:Number(fileId)};
+      }
+      if (modal.open) {
+        if (name==='writeClip') target.returnTo=['labClipDetails',id];
+        if (name==='writePoint') target.returnTo=['labWritingPoint',id,fileId];
+        if (name==='writeRow') target.returnTo=['labRow',id,fileId];
+        modal.close();
+      }
+      if (target.from==='conversation') {
+        target.chatStage=ui.chatStage;
+        target.session=document.querySelector('.conversation')?.dataset.chatSession;
+        target.position=captureChat();
+      }
+      ui.writeTarget=target;
+      return navigate('manuscript');
+    }
+    case 'returnFromWriter': {
+      const target=ui.writeTarget;
+      if (!target?.from) return;
+      delete ui.writeTarget;
+      if (target.from==='conversation') {
+        ui.chatStage=target.chatStage;
+        if (target.session) ui.agents[ui.chatStage]=target.session;
+        ui.heldChat=target.position;
+      }
+      navigate(target.from);
+      document.querySelector('#main').scrollTop=target.scroll;
+      if (target.returnTo) return handle(...target.returnTo);
+      return;
+    }
     case 'cancelTheme': ui.displayDraft=null; resetAppearance(data.settings.appearance); render(); return;
     case 'saveTheme': {
       const draft = appearanceDraft(data.settings.appearance);
@@ -935,6 +1026,18 @@ async function handle(name, id, fileId) {
           text: name === 'readOnline' ? '优先匹配本地文献，缺失时通过 DOI、公开索引与出版机构读取可用正文。' :
             name === 'readLibrary' ? '在本机匹配已导入且未归档的文件。' : '可多选 PDF 或文本资料。原件在本机保留。' });
     case 'new': changeNewProject(); return;
+    case 'writingExample': {
+      if (ui.loadingExample) return;
+      ui.loadingExample=true;
+      try {
+        if (modal.open) modal.close();
+        feedback({type:'info',text:'正在打开独立练习项目…'});
+        await call(name,{kind:id});
+        feedback(null);
+        navigate('manuscript');
+      } finally {ui.loadingExample=false;}
+      return;
+    }
     case 'openReference': {
       if (modal.open) modal.close();
       feedback({type:'info',text:'正在核对 20 份参考文件和仿真数据…'});
@@ -1202,6 +1305,15 @@ async function handle(name, id, fileId) {
   }
 }
 
+document.addEventListener('submit',async event=>{
+  if (event.target.id!=='writing-preferences') return;
+  event.preventDefault();
+  try {
+    await call('writing',{op:'settings',settings:collaborationSettings(event.target)});
+    feedback({type:'success',text:'协作设置已保存，下一轮生效。'});
+  } catch (error) {feedback({type:'error',text:error.message});}
+});
+
 document.addEventListener('click', async event => {
   const target = event.target.closest('button[data-do]');
   if (!target) return;
@@ -1243,14 +1355,35 @@ function receive(state) {
     ui.paperStatus = '';
     ui.association = null;
     ui.teamRun = '';
+    delete ui.writeTarget;
+    delete ui.openWriter;
+    delete ui.heldChat;
     lab.reset();
   }
   if (state.project && !ui.chatStage) ui.chatStage=state.project.sessions.filter(s=>!s.archivedAt).at(-1)?.stage || 'topic';
+  const before=data;
   data = state;
   render(ui.active === state.active);
+  taskFeedback(before,state);
   ui.active = state.active;
 }
 
+window.sciflow.onWriting(event=>{
+  if (event.projectId!==data?.active) return;
+  if (event.type==='focus') {
+    ui.islandOpen=false;
+    ui.writeTarget={runId:event.runId,nonce:Date.now()};
+    navigate('manuscript');
+    return;
+  }
+  if (event.island) {
+    data.island=event.island;
+    const holder=root.querySelector('.title-island');
+    if (holder) holder.innerHTML=islandMarkup(event.island,!!ui.islandOpen);
+  }
+  if (data.settings.writing.continuous) actionFeedback.emit({...event,kind:'continuous'});
+  actionFeedback.emit({...event,kind:'writing'});
+});
 window.sciflow.subscribe(receive);
 try {
   receive(await call('init'));

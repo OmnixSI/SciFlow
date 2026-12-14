@@ -50,7 +50,10 @@ export function highlights(ctx) {
       (relocate?'<blockquote>'+e(selected.quote)+'</blockquote>'+note('确认后保留旧快照，重新核对和采用才能更新正文。'):'')+
       (src.nextId?note('此份材料已有新版本，仍可核对历史原件。'):'')+
       note(src.datasetId?'可保留整行，或划选指定读数。':'划选原句后保留。公式与代码可直接选择源文本。')+
-      textBlock(src,selected)+row(btn+(selected&&!relocate?small('采用记录','labClipDetails',selected.id,'mark'):''))
+      textBlock(src,selected)+row(btn+
+        (!relocate && !src.nextId && !src.excluded && ctx.data.settings.writing.enabled && src.datasetId?
+          small('核对结果句',ref.kind==='point'?'writePoint':'writeRow',ref.id,'pen',false,ref.row):'')+
+        (selected&&!relocate?small('采用记录','labClipDetails',selected.id,'mark'):''))
       +note('SHA-256　'+(src.digest||src.version))+
       (pdf?note('PDF 坐标 · '+pdf.boxes.length+' 个文本块，起点 ('+pdf.boxes[0].x.toFixed(1)+', '+pdf.boxes[0].y.toFixed(1)+')'):'')
       ,true);
@@ -157,6 +160,8 @@ export function highlights(ctx) {
         (st==='stale'?button('重新定位','labRelink','secondary',c.id):
           (st==='saved'?button('本人核过','labVerifyClip','ghost',c.id):'')+
           button('采用到论断','labAdoptClip','secondary',c.id)+
+          (st!=='withdrawn' && ctx.data.settings.writing.enabled && ['row','point','original','evidence'].includes(c.ref.kind)?
+            button('用于写作','writeClip','secondary',c.id):'')+
           (st==='adopted'&&ctx.p.draft?button('关联稿段','labLink','secondary',c.id):'')+
           (st!=='withdrawn'?button('发给专家','labSendClip','ghost',c.id):''))+
         (st!=='withdrawn'?button('撤回','labWithdraw','text',c.id):''))+
@@ -209,6 +214,7 @@ export function highlights(ctx) {
     labFilterClips:id=>{ui.clipsFilter=id;render();},
     labJump:id=>showSource(get(id).ref,get(id)),labOld:(id,n)=>{ const c=get(id).history[Number(n)];return showSource(c.ref,c); },
     labSource:(id,kind)=>showSource({kind:kind||'evidence',id}),
+    labWritingPoint:(id,row)=>showSource({kind:'point',id,row:Number(row)}),
     labSaveSelection:()=>keep(choice(modal.querySelector('.canonical-source')),'save'),
     labSaveExpert:()=>keep(choice(modal.querySelector('.canonical-source')),'expert'),
     labKeep:after=>keep(savedSelection,after),

@@ -9,8 +9,12 @@ import { applyMaterial, createIsland, usesMaterial } from './desktop-island.mjs'
 import { performWork, readWork, researchView } from './workbench.mjs';
 import { indexExport } from './library.mjs';
 import { freezeStudy } from './learning.mjs';
+import { writingCommands } from './writing/commands.mjs';
+import { writingDisplay } from './writing/options.mjs';
+import { canonicalDraft } from './writing/text.mjs';
 import { Store, writeAtomic } from './store.mjs';
 import { stages, providerNames, sectionNames, sourceNames } from './flow.mjs';
+import { openWritingExample } from './writing-examples.mjs';
 import { bundledStudy, openReference } from './bridge-reference.mjs';
 import { currentCards, currentDatasets } from './revisions.mjs';
 import { addArtifact, addEvent, addSession, adopt, basis, clean, compatibility, currentInputs, hash, invalidate,
@@ -37,16 +41,17 @@ import { BoardConnector, boardOrigin } from './board-connector.mjs';
 import { appearanceVariables, normalizeAppearance, resolveAppearance, validateAppearance } from './appearance.mjs';
 
 let window, store, semanticSearch, keysFile, boardConnector, account = '', claudeAccount = '', job = null, notice = null, lastExport = '';
-let tray, island, mainMaterial='solid';
+let tray, island, writing, mainMaterial='solid';
 // File-system access is scoped to one project and one app session.
 // Only the native chooser supplies paths. Never serialize them in the project.
 const libraryFolders = new Map();
 const windows = new Set();
 const hiddenWindows = new Set();
-const windowViews = new Set(['overview', 'route', 'library', 'learning', 'innovation', 'conversation', 'knowledge', 'team', 'settings', 'modules', 'webBoard', ...stages.map(stage => stage.id)]);
+const windowViews = new Set(['manuscript', 'overview', 'route', 'library', 'learning', 'innovation', 'conversation', 'knowledge', 'team', 'settings', 'modules', 'webBoard', ...stages.map(stage => stage.id)]);
 const mac = process.platform === 'darwin';
 const mascotPath = fileURLToPath(new URL('../web/public/sciflow-pigeon.png', import.meta.url));
 const views = new Map([
+  ['/ui/writing.css','text/css'],
   ['/ui/island.html','text/html'], ['/ui/island.css','text/css'], ['/ui/island.mjs','text/javascript'],
   ['/ui/island-widget.mjs','text/javascript'], ['/ui/glyphs.mjs','text/javascript'], ['/ui/workbench.css','text/css'],
   ['/ui/index.html', 'text/html'], ['/ui/style.css', 'text/css'], ['/ui/atlas.css', 'text/css'],
@@ -85,13 +90,14 @@ function projection() {
       error: link.error } : null,
     active: store.state.active, project: store.active ?? null, projects: store.state.projects.map(p =>
       ({ id: p.id, name: p.name, demo: p.demo, route: p.route })),
-    settings: { model: store.state.settings.model, codex: store.state.settings.codex, account, claudeAccount,
+    settings: { ...writing.config(), model: store.state.settings.model, codex: store.state.settings.codex, account, claudeAccount,
       deepseek: fs.existsSync(keysFile) || !!process.env.DEEPSEEK_API_KEY, researchPath: store.root,
       board: store.state.settings.board || '', threshold: store.state.settings.threshold ?? 60,
       claimPrompts: store.state.settings.claimPrompts ?? {}, appearance: normalizeAppearance(store.state.settings.appearance),
-      display: store.state.settings.display ?? { motion:true, transparent:true, private:false } },
+      display: { motion:true, transparent:true, private:false, ...store.state.settings.display,
+        ...writingDisplay(store.state.settings.display) } },
     hasReference:bundledStudy(), knowledge: knowledgeList(store.state), semantic: semanticAvailable(),
-    skills: listSkills(store), job: job ? { text: job.text, stage: job.stage, since:job.since, stopping: job.controller.signal.aborted } : null,
+    skills: listSkills(store), job: job ? { id:job.id, kind:job.kind,text: job.text, stage: job.stage, since:job.since, stopping: job.controller.signal.aborted } : null,
     boardConnector: boardConnector?.view() ?? null,
     island:island?.snapshot(mainMaterial), notice, lastExport, version: app.getVersion(), caseCount: catalog.cases.length,
     waits, research:store.active ? researchView(store.active,waits) : null,
@@ -103,6 +109,7 @@ function projection() {
 }
 
 function refresh() {
+  writing?.reconcile();
   island?.update();
   const state = projection();
   for (const current of windows) {
@@ -115,9 +122,9 @@ function tell(text, type = 'info') {
   refresh();
 }
 
-function start(text, stage, run) {
+function start(text, stage, run, kind) {
   const controller = new AbortController();
-  job = { text, stage, controller, since:Date.now() };
+  job = { id:newId('job'),kind,text, stage, controller, since:Date.now() };
   refresh();
   setImmediate(async () => {
     try { await run(controller.signal); }
@@ -398,12 +405,11 @@ const projectActions = {
     const inputs = currentInputs(p, 'writing');
     if (!inputs.some(item => item.stage === 'figure')) throw new Error('先生成当前图件再保存稿件。');
     const sections = Object.keys(sectionNames).map(key => ({
-      key, text: clean(form[key], 12000),
+      key, text: form[key],
       refs: clean(form[key + 'Refs'], 1000).split(/[,，\s]+/).filter(Boolean),
     }));
     const session = addSession(p, 'writing', '研究者稿件修订');
-    const draft = { sections, title: clean(form.title, 300), abstract: clean(form.abstract, 3000),
-      keywords: clean(form.keywords, 400), conclusion: clean(form.conclusion, 3000), purpose: clean(form.purpose, 1200) };
+    const draft = canonicalDraft({ ...form, sections });
     const artifact = addArtifact(p, session, { body: { title: '研究者修订稿', summary: draft.abstract || '研究者更新稿件陈述与引用。',
       product: true, draft, refs: inputs.map(item => item.id) }, module: null, inputs, provider: 'human', request: '保存作者稿' });
     artifact.basis = basis(p, 'writing');
@@ -473,6 +479,7 @@ async function dispatch(action, form, owner) {
     throw new Error('当前项目已切换，请回到原项目再提交任务。');
   }
   if (action === 'island') return island.command(form.op,form.value);
+  if (action === 'writing') return writing.command(form);
   if (action === 'researchRead') return readWork(store,form);
   if (action === 'listSessionFiles') {
     const p = store.active;
@@ -489,7 +496,7 @@ async function dispatch(action, form, owner) {
     const appearance = validateAppearance(form);
     store.update(state => {
       state.settings.appearance = appearance;
-      if (form.display) state.settings.display = { motion:form.display.motion !== false,
+      if (form.display) state.settings.display = { ...writingDisplay(form.display), motion:form.display.motion !== false,
         transparent:form.display.transparent !== false, private:form.display.private === true };
     });
     const palette = resolveAppearance(appearance);
@@ -566,7 +573,7 @@ async function dispatch(action, form, owner) {
         catch { return null; }
       });
   }
-  if (job) throw new Error('当前有任务正在运行。可查看进度或停止后再修改材料。');
+  if (job || writing.locked()) throw new Error('当前有任务正在运行。可查看进度或停止后再修改材料。');
   if (action === 'research') return performWork(store,form,{
     busy:() => !!job, start, io,
     async choose(extensions,multiple) {
@@ -657,6 +664,12 @@ async function dispatch(action, form, owner) {
       writeAtomic(result.filePath, body);
       tell('已导出 claims.json · SHA-256 ' + hash(body).slice(0, 16), 'success');
       return;
+    }
+    case 'writingExample': {
+      if (!writing.config().writing.enabled) throw new Error('请先启用写作工作区。');
+      const id=await openWritingExample(store,form.kind);
+      lastExport='';
+      return id;
     }
     case 'reference': {
       const id=await openReference(store);
@@ -799,12 +812,12 @@ async function dispatch(action, form, owner) {
           if (store.active.autoScreen) store.project(id, screenAutomatically);
           tell('新增 ' + count + ' 条题录，生成 ' + (local + result.learned) + ' 张证据卡。', 'success');
         } else tell('新增 ' + count + ' 条题录。可继续批量阅读。', 'success');
-      });
+      },'search');
     }
     case 'auto': {
       if (!store.active) throw new Error('先选择项目。');
       const id = store.active.id;
-      return start('自动推进科研流程', '', signal => automatic(id, signal));
+      return start('自动推进科研流程', '', signal => automatic(id, signal),'route');
     }
     case 'run': {
       if (!store.active) throw new Error('先选择项目。');
@@ -908,7 +921,7 @@ async function dispatch(action, form, owner) {
       if (!dir) return false;
       verifySources(store, p);
       const files = await reviewFiles(store, p, form.image);
-      if (store.active?.draft?.id !== p.draft.id || store.active.draft.stale) {
+      if (store.active!==p || p.draft.stale || job) {
         throw new Error('稿件或上游版本已变化，请重新导出。');
       }
       lastExport = publishReview(dir, files);
@@ -1045,7 +1058,18 @@ app.whenReady().then(() => {
   const root = app.getPath('userData');
   if (!app.requestSingleInstanceLock({ root })) { app.quit(); return; }
   store = new Store(path.join(root, 'research'));
-  island=createIsland({store,job:()=>job,restore:restoreWorkspace,cancel:()=>job?.controller.abort(),refresh,icon:mascotPath});
+  writing=writingCommands(store,{ io,start,refresh,busy:()=>!!job,
+    event(event) {
+      island?.update();
+      const packet={...event,island:island?.snapshot(mainMaterial)};
+      for (const current of windows) if (!current.isDestroyed()) current.webContents.send('writing:event',packet);
+    },
+    focus(form) {
+      restoreWorkspace();
+      if (window && !window.isDestroyed()) window.webContents.send('writing:event',{...form,type:'focus'});
+    },
+  });
+  island=createIsland({store,job:()=>job,restore:restoreWorkspace,cancel:()=>job?.controller.abort(),refresh,icon:mascotPath,writing});
   semanticSearch = makeSemanticSearch(store.root);
   keysFile = path.join(root, 'credentials', mac ? 'deepseek.keychain' : 'deepseek.dpapi');
   boardConnector = new BoardConnector({
@@ -1084,12 +1108,19 @@ app.whenReady().then(() => {
   if (mac) Menu.setApplicationMenu(Menu.buildFromTemplate([
     { role: 'appMenu' }, { role: 'editMenu' }, { role: 'windowMenu' },
   ]));
+  // Only the final, synchronous page-close flush uses this path.
+  ipcMain.on('writing:flush',(event,form)=>{
+    const owner=BrowserWindow.fromWebContents(event.sender);
+    if (!windows.has(owner) || event.senderFrame!==event.sender.mainFrame) { event.returnValue={ok:false}; return; }
+    try { event.returnValue={ok:true,value:writing.flush(form)}; }
+    catch (error) { event.returnValue={ok:false,error:clean(error.message,600)}; }
+  });
   ipcMain.handle('sciflow:action', async (event, action, form = {}) => {
     const owner = BrowserWindow.fromWebContents(event.sender);
     if (!windows.has(owner) || event.senderFrame !== event.sender.mainFrame) return { ok: false };
     try {
       const value = await dispatch(action, form, owner);
-      if (!['island','researchRead', 'listSessionFiles', 'previewSessionFile', 'downloadSessionFile'].includes(action)) refresh();
+      if (!['writing','island','researchRead', 'listSessionFiles', 'previewSessionFile', 'downloadSessionFile'].includes(action)) refresh();
       return { ok: true, value };
     } catch (error) {
       return { ok: false, error: clean(error.message || '操作失败', 600) };
