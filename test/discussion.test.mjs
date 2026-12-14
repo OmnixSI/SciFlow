@@ -151,3 +151,40 @@ test('exact source quotes stay separate from model assertions and only the human
   assert.deepEqual(project.discussions[0].decision.selected,[reply.id]);
   assert.equal(project.draft,null);
 });
+
+test('literature reviewers can return separate bounded conditions without relaxing quote or receipt checks',async t=>{
+  const {store,p,plan}=await setup(t,'loopback');
+  store.project(p.id,project=>{project.inference={port:9931,model:'qwen'};});
+  const d=plan({roles:['reader'],calls:1});
+  const boundary=Object.freeze(['自主选择纸张组','随机分组','未观察到明确差异']);
+  let calls=0;
+  const ask=async()=>{
+    calls++;
+    return Object.freeze({finding:'两组适用条件不同。',boundary,refs:['R1','unapproved'],
+      quotes:[{id:'R1',quote:'两类误差'},{id:'R1',quote:'随机分组'}]});
+  };
+  await runDiscussion(store,p.id,d.id,{approval:d.fingerprint},{ask},new AbortController().signal);
+  const live=store.active.discussions.find(e=>e.id===d.id);
+  assert.equal(live.branches[0].status,'done',live.branches[0].attempts[0].error);
+  const reply=live.branches[0].messages[0];
+  assert.equal(reply.boundary,'自主选择纸张组；随机分组；未观察到明确差异');
+  assert.deepEqual(reply.refs,['R1']);
+  assert.deepEqual(reply.quotes,[{id:'R1',quote:'两类误差'}]);
+  assert.match(reply.text,/待核条件/);
+  assert.equal(live.calls,1);
+  assert.equal(calls,1);
+  assert.equal(store.active.draft,null);
+});
+
+test('nested, blank, malformed or excessive condition lists cannot enter an expert reply',async t=>{
+  const {store,p,plan}=await setup(t,'deepseek');
+  for (const boundary of [[{}],[0],['甲',null],[['乙']],[' '],['\0'],['\ud800'],Array(13).fill('丙'),['甲'.repeat(1200),'乙']]) {
+    const d=plan({roles:['reader'],calls:1});
+    const ask=async()=>({finding:'待核查。',boundary});
+    await runDiscussion(store,p.id,d.id,{approval:d.fingerprint},{ask},new AbortController().signal);
+    const branch=store.active.discussions.find(e=>e.id===d.id).branches[0];
+    assert.equal(branch.status,'failed');
+    assert.equal(branch.messages.length,0);
+    assert.match(branch.attempts[0].error,/格式|条件/);
+  }
+});

@@ -65,6 +65,19 @@ export function promptFor(d, branch, question) {
   ].join('\n');
 }
 
+// Readers sometimes separate one condition per source. Only a bounded list
+// of plain strings can be flattened. It remains an unverified model note.
+function boundaryText(value) {
+  if (!Array.isArray(value)) return value;
+  if (value.length > 12 || !value.every(item=>typeof item==='string' && item.trim() &&
+    item.isWellFormed() && !item.includes('\0'))) {
+    throw new Error('专家适用条件格式有误，请使用短句或纯文本列表。');
+  }
+  const text=value.map(item=>item.trim()).join('；');
+  if (text.length>1200) throw new Error('专家适用条件过长，请缩短后再提交。');
+  return text;
+}
+
 export async function expertReply(store, d, branch, question, io, signal) {
   let raw;
   if (d.provider === 'local') raw = local(d,branch.role,question);
@@ -86,11 +99,12 @@ export async function expertReply(store, d, branch, question, io, signal) {
     quotes.push({id:source.id,quote});
     if (!refs.includes(source.id)) refs.push(source.id);
   }
-  if (typeof raw?.finding !== 'string' || [raw.boundary,raw.counter,raw.next].some(v=>v!=null && typeof v!=='string')) {
+  const conditions=boundaryText(raw?.boundary);
+  if (typeof raw?.finding !== 'string' || [conditions,raw.counter,raw.next].some(v=>v!=null && typeof v!=='string')) {
     throw new Error('专家判断格式有误。请核对模型的 JSON 输出。');
   }
   const finding = requireText(raw?.finding,'专家判断',4500);
-  const boundary = clean(raw.boundary,1200), counter = clean(raw.counter,1200), next = clean(raw.next,1000);
+  const boundary = clean(conditions,1200), counter = clean(raw.counter,1200), next = clean(raw.next,1000);
   const text = [finding,boundary && (d.provider==='local' ? '**适用条件**　' : '**待核条件**　') + boundary,
     counter && '**反例与边界**　' + counter,
     next && '**下一步**　' + next].filter(Boolean).join('\n\n');
