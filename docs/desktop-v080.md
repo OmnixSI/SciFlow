@@ -2,7 +2,7 @@
 
 在稿件中选一句话，指定允许核对的材料，再决定是否采用建议。作者控制两件事，一是哪些内容可以发给谁，二是哪些文字和引用可以进入下一版。
 
-[验收记录](releases/0.8.0/README.md) · [六阶段研究路线与原有工具](desktop-v070.md) · [回到项目首页](../README.md)
+[完整使用手册](desktop-manual-v080.md) · [PDF 使用手册](releases/0.8.0/SciFlow-0.8.0-Guide.pdf) · [验收记录](releases/0.8.0/README.md)
 
 ## 第一次打开
 

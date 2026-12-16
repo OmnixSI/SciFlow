@@ -1,10 +1,19 @@
-# 研路 SciFlow　·　0.8.0
+# 研路 SciFlow 0.8.0
 
-**选中论文里的一句话，查清它的依据，再决定怎么写。** 在同一个项目里完成研讨、查新、试算、写作、内审与归档。
+在同一个桌面工作区完成研讨、查新、试算、写作、内审和归档。圈选结果句后可核对数据行、引用和反例，修改经作者确认后保存到新版本。
 
-[![选中高铁算例中的结果句，对照常规网格与加密候选峰，右侧查看逐句修改和两份原表](docs/releases/0.8.0/writing.png)](docs/desktop-v080.md)
+**[v0.8.0 发布页](https://github.com/OmnixSI/SciFlow/releases/tag/v0.8.0)**　·　**[在线使用手册](docs/desktop-manual-v080.md)**　·　**[PDF 使用手册](docs/releases/0.8.0/SciFlow-0.8.0-Guide.pdf)**
 
-[逐句写作指南](docs/desktop-v080.md)　·　[0.8.0 构建与验收](docs/releases/0.8.0/README.md)　·　[从源码启动](#在本机运行)
+## 下载桌面版
+
+| 平台 | 安装包 | 安装方式 |
+| --- | --- | --- |
+| Windows x64 | [SciFlow-0.8.0.exe](https://github.com/OmnixSI/SciFlow/blob/binaries-v0.8.0/SciFlow-0.8.0.exe) | 打开安装器，按向导为当前用户安装 |
+| macOS 13 及更新版本 · Apple Silicon | [SciFlow-0.8.0.dmg](https://github.com/OmnixSI/SciFlow/blob/binaries-v0.8.0/SciFlow-0.8.0.dmg) | 打开映像，将 SciFlow 拖进「应用程序」 |
+
+登录有仓库访问权限的 GitHub 账号，在文件页点 **Download** 下载安装包。升级前备份完整研究目录，并对照 [SHA-256 校验清单](https://github.com/OmnixSI/SciFlow/blob/binaries-v0.8.0/SHA256SUMS.txt)。Windows 包未签名，macOS 包采用临时签名，未经 Apple 公证。[构建与验收](docs/releases/0.8.0/README.md)
+
+[![SciFlow 0.8.0 写作工作区。原句位于正文，右侧列出修改、数据行和作者决定。](docs/releases/0.8.0/writing.png)](docs/desktop-v080.md)
 
 ## 跟着两个练习试一次
 
@@ -15,26 +24,7 @@
 
 在自己的项目中，选句后点「核对」「改写」或「关联」。按需要授权材料、收件模型和预算。两路首答分别形成，随后自动完成质询、答复和建议。作者可编辑建议并核对新增来源。接受后，正文、逐句依据和新版本同时保存，原始版本可追溯。
 
-**0.8.0 为当前源码及候选构建**。正式提交与导出需要已采用的图件。无图综述可编辑、核对和保留建议。模型无法确认 Ultra 档位时，开关停用。升级前先备份整个研究目录。
-
-## 已发布的 0.7.0 演示与下载
-
-<a href="https://github.com/OmnixSI/SciFlow/raw/refs/tags/binaries-v0.7.0/SciFlow-0.7.0.mp4"><img src="docs/releases/0.7.0/SciFlow-0.7.0-Cover.png" width="944" alt="研路 SciFlow 0.7.0，和 AI 做研究，从提问到成稿。点击下载 96 秒功能演示"></a>
-
-**[看 96 秒工作流演示](https://github.com/OmnixSI/SciFlow/raw/refs/tags/binaries-v0.7.0/SciFlow-0.7.0.mp4)**　·　[中文字幕](https://github.com/OmnixSI/SciFlow/blob/binaries-v0.7.0/SciFlow-0.7.0.srt)　·　[使用手册](docs/desktop-v070.md)　·　[架构与产品对照](docs/workflow-design.md)　·　[界面和验证记录](docs/releases/0.7.0/)
-
-影片用一组动压数据演示从提问到交稿的操作。全片配乐和中文字幕，无旁白。最后 19 秒展示一份高铁简支梁研究的图表、复算记录和可编辑成果。
-
-### 下载 0.7.0 桌面版
-
-| 平台 | 安装包 | 安装方式 |
-| --- | --- | --- |
-| Windows x64 | [SciFlow-0.7.0.exe](https://github.com/OmnixSI/SciFlow/blob/binaries-v0.7.0/SciFlow-0.7.0.exe) | 打开安装器，按当前用户安装 |
-| macOS 13 及以上 · Apple Silicon | [SciFlow-0.7.0.dmg](https://github.com/OmnixSI/SciFlow/blob/binaries-v0.7.0/SciFlow-0.7.0.dmg) | 挂载磁盘映像，将 SciFlow 拖入「应用程序」 |
-
-在 GitHub 文件页点 **Download** 获取原文件。安装包由这个仓库的 Git LFS 保存。升级前请先备份本地研究资料，并核对 [SHA-256](https://github.com/OmnixSI/SciFlow/blob/binaries-v0.7.0/SHA256SUMS.txt)。Windows 包未签名，macOS 包为临时签名，未经 Apple 公证。两个包已解包核验，尚未在 Windows 或 Mac 实机上完成安装测试。
-
-[0.7.0 发布说明](https://github.com/OmnixSI/SciFlow/releases/tag/v0.7.0)　·　[所有版本](https://github.com/OmnixSI/SciFlow/releases)　·　[查看构建与测试方法](docs/releases/0.7.0/README.md)
+正式提交与导出需先采用图件。无图的稿件也可暂存并逐句核对。[逐句写作与 AI 协作指南](docs/desktop-v080.md)
 
 ## 从一个可以算清楚的问题开始
 
@@ -46,7 +36,7 @@
 4. **用计算检验解释。** 由研究者给出 CSV、公式、预测值与容差。本机独立算出动压比。密度比分别为 0.90、1.00、1.10 时，动压比为 **3.6、4、4.4**。相对目标 4，首尾两组都超出 5% 容差。模型评语和本机数值分开显示。
 5. **写作与交付。** 沿六阶段路线核对输入、结果与本人判断。在「成果」里从图点回到数据行，准备 Word 审阅稿、讲稿版幻灯片和复算包。默认先审 Word，未自动生成 PDF。
 
-[![研路六阶段研究路线](docs/releases/0.7.0/route.png)](docs/desktop-v070.md)
+[![研路六阶段研究路线](docs/releases/0.8.0/route.png)](docs/desktop-manual-v080.md)
 
 ### 保留桌面空间
 
@@ -58,7 +48,7 @@
 
 从「算例复现」切换跨度、频率、车长、轴距、转向架中心距及阻尼。横轴统一使用无量纲速度比。在这组移动荷载模型下，**车长从 30.51 m 变到 30.52 m 时，两条共振带的峰值差变号**。点击端点可回到加密复算行。车长区间与模型假设一起报告，便于判断这一结果适用于哪些场景。
 
-[![无量纲参数曲线和原始数据定位](docs/releases/0.7.0/bridge.png)](docs/bridge-reproduction.md)
+[![无量纲参数曲线和原始数据定位](docs/releases/0.8.0/bridge.png)](docs/bridge-reproduction.md)
 
 [下载算例成果包](https://github.com/OmnixSI/SciFlow/raw/refs/tags/binaries-v0.7.0/SciFlow-0.7.0-Bridge.zip)　·　[复算说明](docs/bridge-reproduction.md)　·　[研究案例存档](docs/bridge-study/)
 
@@ -78,6 +68,30 @@ npm start
 ```
 
 运行 `npm run study:bridge -- ./dist/study` 可从原题重新计算。独立构建在各目标系统使用 `npm run dist:win` 或 `npm run dist:mac`。研究数据默认写入系统应用数据目录，可用 `SCIFLOW_WORKSPACE_DIR` 指定独立工作区。
+
+## 旧版演示与下载
+
+<details>
+<summary>0.7.0 工作流视频与安装包</summary>
+
+<a href="https://github.com/OmnixSI/SciFlow/raw/refs/tags/binaries-v0.7.0/SciFlow-0.7.0.mp4"><img src="docs/releases/0.7.0/SciFlow-0.7.0-Cover.png" width="944" alt="研路 SciFlow 0.7.0，和 AI 做研究，从提问到成稿。点击下载 96 秒功能演示"></a>
+
+**[看 96 秒工作流演示](https://github.com/OmnixSI/SciFlow/raw/refs/tags/binaries-v0.7.0/SciFlow-0.7.0.mp4)**　·　[中文字幕](https://github.com/OmnixSI/SciFlow/blob/binaries-v0.7.0/SciFlow-0.7.0.srt)　·　[使用手册](docs/desktop-v070.md)　·　[架构与产品对照](docs/workflow-design.md)　·　[界面和验证记录](docs/releases/0.7.0/)
+
+影片用一组动压数据演示从提问到交稿的操作。全片配乐和中文字幕，无旁白。最后 19 秒展示一份高铁简支梁研究的图表、复算记录和可编辑成果。
+
+### 0.7.0 安装包
+
+| 平台 | 安装包 | 安装方式 |
+| --- | --- | --- |
+| Windows x64 | [SciFlow-0.7.0.exe](https://github.com/OmnixSI/SciFlow/blob/binaries-v0.7.0/SciFlow-0.7.0.exe) | 打开安装器，按当前用户安装 |
+| macOS 13 及以上 · Apple Silicon | [SciFlow-0.7.0.dmg](https://github.com/OmnixSI/SciFlow/blob/binaries-v0.7.0/SciFlow-0.7.0.dmg) | 挂载磁盘映像，将 SciFlow 拖入「应用程序」 |
+
+在 GitHub 文件页点 **Download** 获取原文件。安装包由这个仓库的 Git LFS 保存。升级前请先备份本地研究资料，并核对 [SHA-256](https://github.com/OmnixSI/SciFlow/blob/binaries-v0.7.0/SHA256SUMS.txt)。Windows 包未签名，macOS 包为临时签名，未经 Apple 公证。两个包已解包核验，尚未在 Windows 或 Mac 实机上完成安装测试。
+
+[0.7.0 发布说明](https://github.com/OmnixSI/SciFlow/releases/tag/v0.7.0)　·　[所有版本](https://github.com/OmnixSI/SciFlow/releases)　·　[查看构建与测试方法](docs/releases/0.7.0/README.md)
+
+</details>
 
 ## 工具与资料
 
